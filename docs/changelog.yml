@@ -1,7 +1,8 @@
-# - version: v10.2
-#   date: TBA
-#   changes: |
-#     No user affecting changes yet
+- version: v10.2
+  date: TBA
+  devices:
+    new: |
+      Philips Nino 300 family: Modeled 8MB RAM variant
 
 - version: v10.1
   date: 27 Nov 2026
@@ -14,6 +15,10 @@
     new: |
       Moved LEDs into HUDs
       Added HUD button face effects
+  guest_additions:
+    fixed: |
+      Emulator now disables keyboard/mouse input if it's inaccessible in OS
+      Fixed resolution not applying after resuming a save state + soft reboot
   patches:
     fixed: |
       Patch 1: Lumia 800 support level reclassified; added warning it's not really supported yet

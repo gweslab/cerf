@@ -22,6 +22,7 @@ deep_sleep
 workflow_examples
 debugging
 automation
+database - board facts shared cerf 
 
 In the same folder but optional, loaded on subsystem work, whole work is void if disrespected when needed:
 
@@ -30,7 +31,6 @@ rom_acceptance
 guest_additions
 leds
 cerfman - device manager
-database - board facts shared cerf 
 enterprise-mode
 
 When possible tell user to wrap whole work and EACH session in /tracking skill.

@@ -30,7 +30,8 @@ code page.
 ## Comments
 
 - Comments in any form are forbidden if done by AI.
-- **No comments.** Well-named identifiers explain the WHAT. Do not narrate what the next three lines do.
+- **No comments.** Well-named identifiers explain the WHAT. The function name replaces the the three lines comment narration what it does.
+- Complex logic deserve commentary? No, complex logic deserves extraction into own function with clear name.
 - **Delete a non-citation comment your edit touches.** Unless there is a proof it's done by a real person
 - All citations go into Skill(verify) prompt or to user, never into comments.
 

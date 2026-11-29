@@ -151,13 +151,24 @@ three generic parts with one icon. A PC Card socket and a CompactFlash slot are
 two generic parts, also when CERF models both with the same socket code.
 
 CPU suspend and guest additions are features of the emulator, not hardware.
-The `device_specs` of a family or a board hold them.
+The `device_specs` of a family or a board hold them. Every family carries one
+item for each of them, with `"supported": false` where CERF does not provide the
+feature. The item is absent only when the feature is impossible on the device.
+An example is guest additions on a device that cannot run them at all.
 
 ## Parts
 
 `parts/` is the table of parts. A part is one identity: one chip, one panel,
-one keyboard. A part with `"supported": false` is on the real board, and CERF
-does not support it.
+one keyboard.
+
+**A part is supported only when a person gets its function.** A part whose use
+halts CERF or has no effect has `"supported": false`. A part that answers the
+guest with values that nobody can change has no effect, also when its model
+answers the guest.
+
+**Every hardware component of the real board has a part row**, also when CERF
+does not support it. A user reads a missing row as hardware that the device
+does not have.
 
 **Identity decides what a part is, never the code.** Two chips from two vendors
 are two parts, also when they behave the same and CERF runs the same code for
@@ -197,12 +208,13 @@ and a part never carries a parameter that its generic part does not have:
   to `width` and `height`.
 - `ram` - `size_mb` is the size of all chips of the part together. A part has
   `chip_count`, the number of chips, only when a source gives the number. A part
-  on the SA-1110 also has `row_bits`, `column_bits` and `bank_bits`.
+  on the SA-1110 also has `row_bits`, `column_bits` and `bank_bits`. A part has
+  `data_bits`, the width of its data bus, only when a source gives the width.
 - `dram_card` - `size_mb`.
 - `battery` - `chemistry`.
 
 The first part of a board with a width and a height gives the panel size of the
-board. The size records the real panel, and CERF uses it as a hint.
+board.
 
 ### Connections
 
@@ -222,18 +234,19 @@ A hardware fact is clear when a generic part, a parameter or a board
 configuration parameter can state it. A clear fact goes into `parts/` or
 `board_config`, never into text.
 
-A fact about a component that CERF models is always clear. When a change
-records such a component and no generic part describes it, the change adds the
-generic part. That is a new `device_generic_parts` row with its own id, its own
-name and the icon of its nearest generic part. A missing generic part is never a reason to
-leave the component out, or to put it into the name of another part. For
-example, a graphics controller beside the panel gets a part of its own.
+A component of the real board is always a clear fact, also when CERF does not
+model it. When a change records such a component and no generic part describes
+it, the change adds the generic part. That is a new `device_generic_parts` row
+with its own id, its own name and the same icon id as its nearest generic part.
+Another state of that icon, for example its inactive form, is a different icon.
+A missing generic part is never a reason to leave the component out, or to put
+it into the name of another part. For example, a graphics controller beside the
+panel gets a part of its own.
 
-A hardware fact is open when CERF does not model its component and no generic
-part describes that component. A fact is also open when no parameter of its
-part can state it. Examples are a phone connector, the size of a NOR flash and
-the color of a backlight. An open fact stays as text in
-`internal__spec_divergences` of the member that differs. When a generic part or
+A hardware fact is open when no parameter of its part can state it. Examples
+are a phone connector, the size of a NOR flash and the color of a backlight. An
+open fact stays as text in `internal__spec_divergences` of the member that
+differs. When a generic part or
 a parameter for it exists, the fact moves out of that text.
 
 `internal__spec_divergences` holds hardware facts only. The content, the size

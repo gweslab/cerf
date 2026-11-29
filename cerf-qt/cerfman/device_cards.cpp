@@ -16,7 +16,10 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QList>
+#include <QLocale>
 #include <QSize>
+#include <QStringList>
 #include <QUrl>
 #include <QVariantList>
 
@@ -158,12 +161,24 @@ QVariantMap DeviceCards::Details(const QString& name) const {
                            src.name, !src.website.isEmpty() ? src.website : src.origin);
     }
 
+    QStringList        icons;
+    QList<QStringList> icon_names;
+    for (const cerfcore::DbGenericPart* part : boards.UnsupportedParts(device.meta.board_id)) {
+        const QString icon = QString::fromStdString(part->icon);
+        qsizetype     at   = icons.indexOf(icon);
+        if (at < 0) {
+            at = icons.size();
+            icons.append(icon);
+            icon_names.append(QStringList());
+        }
+        icon_names[at].append(QString::fromStdString(part->name));
+    }
     QVariantList unsupported_parts;
-    for (const cerfcore::DbGenericPart* part : boards.UnsupportedParts(device.meta.board_id))
+    for (qsizetype i = 0; i < icons.size(); ++i)
         unsupported_parts.append(QVariantMap{
-            {QStringLiteral("icon"), QString::fromStdString(part->icon)},
+            {QStringLiteral("icon"), icons[i]},
             {QStringLiteral("tip"), QStringLiteral("The emulator might produce no effect or crash if you access %1")
-                                        .arg(QString::fromStdString(part->name))}});
+                                        .arg(QLocale().createSeparatedList(icon_names[i]))}});
 
     const QStringList note_lines = device.meta.notes + boards.Notes(device.meta.board_id);
     const QString     notes =

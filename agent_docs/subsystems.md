@@ -367,10 +367,16 @@ does not keep that block. The core then closes the device.
 `Close`.**
 
 The core never calls two methods of one device at the same time. The core never
-calls `Open` on the guest CPU thread, so `Open` can block.
+calls `Open` on the guest CPU thread, so `Open` can block. The guest CPU thread
+also never waits on a lock that another thread holds across `Open`. Such a wait
+is the same as a call of `Open` on the guest CPU thread.
+
+**A change of the guest stream format never opens the host output device again.**
+An open inside a stream loses audio or delays the rest of the stream.
 
 - `libCerfCore/include/cerfcore/host/audio_outputs.h`, `audio_inputs.h`,
-  `libCerfCore/src/host/wave_out_sink.cpp`, `wave_in_fifo.cpp`,
+  `libCerfCore/src/host/wave_out_sink.cpp`, `paced_wave_out.cpp`,
+  `dynamic_rate_resampler.cpp`, `wave_in_fifo.cpp`,
   `cerf-qt/desktop/host_audio_outputs_*`, `host_audio_inputs_*`,
   `cerf-qt/android/android_audio_outputs.cpp`, `android_audio_inputs.cpp`
 

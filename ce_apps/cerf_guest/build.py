@@ -16,6 +16,8 @@ SOURCES = ["main.cpp", "cerf_virt_base.cpp", "cerf_regs_map.cpp", "cerf_debug_lo
            "cerf_ddgpe_vidmem.cpp", "cerf_ddgpe_ddhal.cpp", "cerf_ddgpe_primary_layout.cpp",
            "cerf_ddhal.cpp", "cerf_ddhal_ce5.cpp", "cerf_ddhal_wp7.cpp", "cerf_wp7_escape.cpp",
            "cerf_wp7_flip.cpp", "cerf_wp7_yuv.cpp", "cerf_wp7_coredll.cpp", "cerf_wp7_gpu_budget.cpp",
+           "cerf_wp7_surface.cpp",
+           "cerf_wp7_gsl.cpp",
            "cerf_dma_arena.cpp",
            "cerf_gradient.cpp",
            "cerf_gwes_ready.cpp",

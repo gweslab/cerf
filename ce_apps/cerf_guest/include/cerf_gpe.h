@@ -273,6 +273,7 @@ typedef void* LPDDRAWI_DDRAWSURFACE_LCL;
 class DDGPESurf : public GPESurf {
 public:
     DDGPESurf(int width, int height, EGPEFormat format);
+    DDGPESurf(int width, int height, int stride, ULONG bytes, EGPEFormat format);
     DDGPESurf(int width, int height, void* pBits, int stride, EGPEFormat format,
               EDDGPEPixelFormat pf)
         : GPESurf(width, height, pBits, stride, format), m_pixelFormat(pf),
@@ -283,8 +284,9 @@ public:
 
     EDDGPEPixelFormat PixelFormat() const { return m_pixelFormat; }
 
-    ULONG PhysicalAddress() const { return m_physicalAddress; }
-    ULONG SurfaceBytes() const    { return m_surfaceBytes; }
+    ULONG         PhysicalAddress() const { return m_physicalAddress; }
+    virtual ULONG GpuAddress() const      { return m_physicalAddress; }
+    ULONG         SurfaceBytes() const    { return m_surfaceBytes; }
     void  SetPhysicalMemory(ULONG physical_address, ULONG bytes) {
         m_physicalAddress = physical_address;
         m_surfaceBytes    = bytes;
@@ -318,6 +320,8 @@ public:
     static DDGPESurf* GetDDGPESurf(LPDDRAWI_DDRAWSURFACE_LCL lcl);
 
 protected:
+    void AllocateRemote(ULONG bytes);
+
     EDDGPEPixelFormat m_pixelFormat;
     ULONG             m_colorKeyLow;
     ULONG             m_colorKeyHigh;

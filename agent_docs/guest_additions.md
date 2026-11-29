@@ -273,6 +273,14 @@ layer, a scanout source outside the framebuffer region. A copy of each frame
 through the staging arena (the shared buffer that carries pixels to the host)
 runs on the guest CPU and slows the whole boot.
 
+**On Windows Phone 7, a surface in video memory has a GPU address.** The
+compositor reads the buffer of a window with the GPU, at the address that display
+escape 0x3D1001 returns. The emulated GPU cannot read the framebuffer region of
+the guest additions. The driver therefore allocates video memory from the GPU
+library of the guest (`gsl_memory_alloc`), with the flags of the stock driver.
+That memory is physically contiguous only for a flip surface (a surface with
+`DDSCAPS_FLIP`). Only such a surface can be a scanout source.
+
 **The video plane of Windows Phone 7 shows under the layer of the compositor.**
 A mixer stage is one step in the blend order of the display hardware. The stock
 driver puts the video on the higher stage and weights it by the inverse of the

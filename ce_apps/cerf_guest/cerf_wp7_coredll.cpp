@@ -2,6 +2,9 @@
 #include "cerf_coredll_proc.h"
 #include "cerf_debug_log.h"
 
+#define CERF_WP7_LOCKFLAG_QUERY_ONLY 2
+#define CERF_WP7_PFN_QUERY_BYTES     4
+
 static CerfWp7Coredll g_Wp7Coredll;
 static BOOL           g_Wp7CoredllResolved;
 
@@ -21,4 +24,10 @@ const CerfWp7Coredll* CerfWp7Api(void) {
         CERF_FATAL("cerf_guest: WP7 coredll lacks a call the WP7 display contract needs - halting");
     g_Wp7CoredllResolved = TRUE;
     return api;
+}
+
+DWORD CerfWp7FirstPagePa(void* va) {
+    DWORD pa = 0;
+    if (!CerfWp7Api()->lock_pages(va, CERF_WP7_PFN_QUERY_BYTES, &pa, CERF_WP7_LOCKFLAG_QUERY_ONLY)) pa = 0;
+    return pa;
 }

@@ -3,6 +3,7 @@
 #include "cerf_ddgpe.h"
 #include "cerf_debug_log.h"
 #include "cerf_wp7_coredll.h"
+#include "cerf_wp7_surface.h"
 #include "cerf_wp7_yuv.h"
 #include "main.h"
 #include "cerfcore/lcd/qcom_tile_layout.h"
@@ -83,7 +84,8 @@ static void CerfWp7PresentLayerA(DDGPESurf* surface) {
     }
     CerfSetScanoutLayer(0, 0, 0, 0, 0);
     CerfDDGPE* gpe = (CerfDDGPE*)GetGPE();
-    if (surface->InVideoMemory()) {
+    ULONG      fb_pa;
+    if (gpe->SurfaceFbPa(surface, &fb_pa)) {
         gpe->SetVisibleSurface(surface, FALSE);
         return;
     }
@@ -193,14 +195,20 @@ static ULONG CerfWp7Clockwise(DWORD dxgi_rotation) {
     return 0u;
 }
 
+static ULONG CerfWp7PlanePa(DDGPESurf* s) {
+    CerfDDGPE* const gpe = (CerfDDGPE*)GetGPE();
+    ULONG            pa  = s->PhysicalAddress();
+    if (pa || gpe->SurfaceFbPa(s, &pa) || gpe->CopyToPlaneBlock(s, &pa)) return pa;
+    CERF_LOG_X("cerf_guest: WP7 layer B plane bytes", s->SurfaceBytes());
+    CERF_FATAL("cerf_guest: WP7 layer B plane does not fit the framebuffer region - halting");
+    return 0;
+}
+
 static void CerfWp7PresentLayerB(DDGPESurf* s, const DWORD* record, ULONG layers) {
     if (!s) CERF_FATAL("cerf_guest: WP7 flip of an empty layer B is not implemented - halting");
     CerfWp7Plane p;
     ULONG        i;
     memset(&p, 0, sizeof(p));
-    p.pa = s->PhysicalAddress();
-    if (!p.pa && !((CerfDDGPE*)GetGPE())->SurfaceFbPa(s, &p.pa)) p.pa = 0;
-    if (!p.pa) CERF_FATAL("cerf_guest: WP7 layer B surface has no physical address - halting");
     for (i = 0; i < 4u; ++i) p.rect[i] = record[CERF_WP7_REC_SRC_RECT + i];
     p.width         = (ULONG)s->Width();
     p.height        = (ULONG)s->Height();
@@ -210,6 +218,7 @@ static void CerfWp7PresentLayerB(DDGPESurf* s, const DWORD* record, ULONG layers
     p.chroma_stride = s->ChromaStride();
     p.format        = s->YuvCode() ? CerfWp7OverlayFormat(s->YuvCode()) : CerfWp7RgbOverlayFormat(s->Format());
     if (s->YuvCode() == WP7_CODE_QTF1) CerfWp7TiledMeta(s, &p);
+    p.pa = CerfWp7PlanePa(s);
     CerfWriteFbReg(cerfcore::CerfVirt::kFbRegOverlayFormat, p.format);
     CerfWriteFbReg(cerfcore::CerfVirt::kFbRegOverlayWidth, p.width);
     CerfWriteFbReg(cerfcore::CerfVirt::kFbRegOverlayHeight, p.height);
@@ -253,10 +262,8 @@ extern "C" VOID CerfWp7FullScreenSurface(SURFOBJ* pso) {
     if (g_Wp7FullScreenHanded) return;
     DDGPESurf* s = (DDGPESurf*)pso->dhsurf;
     if (!s) CERF_FATAL("cerf_guest: WP7 full-screen surface without a driver surface is not implemented - halting");
-    GPESurf*         primary = GetGPE()->PrimarySurface();
-    const EGPEFormat format  = s->Format();
-    if ((format != gpe16Bpp && format != gpe24Bpp && format != gpe32Bpp) ||
-        s->Width() != primary->Width() || s->Height() != primary->Height())
+    GPESurf* primary = GetGPE()->PrimarySurface();
+    if (!CerfWp7GpuRgbFormat(s->Format()) || s->Width() != primary->Width() || s->Height() != primary->Height())
         return;
     g_Wp7FullScreenHanded = TRUE;
     CerfWp7PresentLayerA(s);

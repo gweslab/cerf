@@ -4,6 +4,11 @@
 #include "cerf_display_orientation.h"
 #include "cerf_eng_callbacks.h"
 #include "include/cerf_ddi.h"
+#include "include/ddraw_common.h"
+#include "cerf_ddhal_wp7.h"
+#include "cerf_os_version.h"
+#include "cerf_wp7_gsl.h"
+#include "cerf_wp7_surface.h"
 #include "main.h"
 
 class CerfVidSurf : public DDGPESurf {
@@ -69,7 +74,7 @@ bool CerfDDGPE::SurfaceFbPa(GPESurf* s, ULONG* pa) {
     if (s->InVideoMemory() && m_vidBaseVa) {
         BYTE* buf = (BYTE*)s->Buffer();
         if (buf >= m_vidBaseVa && (ULONG)(buf - m_vidBaseVa) < m_vidSize) {
-            *pa = CerfGpeFbMemBasePa() + (ULONG)(buf - m_fbRegionVa);
+            *pa = FbRegionPa(buf);
             return true;
         }
     }
@@ -84,7 +89,19 @@ SCODE CerfDDGPE::AllocSurface(GPESurf** ppSurf, int width, int height,
     const bool requireVideo =
         (surfaceFlags & GPE_REQUIRE_VIDEO_MEMORY) != 0;
 
-    if (wantVideo && EnsureVideoHeap()) {
+    if (CerfIsWp7() && wantVideo) {
+        const DWORD bpp = (DWORD)CerfFormatBpp(format);
+        const SCODE sc  = CerfWp7GpuRgbFormat(format)
+                              ? CerfWp7AllocGpuSurface(ppSurf, width, height,
+                                                       (int)CerfWp7RgbStride((DWORD)width, bpp),
+                                                       CerfWp7RgbSurfaceBytes((DWORD)width, (DWORD)height, bpp),
+                                                       format, CERF_WP7_GSL_SURFACE_FLAGS)
+                              : CERF_DDERR_UNSUPPORTEDFORMAT;
+        if (SUCCEEDED(sc) || requireVideo) {
+            if (FAILED(sc)) *ppSurf = NULL;
+            return sc;
+        }
+    } else if (wantVideo && EnsureVideoHeap()) {
         const int bpp = CerfFormatBpp(format);
         const int stride = ((bpp * width + 31) >> 5) << 2;
         const DWORD bytes = (DWORD)stride * (DWORD)height;
@@ -116,23 +133,26 @@ SCODE CerfDDGPE::AllocSurface(GPESurf** ppSurf, int width, int height,
     return S_OK;
 }
 
-SCODE CerfDDGPE::AllocVideoBlock(GPESurf** ppSurf, int width, int height, int stride, ULONG bytes,
-                                 EGPEFormat format) {
-    SurfaceHeap* node;
-    CerfVidSurf* s;
-    *ppSurf = NULL;
-    if (!EnsureVideoHeap()) return E_OUTOFMEMORY;
-    node = m_pVidHeap->Alloc(bytes);
-    if (!node) return E_OUTOFMEMORY;
-    s = new CerfVidSurf(width, height, m_vidBaseVa + node->Address(), stride, format,
-                        CerfFormatToDDGPE(format), node->Address(), node);
-    if (!s) {
-        node->Free();
-        return E_OUTOFMEMORY;
+bool CerfDDGPE::CopyToPlaneBlock(DDGPESurf* s, ULONG* pa) {
+    const ULONG bytes = s->SurfaceBytes();
+    if (!EnsureVideoHeap()) return false;
+    if (m_planeBlock && m_planeBlockBytes < bytes) {
+        m_planeBlock->Free();
+        m_planeBlock = NULL;
     }
-    s->SetPhysicalMemory(0, bytes);
-    *ppSurf = s;
-    return S_OK;
+    if (!m_planeBlock) {
+        m_planeBlock      = m_pVidHeap->Alloc(bytes);
+        m_planeBlockBytes = m_planeBlock ? bytes : 0;
+    }
+    if (!m_planeBlock) return false;
+    BYTE* const block = m_vidBaseVa + m_planeBlock->Address();
+    memcpy(block, s->Buffer(), bytes);
+    *pa = FbRegionPa(block);
+    return true;
+}
+
+ULONG CerfDDGPE::FbRegionPa(const BYTE* va) const {
+    return CerfGpeFbMemBasePa() + (ULONG)(va - m_fbRegionVa);
 }
 
 SCODE CerfDDGPE::AllocBackBuffer(GPESurf** ppSurf) {

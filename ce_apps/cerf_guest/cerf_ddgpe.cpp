@@ -37,6 +37,8 @@ CerfDDGPE::CerfDDGPE() : DDGPE() {
     m_vidSize    = 0;
     m_vidBacking = kCerfVidHeapByPa;
     m_pScanout   = NULL;
+    m_planeBlock      = NULL;
+    m_planeBlockBytes = 0;
 }
 
 SCODE CerfDDGPE::BltComplete(GPEBltParms* p) {

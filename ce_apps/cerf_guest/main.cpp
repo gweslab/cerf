@@ -26,6 +26,7 @@
 #include "cerf_service_pump.h"
 #include "cerf_wp7_flip.h"
 #include "cerf_wp7_gpu_budget.h"
+#include "cerf_wp7_gsl.h"
 #include "main.h"
 
 #define CERF_GPE_DESC_VA          0x000u
@@ -379,6 +380,7 @@ extern "C" BOOL APIENTRY DllEntryPoint(HANDLE hInst, DWORD reason, LPVOID) {
         CERF_LOG("cerf_guest: DLL_PROCESS_ATTACH");
         Mn()->hinst = (HMODULE)hInst;
         CerfArenaProcessAttach();
+        CerfWp7GslProcessAttach();
         CerfPrimaryLayoutInit();
     } else if (reason == DLL_PROCESS_DETACH) {
         CERF_LOG("cerf_guest: DLL_PROCESS_DETACH");

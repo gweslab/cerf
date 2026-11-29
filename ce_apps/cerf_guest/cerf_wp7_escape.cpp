@@ -214,7 +214,7 @@ static ULONG CerfWp7DescribeSurface(SURFOBJ* pso, ULONG cjOut, DWORD* out) {
     out[CERF_WP7_DESC_VA]         = (DWORD)s->Buffer();
     out[CERF_WP7_DESC_WIDTH]      = (DWORD)s->Width();
     out[CERF_WP7_DESC_HEIGHT]     = (DWORD)s->Height();
-    out[CERF_WP7_DESC_GPU]        = s->PhysicalAddress();
+    out[CERF_WP7_DESC_GPU]        = s->GpuAddress();
     out[CERF_WP7_DESC_STRIDE]     = (DWORD)s->Stride();
     out[CERF_WP7_DESC_BYTES]      = s->SurfaceBytes();
     out[CERF_WP7_DESC_PLANES]     = s->CbOffset();

@@ -99,8 +99,7 @@ public:
     void SurfaceLayout(void* lcl, GPESurf* s, CerfPrimaryLayout* out);
     void* FbLockBase(GPESurf* s, ULONG pa);
     SCODE AllocBackBuffer(GPESurf** ppSurf);
-    SCODE AllocVideoBlock(GPESurf** ppSurf, int width, int height, int stride, ULONG bytes,
-                          EGPEFormat format);
+    bool  CopyToPlaneBlock(DDGPESurf* s, ULONG* pa);
     void  ReleaseScanout(GPESurf* s);
     CerfAliasKind BltAliasKind(GPEBltParms* p);
     BOOL  SnapshotSource(GPEBltParms* p, GPESurf** ppTemp);
@@ -150,6 +149,9 @@ private:
     ULONG           m_vidSize;
     CerfVidBacking  m_vidBacking;
     GPESurf*        m_pScanout;
+    SurfaceHeap*    m_planeBlock;
+    ULONG           m_planeBlockBytes;
+    ULONG FbRegionPa(const BYTE* va) const;
     void EmitBltBand(const CerfBltBand& b, GPEBltParms* p, int r0, int r1, int x0, int x1,
                      bool col_band);
     void EmitBltRow(const CerfBltBand& b, GPEBltParms* p, ULONG budget, int r0, int r1,

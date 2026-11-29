@@ -23,3 +23,4 @@ typedef struct {
 } CerfWp7Coredll;
 
 const CerfWp7Coredll* CerfWp7Api(void);
+DWORD                 CerfWp7FirstPagePa(void* va);

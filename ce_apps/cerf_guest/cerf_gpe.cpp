@@ -85,11 +85,22 @@ DDGPESurf::DDGPESurf(int width, int height, EGPEFormat format)
       m_colorKeyLow(0), m_colorKeyHigh(0), m_ownsRemote(0), m_physicalAddress(0),
       m_surfaceBytes((ULONG)CerfEGPEFormatStride(width, format) * (ULONG)height),
       m_modified(FALSE), m_yuvCode(0), m_cbOffset(0), m_crOffset(0), m_chromaStride(0) {
-    const DWORD bytes = m_surfaceBytes;
-    if (bytes) {
-        m_pVirtAddr  = (ADDRESS)RemoteLocalAlloc(LMEM_FIXED, bytes);
-        m_ownsRemote = 1;
-    }
+    AllocateRemote(m_surfaceBytes);
+}
+
+DDGPESurf::DDGPESurf(int width, int height, int stride, ULONG bytes, EGPEFormat format)
+    : GPESurf(width, height, NULL, stride, format),
+      m_pixelFormat(CerfFormatToDDGPE(format)),
+      m_colorKeyLow(0), m_colorKeyHigh(0), m_ownsRemote(0), m_physicalAddress(0),
+      m_surfaceBytes(bytes),
+      m_modified(FALSE), m_yuvCode(0), m_cbOffset(0), m_crOffset(0), m_chromaStride(0) {
+    AllocateRemote(bytes);
+}
+
+void DDGPESurf::AllocateRemote(ULONG bytes) {
+    if (!bytes) return;
+    m_pVirtAddr  = (ADDRESS)RemoteLocalAlloc(LMEM_FIXED, bytes);
+    m_ownsRemote = 1;
 }
 
 DDGPESurf::~DDGPESurf() {

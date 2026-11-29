@@ -261,21 +261,24 @@ private:
         if (auto* pointer = dynamic_cast<cerfcore::PointerRouter*>(&object)) {
             for (cerfcore::PointerSource* source : pointer->Sources())
                 if (source->SourceId() == id) {
-                    pointer->SetActive(source);
-                    call.Reply(AutomationJson::object());
+                    ReplyPicked(call, pointer->SetActive(source));
                     return;
                 }
         } else if (auto* keyboard = dynamic_cast<cerfcore::KeyboardRouter*>(&object)) {
             for (cerfcore::KeyboardInput* source : keyboard->Sources())
                 if (source->SourceId() == id) {
-                    keyboard->SetActive(source);
-                    call.Reply(AutomationJson::object());
+                    ReplyPicked(call, keyboard->SetActive(source));
                     return;
                 }
         } else {
             throw AutomationError(AutomationServer::kInvalidParams, "the object is not a pointer or keyboard");
         }
         throw AutomationError(AutomationServer::kInvalidParams, "the object has no source with that id");
+    }
+
+    static void ReplyPicked(const AutomationCall& call, bool picked) {
+        if (!picked) throw AutomationError(AutomationServer::kRefused, "the source is not ready");
+        call.Reply(AutomationJson::object());
     }
 
     size_t                                                  object_topic_ = 0;

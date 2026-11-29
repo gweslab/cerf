@@ -8,6 +8,8 @@
 
 #include "cerfcore/peripherals/cerf_virt/cerf_virt_addr_map.h"
 
+using namespace cerfcore::CerfVirt;
+
 #define AFS_VERSION        0x00000004
 #define AFS_VERSION_LEGACY 0x00000003
 #define HT_FILE        7
@@ -67,7 +69,7 @@ static BOOL CerfRegisterAFS(int iAFS, HANDLE hApi, DWORD ctx) {
 typedef struct {
     HANDLE           hAFSAPI;
     CerfVol          vol;
-    CerfFsServerPB*  pb;
+    ServerPB*  pb;
     unsigned char*   iobuf;
     CRITICAL_SECTION cs;
     BOOL             inited;
@@ -86,14 +88,14 @@ HANDLE CerfFsFileApi(void) { return Afs()->hFileApi; }
 BOOL   CerfFsSeekTakesOffset(void) { return Afs()->seekTakesOffset; }
 HANDLE CerfFsFindApi(void) { return Afs()->hFindApi; }
 
-CerfFsServerPB* CerfFsPb(void)    { return Afs()->pb; }
+ServerPB* CerfFsPb(void)    { return Afs()->pb; }
 unsigned char*  CerfFsIoBuf(void) { return Afs()->iobuf; }
 void CerfFsLock(void)   { EnterCriticalSection(&Afs()->cs); }
 void CerfFsUnlock(void) { LeaveCriticalSection(&Afs()->cs); }
 
 int CerfFsResultToBool(unsigned long result) {
-    if (result == CERF_FS_OK) return 1;
-    if (result == CERF_FS_E_DISK_FULL) result = ERROR_DISK_FULL;
+    if (result == kErrorNoError) return 1;
+    if (result == kErrorDiskFull) result = ERROR_DISK_FULL;
     SetLastError(result);
     return 0;
 }
@@ -309,10 +311,12 @@ HANDLE CerfFsMakeHandle(HANDLE apiSet, void* ctx, HANDLE hProc) {
     return h;
 }
 
-static void CerfReadMountName(volatile CerfFsChannel* ch, WCHAR* out, int cap) {
+static void CerfReadMountName(volatile ULONG* ch, WCHAR* out, int cap) {
+    const volatile unsigned short* name =
+        (const volatile unsigned short*)((volatile BYTE*)ch + kFsMountPoint);
     int i;
     for (i = 0; i < cap - 1; ++i) {
-        WCHAR c = (WCHAR)ch->MountPoint[i];
+        WCHAR c = (WCHAR)name[i];
         if (!c) break;
         out[i] = c;
     }
@@ -327,12 +331,12 @@ static BOOL CerfBindSlot(int iAFS) {
     return TRUE;
 }
 
-static void CerfMount(volatile CerfFsChannel* ch) {
-    WCHAR base[64], cand[66];
+static void CerfMount(volatile ULONG* ch) {
+    WCHAR base[kFsMountPointMaxWchars], cand[kFsMountPointMaxWchars + 2];
     const WCHAR* n;
     int blen, iAFS, suffix;
     if (Afs()->vol.iAFS != -1) return;
-    CerfReadMountName(ch, base, 64);
+    CerfReadMountName(ch, base, kFsMountPointMaxWchars);
     n = base;
     if (*n == L'\\' || *n == L'/') ++n;
     if (!*n) return;
@@ -348,7 +352,7 @@ static void CerfMount(volatile CerfFsChannel* ch) {
         return;
     }
     blen = lstrlenW(n);
-    if (blen > 64) blen = 64;
+    if (blen > (int)kFsMountPointMaxWchars) blen = (int)kFsMountPointMaxWchars;
     memcpy(cand, n, blen * sizeof(WCHAR));
     for (suffix = 2; suffix <= 9; ++suffix) {
         cand[blen] = (WCHAR)(L'0' + suffix);
@@ -379,7 +383,7 @@ static void CerfUnmount(void) {
 }
 
 static DWORD WINAPI CerfFsMountThread(LPVOID unused) {
-    volatile CerfFsChannel* ch = CerfFsMapChannel();
+    volatile ULONG* ch = CerfFsMapChannel();
     DWORD last_gen = 0xFFFFFFFFu;
     (void)unused;
     if (!ch) {
@@ -387,13 +391,14 @@ static DWORD WINAPI CerfFsMountThread(LPVOID unused) {
         return 0;
     }
     CERF_LOG("cerf_guest: foldershare mount-thread running");
+    ch[kFsGuestReady / 4] = 1u;
     for (;;) {
-        DWORD gen = ch->Generation;
+        DWORD gen = ch[kFsGeneration / 4];
         if (gen != last_gen) {
             last_gen = gen;
 
             CerfUnmount();
-            if (ch->Enabled) CerfMount(ch);
+            if (ch[kFsEnabled / 4]) CerfMount(ch);
         }
         Sleep(1000);
     }
@@ -414,7 +419,7 @@ void CerfFsAfsInit(void) {
             CERF_LOG("cerf_guest: foldershare stage map FAILED");
             return;
         }
-        af->pb    = (CerfFsServerPB*)(base + cerfcore::CerfVirt::kFsStagePbOff);
+        af->pb    = (ServerPB*)(base + cerfcore::CerfVirt::kFsStagePbOff);
         af->iobuf = base + cerfcore::CerfVirt::kFsStageIoOff;
     }
     memset(af->pb, 0, sizeof(*af->pb));

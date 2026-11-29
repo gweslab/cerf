@@ -23,6 +23,7 @@ public:
     }
 
     Q_INVOKABLE QWindow* Raise(const QString& key);
+    QWindow*             Shown(const QString& key) const;
     Q_INVOKABLE void     Track(const QString& key, QWindow* window);
 
 private:

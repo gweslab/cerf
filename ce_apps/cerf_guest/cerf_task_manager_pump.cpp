@@ -3,63 +3,19 @@
 
 #include "cerf_regs_map.h"
 #include "cerf_gwes_ready.h"
+#include "cerf_shell_watch.h"
 #include "cerf_toolhelp.h"
 #include "cerf_process_spawn.h"
 #include "cerf_task_manager_pump.h"
 
 #include "cerfcore/peripherals/cerf_virt/cerf_virt_addr_map.h"
-
-#define CERF_TM_CMD_GEN       0x00u
-#define CERF_TM_CMD_CODE      0x04u
-#define CERF_TM_CMD_PID       0x08u
-#define CERF_TM_CMD_RUNLEN    0x0Cu
-#define CERF_TM_CMD_RUNTEXT   0x100u
-
-#define CERF_TM_RESP_CMDGEN   0x40u
-#define CERF_TM_RESP_STATUS   0x44u
-#define CERF_TM_RESP_ERR      0x48u
-#define CERF_TM_RESP_COUNT    0x50u
-#define CERF_TM_RESP_TOTAL    0x54u
-#define CERF_TM_REC_INDEX     0x60u
-#define CERF_TM_REC_KICK      0x64u
-#define CERF_TM_RESP_KICK     0x80u
-#define CERF_TM_REC_DATA      0x200u
-
-#define CERF_TM_OP_LIST         1u
-#define CERF_TM_OP_KILL         2u
-#define CERF_TM_OP_SWITCHTO     3u
-#define CERF_TM_OP_RUN          4u
-#define CERF_TM_OP_LISTWINDOWS  5u
-#define CERF_TM_OP_SWITCHTOWIN  6u
-
-#define CERF_TM_RUN_MAX         256u
-#define CERF_TM_MAX_RECORDS     256u
-#define CERF_TM_NAME_WCHARS     64u
-#define CERF_TM_WIN_TITLE_WCHARS 64u
-#define CERF_TM_WINFLAG_VISIBLE 0x1u
+#include "cerfcore/peripherals/cerf_virt/cerf_virt_task_manager_regs.h"
 
 #define CERF_TM_EVENT_RESET  2u
 #define CERF_TM_EVENT_SET    3u
 #define CERF_TM_TITLE_TIMEOUT_MS 250u
 
-typedef struct CerfTmProcRecord {
-    DWORD pid;
-    DWORD parent_pid;
-    DWORD thread_count;
-    LONG  base_priority;
-    DWORD mem_base;
-    WCHAR name[CERF_TM_NAME_WCHARS];
-} CerfTmProcRecord;
-typedef char cerf_tm_record_size_check[(sizeof(CerfTmProcRecord) == 148) ? 1 : -1];
-
-typedef struct CerfTmWindowRecord {
-    DWORD hwnd;
-    DWORD pid;
-    DWORD thread_id;
-    DWORD flags;
-    WCHAR title[CERF_TM_WIN_TITLE_WCHARS];
-} CerfTmWindowRecord;
-typedef char cerf_tm_winrec_size_check[(sizeof(CerfTmWindowRecord) == 144) ? 1 : -1];
+using namespace cerfcore::CerfVirt;
 
 typedef struct {
     volatile ULONG* regs;
@@ -67,11 +23,12 @@ typedef struct {
     HANDLE        wt_req;
     HANDLE        wt_done;
     volatile HWND wt_hwnd;
-    WCHAR         wt_text[CERF_TM_WIN_TITLE_WCHARS];
+    WCHAR         wt_text[kTmWindowTitleWchars];
     volatile LONG wt_busy;
 
     BOOL  dead;
     BOOL  ready;
+    BOOL  reported;
     ULONG last_gen;
 
     volatile LONG busy;
@@ -86,26 +43,26 @@ static CerfTmState* Tm(void) { return &s_tm; }
 
 static void CerfTmRespond(CerfTmState* tm, DWORD gen, DWORD status, DWORD err,
                           DWORD count, DWORD total) {
-    tm->regs[CERF_TM_RESP_CMDGEN / 4] = gen;
-    tm->regs[CERF_TM_RESP_STATUS / 4] = status;
-    tm->regs[CERF_TM_RESP_ERR / 4]    = err;
-    tm->regs[CERF_TM_RESP_COUNT / 4]  = count;
-    tm->regs[CERF_TM_RESP_TOTAL / 4]  = total;
-    tm->regs[CERF_TM_RESP_KICK / 4]   = 1;
+    tm->regs[kTmRespCmdGen / 4] = gen;
+    tm->regs[kTmRespStatus / 4] = status;
+    tm->regs[kTmRespErr / 4]    = err;
+    tm->regs[kTmRespCount / 4]  = count;
+    tm->regs[kTmRespTotal / 4]  = total;
+    tm->regs[kTmRespKick / 4]   = 1;
 }
 
 static void CerfTmSendRecord(CerfTmState* tm, const ULONG* words, DWORD count,
                              DWORD index) {
     DWORD i;
     for (i = 0; i < count; ++i)
-        tm->regs[(CERF_TM_REC_DATA + i * 4) / 4] = words[i];
-    tm->regs[CERF_TM_REC_INDEX / 4] = index;
-    tm->regs[CERF_TM_REC_KICK / 4]  = 1;
+        tm->regs[(kTmRecData + i * 4) / 4] = words[i];
+    tm->regs[kTmRecIndex / 4] = index;
+    tm->regs[kTmRecKick / 4]  = 1;
 }
 
 static void CerfTmDoList(CerfTmState* tm, DWORD gen) {
     PROCESSENTRY32 pe;
-    CerfTmProcRecord rec;
+    TaskManagerProcRecord rec;
     HANDLE snap;
     DWORD count = 0, total = 0;
     BOOL ok;
@@ -124,16 +81,16 @@ static void CerfTmDoList(CerfTmState* tm, DWORD gen) {
     ok = CerfToolhelpProcessFirst(snap, &pe);
     while (ok) {
         total++;
-        if (count < CERF_TM_MAX_RECORDS) {
+        if (count < kTmMaxProcRecords) {
             DWORD i;
             rec.pid           = pe.th32ProcessID;
             rec.parent_pid    = pe.th32ParentProcessID;
             rec.thread_count  = pe.cntThreads;
             rec.base_priority = pe.pcPriClassBase;
             rec.mem_base      = pe.th32MemoryBase;
-            for (i = 0; i < CERF_TM_NAME_WCHARS - 1 && pe.szExeFile[i]; ++i)
-                rec.name[i] = pe.szExeFile[i];
-            for (; i < CERF_TM_NAME_WCHARS; ++i)
+            for (i = 0; i < kTmProcNameWchars - 1 && pe.szExeFile[i]; ++i)
+                rec.name[i] = (uint16_t)pe.szExeFile[i];
+            for (; i < kTmProcNameWchars; ++i)
                 rec.name[i] = 0;
             CerfTmSendRecord(tm, (const ULONG*)&rec, sizeof(rec) / 4, count);
             count++;
@@ -191,13 +148,13 @@ static DWORD WINAPI CerfTmTitleWorker(LPVOID param) {
     CerfTmState* tm = (CerfTmState*)param;
     for (;;) {
         HWND  h;
-        WCHAR local[CERF_TM_WIN_TITLE_WCHARS];
+        WCHAR local[kTmWindowTitleWchars];
         DWORD i;
         WaitForSingleObject(tm->wt_req, INFINITE);
         h = tm->wt_hwnd;
-        for (i = 0; i < CERF_TM_WIN_TITLE_WCHARS; ++i) local[i] = 0;
-        GetWindowTextW(h, local, CERF_TM_WIN_TITLE_WCHARS);
-        for (i = 0; i < CERF_TM_WIN_TITLE_WCHARS; ++i) tm->wt_text[i] = local[i];
+        for (i = 0; i < kTmWindowTitleWchars; ++i) local[i] = 0;
+        GetWindowTextW(h, local, kTmWindowTitleWchars);
+        for (i = 0; i < kTmWindowTitleWchars; ++i) tm->wt_text[i] = local[i];
         EventModify(tm->wt_done, CERF_TM_EVENT_SET);
     }
 }
@@ -211,7 +168,7 @@ static void CerfTmStartTitleWorker(CerfTmState* tm) {
     if (t) CloseHandle(t);
 }
 
-static void CerfTmFetchTitle(CerfTmState* tm, HWND h, WCHAR* out, DWORD cch) {
+static void CerfTmFetchTitle(CerfTmState* tm, HWND h, uint16_t* out, DWORD cch) {
     DWORD i;
     if (cch) out[0] = 0;
     if (!tm->wt_req || !tm->wt_done) return;
@@ -224,28 +181,28 @@ static void CerfTmFetchTitle(CerfTmState* tm, HWND h, WCHAR* out, DWORD cch) {
     EventModify(tm->wt_done, CERF_TM_EVENT_RESET);
     EventModify(tm->wt_req,  CERF_TM_EVENT_SET);
     if (WaitForSingleObject(tm->wt_done, CERF_TM_TITLE_TIMEOUT_MS) == WAIT_OBJECT_0) {
-        for (i = 0; i + 1 < cch && i < CERF_TM_WIN_TITLE_WCHARS; ++i) out[i] = tm->wt_text[i];
+        for (i = 0; i + 1 < cch && i < kTmWindowTitleWchars; ++i) out[i] = (uint16_t)tm->wt_text[i];
         out[i] = 0;
         tm->wt_busy = 0;
     }
 }
 
 static void CerfTmDoListWindows(CerfTmState* tm, DWORD gen) {
-    CerfTmWindowRecord rec;
+    TaskManagerWindowRecord rec;
     HWND  w = GetForegroundWindow();
     DWORD count = 0, total = 0;
     if (w) w = GetWindow(w, GW_HWNDFIRST);
     for (; w; w = GetWindow(w, GW_HWNDNEXT)) {
         DWORD pid = 0, tid, i;
         total++;
-        if (count >= CERF_TM_MAX_RECORDS) continue;
+        if (count >= kTmMaxProcRecords) continue;
         tid           = GetWindowThreadProcessId(w, &pid);
         rec.hwnd      = (DWORD)w;
         rec.pid       = pid;
         rec.thread_id = tid;
-        rec.flags     = IsWindowVisible(w) ? CERF_TM_WINFLAG_VISIBLE : 0;
-        for (i = 0; i < CERF_TM_WIN_TITLE_WCHARS; ++i) rec.title[i] = 0;
-        CerfTmFetchTitle(tm, w, rec.title, CERF_TM_WIN_TITLE_WCHARS);
+        rec.flags     = IsWindowVisible(w) ? kTmWinFlagVisible : 0;
+        for (i = 0; i < kTmWindowTitleWchars; ++i) rec.title[i] = 0;
+        CerfTmFetchTitle(tm, w, rec.title, kTmWindowTitleWchars);
         CerfTmSendRecord(tm, (const ULONG*)&rec, sizeof(rec) / 4, count);
         count++;
     }
@@ -263,18 +220,18 @@ static void CerfTmDoSwitchToWin(CerfTmState* tm, DWORD gen, DWORD hwnd) {
 }
 
 static void CerfTmDoRun(CerfTmState* tm, DWORD gen) {
-    WCHAR cmd[CERF_TM_RUN_MAX + 1];
+    WCHAR cmd[kTmRunMaxWchars + 1];
     BOOL ok;
     DWORD err = 0;
-    DWORD len = tm->regs[CERF_TM_CMD_RUNLEN / 4];
+    DWORD len = tm->regs[kTmCmdRunLen / 4];
     DWORD i;
 
-    if (len == 0 || len > CERF_TM_RUN_MAX) {
+    if (len == 0 || len > kTmRunMaxWchars) {
         CerfTmRespond(tm, gen, 0, ERROR_INVALID_PARAMETER, 0, 0);
         return;
     }
     for (i = 0; i < (len + 1) / 2; ++i) {
-        ULONG v = tm->regs[(CERF_TM_CMD_RUNTEXT + i * 4) / 4];
+        ULONG v = tm->regs[(kTmCmdRunText + i * 4) / 4];
         cmd[i * 2] = (WCHAR)(v & 0xFFFFu);
         if (i * 2 + 1 < len) cmd[i * 2 + 1] = (WCHAR)(v >> 16);
     }
@@ -294,16 +251,16 @@ static BOOL CerfTmRequireGwes(CerfTmState* tm, DWORD gen) {
 
 static void CerfTmExecute(CerfTmState* tm, ULONG gen, ULONG code, ULONG pid) {
     switch (code) {
-        case CERF_TM_OP_LIST:        CerfTmDoList(tm, gen);            break;
-        case CERF_TM_OP_KILL:        CerfTmDoKill(tm, gen, pid);       break;
-        case CERF_TM_OP_SWITCHTO:
+        case kTmCmdList:        CerfTmDoList(tm, gen);            break;
+        case kTmCmdKill:        CerfTmDoKill(tm, gen, pid);       break;
+        case kTmCmdSwitchTo:
             if (CerfTmRequireGwes(tm, gen)) CerfTmDoSwitchTo(tm, gen, pid);
             break;
-        case CERF_TM_OP_RUN:         CerfTmDoRun(tm, gen);             break;
-        case CERF_TM_OP_LISTWINDOWS:
+        case kTmCmdRun:         CerfTmDoRun(tm, gen);             break;
+        case kTmCmdListWindows:
             if (CerfTmRequireGwes(tm, gen)) CerfTmDoListWindows(tm, gen);
             break;
-        case CERF_TM_OP_SWITCHTOWIN:
+        case kTmCmdSwitchToWin:
             if (CerfTmRequireGwes(tm, gen)) CerfTmDoSwitchToWin(tm, gen, pid);
             break;
         default:
@@ -329,27 +286,34 @@ extern "C" void CerfTaskManagerTick(void) {
 
     if (!tm->ready) {
         tm->regs = (volatile ULONG*)CerfMapRegsPage(
-            g_CerfVirtBase + cerfcore::CerfVirt::kTaskManagerOffset,
-            cerfcore::CerfVirt::kTaskManagerSize);
+            g_CerfVirtBase + kTaskManagerOffset, kTaskManagerSize);
         if (!tm->regs) {
             CERF_LOG("cerf_guest: tmpump map FAILED");
             tm->dead = TRUE;
             return;
         }
         CerfTmStartTitleWorker(tm);
-        tm->last_gen = tm->regs[CERF_TM_CMD_GEN / 4];
         tm->ready = TRUE;
+        return;
+    }
+
+    if (!tm->reported) {
+        if (CerfIsApiReadyAvailable() ? !CerfGwesApiSetReady() : !CerfShellWatchIsUp()) return;
+        tm->last_gen                  = tm->regs[kTmCmdGen / 4];
+        tm->regs[kTmGuestReady / 4]   = 1u;
+        tm->reported                  = TRUE;
+        CERF_LOG("cerf_guest: tmpump ready");
         return;
     }
 
     if (tm->busy) return;
 
-    gen = tm->regs[CERF_TM_CMD_GEN / 4];
+    gen = tm->regs[kTmCmdGen / 4];
     if (gen == tm->last_gen) return;
 
     tm->job_gen  = gen;
-    tm->job_code = tm->regs[CERF_TM_CMD_CODE / 4];
-    tm->job_pid  = tm->regs[CERF_TM_CMD_PID / 4];
+    tm->job_code = tm->regs[kTmCmdCode / 4];
+    tm->job_pid  = tm->regs[kTmCmdPid / 4];
     tm->last_gen = gen;
 
     tm->busy = 1;

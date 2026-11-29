@@ -18,6 +18,7 @@ public:
 
     using cerfcore::Service::Service;
 
+    void OnReady() override;
     void Open(const char* page, bool force_reboot, Done done = {});
 
 private:

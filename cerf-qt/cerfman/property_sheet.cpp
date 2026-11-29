@@ -20,7 +20,9 @@
 #include <cerfcore/core/cpu_config_database.h>
 #include <cerfcore/core/device_config.h>
 #include <cerfcore/core/device_config_keys.h>
+#include <cerfcore/core/folder_share_config.h>
 #include <cerfcore/core/product_name.h>
+#include <cerfcore/host/guest_live_resize.h>
 #include <cerfcore/peripherals/cerf_virt/cerf_virt_framebuffer.h>
 
 #include <array>
@@ -70,15 +72,15 @@ PropertySubject PropertySubject::OfDirectory(const QString& path) {
 }
 
 PropertySheet::PropertySheet(cerfcore::CerfEmulator& emu, PropertySubject subject, QString mode,
-                             QString initial_page, bool live_resize, bool force_reboot,
-                             QObject* parent)
+                             QString initial_page, bool force_reboot, QObject* parent)
     : QObject(parent),
       emu_(emu),
       subject_(std::move(subject)),
       mode_(std::move(mode)),
       initial_page_(std::move(initial_page)),
-      live_resize_(live_resize),
       force_reboot_(force_reboot) {
+    connect(this, &PropertySheet::valuesChanged, this, &PropertySheet::rebootRequiredChanged);
+    connect(this, &PropertySheet::liveStateChanged, this, &PropertySheet::rebootRequiredChanged);
     const PersistedValues persisted = ReadPersistedValues(subject_.device, MountPointDefault());
     baseline_               = persisted.baseline;
     values_                 = persisted.values;
@@ -292,11 +294,17 @@ void PropertySheet::SetBpp(const QVariant& value) {
     emit valuesChanged();
 }
 
+bool PropertySheet::ShareFolderReady() const {
+    const auto* folder = emu_.TryGet<cerfcore::FolderShareConfig>();
+    return !Live() || folder == nullptr || folder->GuestReady();
+}
+
 bool PropertySheet::RebootRequired() const {
     if (!Live()) return false;
     for (const char* key : kRebootKeys)
         if (ValueChanged(initial_, values_, key)) return true;
-    if (live_resize_) return false;
+    const auto* resize = emu_.TryGet<cerfcore::GuestLiveResize>();
+    if (resize && resize->Supported()) return false;
     for (const char* key : kLiveResizeKeys)
         if (ValueChanged(initial_, values_, key)) return true;
     return false;

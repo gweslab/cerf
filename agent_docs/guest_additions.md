@@ -9,6 +9,12 @@ a guest task manager. The subsystem spans host C++ under `libCerfCore/src/boot/`
 `libCerfCore/src/peripherals/cerf_virt/` and guest CE code under `ce_apps/cerf_guest/` +
 `ce_apps/cerf_guest_stub/`.
 
+**A feature is usable only after the guest reports that it serves the
+feature.** Each guest pump writes the guest-ready register of its feature when
+it can serve requests. Before that report, the core refuses requests for the
+feature. The core does not keep a request that it refuses. A reset that is not a
+deep-sleep resume clears every report. The reports are hibernation state.
+
 ## How cerf_guest is injected (the universal mechanism)
 
 `cerf_guest` is larger than a typical victim ROM slot. It must survive boards
@@ -160,6 +166,12 @@ module and runs the FSD from `CDD_Init`. Guest side:
 `ce_apps/cerf_guest/cerf_fs_*.c` + `cerf_driver_in_driver.cpp`. Host transport:
 the `ServerPB` peripheral
 `libCerfCore/src/peripherals/cerf_virt/cerf_virt_folder_share*` + `folder_share_*`.
+The guest and the host share the protocol header
+`libCerfCore/include/cerfcore/peripherals/cerf_virt/cerf_virt_folder_share_regs.h`.
+
+The shared folder takes the configuration of the device when the guest file
+system reports that it runs. Before that report, the core applies no change of
+that configuration.
 
 ## The cross-process writable-state invariant
 
@@ -443,9 +455,9 @@ on every CE version from CE 2.11 to CE 7. One guest binary therefore drives
 keyboard input on every guest OS, with no per-version code and no
 guest-installed driver.
 
-Windows Phone 7 exports no `mouse_event`. A guest that lacks one of the two
-exports reports that to the host at pump start. The host then keeps that input
-on the stock source of the board, for example the touch panel.
+Windows Phone 7 exports no `mouse_event`, so its guest reports only the
+keyboard as ready. The pointer stays on the stock source of the board, the
+touch panel.
 
 - Host channel: `libCerfCore/src/peripherals/cerf_virt/cerf_virt_keyboard.{h,cpp}` +
   `libCerfCore/include/cerfcore/peripherals/cerf_virt/cerf_virt_keyboard_regs.h`.
@@ -466,16 +478,11 @@ The guest-additions keyboard registers as one source in the host
 `KeyboardRouter` (`libCerfCore/include/cerfcore/host/keyboard_router.h`, `libCerfCore/src/host/keyboard_router.cpp`) with the highest source
 priority. It becomes the active source only after it reports `SourceReady`.
 
-**Both guest-additions input sources report `SourceReady` from
-`CerfGuestLiveness`.** That liveness turns true when the guest first reads the
-`CerfVirtGuestBody` window. Until then the routers keep the stock devices,
-which board firmware reads directly. The Jornada 820 OEM cold-boot
-confirmation screen needs them.
-
-A guest reset clears the liveness and re-arms both routers, so the next
-firmware phase gets the stock devices again. A deep-sleep resume does not,
-because the driver stays loaded. The liveness is hibernation state and
-round-trips through `CerfVirtGuestBody`.
+**A guest-additions input source is ready only after the input pump attaches,
+after the GWES API set is ready.** Until then the routers keep the stock
+devices, and a person cannot pick a guest-additions source. Board firmware and
+the boot phases before GWES read the stock devices directly. The Jornada 820
+OEM cold-boot confirmation screen needs them.
 
 The guest-additions mouse registers the same way: one source in the host
 `PointerRouter` (`libCerfCore/include/cerfcore/host/pointer_router.h`, `libCerfCore/src/host/pointer_router.cpp`) at the highest source
@@ -504,7 +511,9 @@ Channel-design rules that bind every future `cerf_virt` channel:
 - **No user API in a guest pump before full boot.** Pump start is
   display-driver init, mid-boot. A user API there (LoadLibrary included)
   corrupts gwes boot. Resolve dependencies lazily on the first command.
-  Commands arrive only after boot.
+  Commands arrive only after boot. The task manager pump reports ready when
+  the GWES API set is ready. On a guest without `IsAPIReady`, it reports ready
+  when the shell is up.
 - **Bulk guest→host data crosses through the MMIO regs page, never as a guest
   table VA that the host reads.** FCSE kernels lazily zero L2 entries under
   TLB-resident pages. A host-side walk therefore fails for memory that the

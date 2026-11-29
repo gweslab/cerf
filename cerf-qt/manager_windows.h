@@ -15,8 +15,7 @@ class ManagerWindows : public cerfcore::Service {
 public:
     using cerfcore::Service::Service;
 
-    virtual void EditLiveProperties(const char* page, bool force_reboot, bool live_resize,
-                                    LiveSheetFinished finished) = 0;
+    virtual void EditLiveProperties(const char* page, bool force_reboot, LiveSheetFinished finished) = 0;
 };
 
 }

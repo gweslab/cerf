@@ -4,6 +4,8 @@
 #include <windows.h>
 #include <pkfuncs.h>
 
+using namespace cerfcore::CerfVirt;
+
 #define CERF_HT_FIND              8
 #define CERF_REGISTER_APISET_TYPE 0x80000000
 
@@ -12,7 +14,7 @@ typedef struct CerfWatch {
     HANDLE hNotify;
     BOOL   subtree;
     DWORD  filter;
-    WCHAR  path[CERF_FS_MAX_LFN + 1];
+    WCHAR  path[kMaxLfn + 1];
 } CerfWatch;
 
 typedef BOOL   (*PFN_SetEventData)(HANDLE, DWORD);
@@ -77,7 +79,7 @@ HANDLE CerfFsFindFirstChangeNotificationW(CerfVol* vol, HANDLE hProc, PCWSTR pat
     if (!hEvent) { LocalFree(w); return INVALID_HANDLE_VALUE; }
 
     n = path ? lstrlenW(path) : 0;
-    if (n > CERF_FS_MAX_LFN) n = CERF_FS_MAX_LFN;
+    if (n > kMaxLfn) n = kMaxLfn;
     if (n) memcpy(w->path, path, n * sizeof(WCHAR));
     w->path[n] = 0;
     w->hEvent = hEvent; w->subtree = subtree; w->filter = filter;

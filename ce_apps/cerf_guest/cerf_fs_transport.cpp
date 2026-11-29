@@ -5,24 +5,25 @@
 
 #include "cerfcore/peripherals/cerf_virt/cerf_virt_addr_map.h"
 
-static volatile CerfFsChannel* g_chan = NULL;
+using namespace cerfcore::CerfVirt;
 
-volatile CerfFsChannel* CerfFsMapChannel(void) {
+static volatile ULONG* g_chan = NULL;
+
+volatile ULONG* CerfFsMapChannel(void) {
     if (g_chan) return g_chan;
-    g_chan = (volatile CerfFsChannel*)CerfMapRegsPage(
-        g_CerfVirtBase + cerfcore::CerfVirt::kFolderShareOffset, 0x1000);
+    g_chan = (volatile ULONG*)CerfMapRegsPage(g_CerfVirtBase + kFolderShareOffset, kFolderShareSize);
     return g_chan;
 }
 
-unsigned long CerfFsCall(CerfFsServerPB* pb, unsigned long code) {
+unsigned long CerfFsCall(ServerPB* pb, unsigned long code) {
     unsigned long result;
-    volatile CerfFsChannel* ch = CerfFsMapChannel();
-    if (!ch) return CERF_FS_E_GENERAL;
+    volatile ULONG* ch = CerfFsMapChannel();
+    if (!ch) return kErrorGeneralFailure;
 
-    ch->ServerPB = (unsigned long)pb;
-    ch->Code = code;
-    while (ch->IOPending) ch->Code = CERF_FS_OP_POLL;
-    result = ch->Result;
+    ch[kFsServerPbAddr / 4] = (ULONG)pb;
+    ch[kFsCode / 4]         = code;
+    while (ch[kFsIoPending / 4]) ch[kFsCode / 4] = kServerPollCompletion;
+    result = ch[kFsResult / 4];
 
     pb->fResult = (unsigned short)result;
     return result;

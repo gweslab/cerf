@@ -211,13 +211,16 @@ AutomationJson AutomationObjectState::InputSourceState(cerfcore::MachineObject& 
     AutomationJson active;
     if (auto* pointer = dynamic_cast<cerfcore::PointerRouter*>(&object)) {
         for (cerfcore::PointerSource* source : pointer->Sources())
-            sources.push_back(AutomationJson{
-                {"id", source->SourceId()}, {"name", source->SourceName()}, {"kind", PointerKindName(source->Kind())}});
+            sources.push_back(AutomationJson{{"id", source->SourceId()},
+                                             {"name", source->SourceName()},
+                                             {"kind", PointerKindName(source->Kind())},
+                                             {"ready", source->SourceReady()}});
         if (cerfcore::PointerSource* current = pointer->Active()) active = current->SourceId();
     } else {
         auto& keyboard = dynamic_cast<cerfcore::KeyboardRouter&>(object);
         for (cerfcore::KeyboardInput* source : keyboard.Sources())
-            sources.push_back(AutomationJson{{"id", source->SourceId()}, {"name", source->SourceName()}});
+            sources.push_back(AutomationJson{
+                {"id", source->SourceId()}, {"name", source->SourceName()}, {"ready", source->SourceReady()}});
         if (cerfcore::KeyboardInput* current = keyboard.Active()) active = current->SourceId();
     }
     return AutomationJson{{"active", std::move(active)}, {"sources", std::move(sources)}};

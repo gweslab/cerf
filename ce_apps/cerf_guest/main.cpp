@@ -16,7 +16,6 @@
 #include "cerf_dma_arena.h"
 #include "cerf_ddgpe.h"
 #include "cerf_ddgpe_primary_layout.h"
-#include "cerf_display_mode.h"
 #include "cerf_driver_in_driver.h"
 #include "cerf_os_version.h"
 #include "cerf_eng_callbacks.h"
@@ -306,10 +305,7 @@ extern "C" BOOL APIENTRY DrvEnableDriver(ULONG iEngineVersion,
     CerfApplyRegistryCustomizations();
 
     if (pded == NULL || pCallbacks == NULL || cj < 26 * sizeof(void*)) return FALSE;
-    if (CerfIsWp7()) {
-        CerfWp7FitGpuBudget();
-        CerfDisplayModeReportFixedSize();
-    }
+    if (CerfIsWp7()) CerfWp7FitGpuBudget();
 
     if (!mn->module_name[0]) {
         wchar_t full[MAX_PATH];

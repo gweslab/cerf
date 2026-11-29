@@ -4,6 +4,7 @@
 #include "cerf_display_mode.h"
 #include "cerf_display_orientation.h"
 #include "cerf_gwes_ready.h"
+#include "cerf_os_version.h"
 #include "cerf_resize_pump.h"
 #include "main.h"
 
@@ -87,6 +88,11 @@ extern "C" void CerfResizeTick(void) {
 
     if (!z->resolved) {
         z->resolved = TRUE;
+        if (CerfIsWp7()) {
+            CERF_LOG("cerf_guest: rszpump WP7 gwes has no rotation escapes - no resize");
+            z->dead = TRUE;
+            return;
+        }
         if (!CerfRszResolve(z)) {
             CERF_LOG("cerf_guest: rszpump no ChangeDisplaySettingsEx (CE3) - disabled");
             z->dead = TRUE;
@@ -112,6 +118,7 @@ extern "C" void CerfResizeTick(void) {
         }
         z->last_gen = regs[cerfcore::CerfVirt::kRszWantGen / 4];
         z->ready    = TRUE;
+        regs[cerfcore::CerfVirt::kRszGuestReady / 4] = 1u;
         return;
     }
 

@@ -2,30 +2,32 @@
 
 #include <windows.h>
 
-static void SetName(CerfFsServerPB* pb, PCWSTR name) {
+using namespace cerfcore::CerfVirt;
+
+static void SetName(ServerPB* pb, PCWSTR name) {
     int n = lstrlenW(name);
-    if (n > (int)CERF_FS_MAX_LFN) n = (int)CERF_FS_MAX_LFN;
-    memcpy(pb->u.fName, name, n * sizeof(WCHAR));
-    pb->u.fName[n] = 0;
-    pb->u.fNameLength = (unsigned short)(n * sizeof(WCHAR));
+    if (n > (int)kMaxLfn) n = (int)kMaxLfn;
+    memcpy(pb->fLfn.fName, name, n * sizeof(WCHAR));
+    pb->fLfn.fName[n] = 0;
+    pb->fLfn.fNameLength = (unsigned short)(n * sizeof(WCHAR));
 }
 
 static unsigned short OpenModeFrom(DWORD access, DWORD share) {
     unsigned short m;
     if ((access & (GENERIC_READ | GENERIC_WRITE)) == (GENERIC_READ | GENERIC_WRITE))
-        m = CERF_FS_ACCESS_RW;
+        m = kOpenAccessReadWrite;
     else if (access & GENERIC_WRITE)
-        m = CERF_FS_ACCESS_WRITE;
+        m = kOpenAccessWriteOnly;
     else
-        m = CERF_FS_ACCESS_READ;
+        m = kOpenAccessReadOnly;
     if ((share & (FILE_SHARE_READ | FILE_SHARE_WRITE)) == (FILE_SHARE_READ | FILE_SHARE_WRITE))
-        m |= CERF_FS_SHARE_DENY_NONE;
+        m |= kOpenShareDenyNone;
     else if (share & FILE_SHARE_READ)
-        m |= CERF_FS_SHARE_DENY_WRITE;
+        m |= kOpenShareDenyWrite;
     else if (share & FILE_SHARE_WRITE)
-        m |= CERF_FS_SHARE_DENY_READ;
+        m |= kOpenShareDenyRead;
     else
-        m |= CERF_FS_SHARE_DENY_RW;
+        m |= kOpenShareDenyReadWrite;
     return m;
 }
 
@@ -59,24 +61,24 @@ static unsigned long FiletimeToDos(const FILETIME* ft) {
 }
 
 static unsigned long DoOpen(PCWSTR name, unsigned short mode, unsigned short* slot) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     SetName(pb, name);
     pb->fOpenMode = mode;
-    e = CerfFsCall(pb, CERF_FS_OP_OPEN);
-    if (e == CERF_FS_OK) *slot = pb->fHandle;
+    e = CerfFsCall(pb, kServerOpen);
+    if (e == kErrorNoError) *slot = pb->fHandle;
     return e;
 }
 static unsigned long DoCreate(PCWSTR name) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     SetName(pb, name);
-    return CerfFsCall(pb, CERF_FS_OP_CREATE);
+    return CerfFsCall(pb, kServerCreate);
 }
 
 HANDLE CerfFsCreateFileW(CerfVol* vol, HANDLE hProc, PCWSTR name, DWORD access,
                          DWORD share, PSECURITY_ATTRIBUTES sa, DWORD create,
                          DWORD flags, HANDLE templ) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned short mode = OpenModeFrom(access, share);
     unsigned short slot = 0;
     unsigned long e;
@@ -89,7 +91,7 @@ HANDLE CerfFsCreateFileW(CerfVol* vol, HANDLE hProc, PCWSTR name, DWORD access,
     switch (create) {
         case CREATE_NEW:
             e = DoCreate(name);
-            if (e == CERF_FS_OK) e = DoOpen(name, mode, &slot);
+            if (e == kErrorNoError) e = DoOpen(name, mode, &slot);
             break;
         case CREATE_ALWAYS:
             /* learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew
@@ -97,39 +99,39 @@ HANDLE CerfFsCreateFileW(CerfVol* vol, HANDLE hProc, PCWSTR name, DWORD access,
                function truncates the file, the function succeeds, and last-error
                code is set to ERROR_ALREADY_EXISTS". */
             e = DoOpen(name,
-                       (unsigned short)((mode & CERF_FS_SHARE_MASK) | CERF_FS_ACCESS_WRITE),
+                       (unsigned short)((mode & kOpenShareMask) | kOpenAccessWriteOnly),
                        &slot);
-            if (e == CERF_FS_OK) {
+            if (e == kErrorNoError) {
                 pb->fHandle = slot; pb->fPosition = 0;
-                e = CerfFsCall(pb, CERF_FS_OP_SET_EOF);
+                e = CerfFsCall(pb, kServerSetEOF);
                 pb->fHandle = slot;
-                CerfFsCall(pb, CERF_FS_OP_CLOSE);
-                if (e == CERF_FS_OK) {
+                CerfFsCall(pb, kServerClose);
+                if (e == kErrorNoError) {
                     e = DoOpen(name, mode, &slot);
-                    if (e == CERF_FS_OK) already = 1;
+                    if (e == kErrorNoError) already = 1;
                 }
-            } else if (e == CERF_FS_E_FILE_NOT_FOUND) {
+            } else if (e == kErrorFileNotFound) {
                 e = DoCreate(name);
-                if (e == CERF_FS_OK) e = DoOpen(name, mode, &slot);
+                if (e == kErrorNoError) e = DoOpen(name, mode, &slot);
             }
             break;
         case OPEN_ALWAYS:
             e = DoOpen(name, mode, &slot);
-            if (e == CERF_FS_OK) {
+            if (e == kErrorNoError) {
                 already = 1;
-            } else if (e == CERF_FS_E_FILE_NOT_FOUND) {
+            } else if (e == kErrorFileNotFound) {
                 e = DoCreate(name);
-                if (e == CERF_FS_OK) e = DoOpen(name, mode, &slot);
+                if (e == kErrorNoError) e = DoOpen(name, mode, &slot);
             }
             break;
         case TRUNCATE_EXISTING:
             e = DoOpen(name, mode, &slot);
-            if (e == CERF_FS_OK) {
+            if (e == kErrorNoError) {
                 pb->fHandle = slot; pb->fPosition = 0;
-                e = CerfFsCall(pb, CERF_FS_OP_SET_EOF);
-                if (e != CERF_FS_OK) {
+                e = CerfFsCall(pb, kServerSetEOF);
+                if (e != kErrorNoError) {
                     pb->fHandle = slot;
-                    CerfFsCall(pb, CERF_FS_OP_CLOSE);
+                    CerfFsCall(pb, kServerClose);
                 }
             }
             break;
@@ -144,7 +146,7 @@ HANDLE CerfFsCreateFileW(CerfVol* vol, HANDLE hProc, PCWSTR name, DWORD access,
             break;
     }
 
-    if (e == CERF_FS_OK) {
+    if (e == kErrorNoError) {
         fc = (CerfFile*)LocalAlloc(LPTR, sizeof(CerfFile));
         if (fc) {
             fc->fHandle = slot;
@@ -152,13 +154,13 @@ HANDLE CerfFsCreateFileW(CerfVol* vol, HANDLE hProc, PCWSTR name, DWORD access,
             h = CerfFsMakeHandle(CerfFsFileApi(), fc, hProc);
             if (h == INVALID_HANDLE_VALUE) {
                 pb->fHandle = slot;
-                CerfFsCall(pb, CERF_FS_OP_CLOSE);
+                CerfFsCall(pb, kServerClose);
                 LocalFree(fc);
                 e = ERROR_OUTOFMEMORY;
             }
         } else {
             pb->fHandle = slot;
-            CerfFsCall(pb, CERF_FS_OP_CLOSE);
+            CerfFsCall(pb, kServerClose);
             e = ERROR_OUTOFMEMORY;
         }
     }
@@ -173,27 +175,27 @@ HANDLE CerfFsCreateFileW(CerfVol* vol, HANDLE hProc, PCWSTR name, DWORD access,
 
 static BOOL RwAtSeek(CerfFile* fc, PVOID buf, DWORD count, PDWORD done,
                      unsigned long op, unsigned long pos) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned char* io = CerfFsIoBuf();
     DWORD total = 0;
-    unsigned long e = CERF_FS_OK;
+    unsigned long e = kErrorNoError;
 
     while (total < count) {
         DWORD chunk = count - total;
-        if (chunk > CERF_FS_MAX_IO) chunk = CERF_FS_MAX_IO;
+        if (chunk > kFolderShareMaxReadWriteSize) chunk = kFolderShareMaxReadWriteSize;
         pb->fHandle = fc->fHandle;
         pb->fPosition = pos + total;
         pb->fSize = chunk;
-        if (op == CERF_FS_OP_WRITE)
+        if (op == kServerWrite)
             memcpy(io, (unsigned char*)buf + total, chunk);
         e = CerfFsCall(pb, op);
-        if (e != CERF_FS_OK) break;
-        if (op == CERF_FS_OP_READ) memcpy((unsigned char*)buf + total, io, pb->fSize);
+        if (e != kErrorNoError) break;
+        if (op == kServerRead) memcpy((unsigned char*)buf + total, io, pb->fSize);
         total += pb->fSize;
         if (pb->fSize < chunk) break;
     }
     if (done) *done = total;
-    if (e != CERF_FS_OK && total == 0) return CerfFsResultToBool(e);
+    if (e != kErrorNoError && total == 0) return CerfFsResultToBool(e);
     return TRUE;
 }
 
@@ -205,7 +207,7 @@ BOOL CerfFsReadFileWithSeek(CerfFile* f, PVOID buf, DWORD count, PDWORD done,
        position and advance it; jornada820 fatfs.dll 0x1F83EB0 -> 0x1F83C40: read at *offset. */
     if (!CerfFsSeekTakesOffset()) return CerfFsReadFile(f, buf, count, done, ov);
     CerfFsLock();
-    ok = RwAtSeek(f, buf, count, done, CERF_FS_OP_READ, low);
+    ok = RwAtSeek(f, buf, count, done, kServerRead, low);
     CerfFsUnlock();
     return ok;
 }
@@ -214,14 +216,14 @@ BOOL CerfFsWriteFileWithSeek(CerfFile* f, const void* buf, DWORD count, PDWORD d
     BOOL ok;
     (void)ov; (void)high;
     CerfFsLock();
-    ok = RwAtSeek(f, (PVOID)buf, count, done, CERF_FS_OP_WRITE, low);
+    ok = RwAtSeek(f, (PVOID)buf, count, done, kServerWrite, low);
     CerfFsUnlock();
     return ok;
 }
 BOOL CerfFsReadFile(CerfFile* f, PVOID buf, DWORD count, PDWORD done, OVERLAPPED* ov) {
     BOOL ok;
     CerfFsLock();
-    ok = RwAtSeek(f, buf, count, done, CERF_FS_OP_READ, f->pos);
+    ok = RwAtSeek(f, buf, count, done, kServerRead, f->pos);
     if (ok && done) f->pos += *done;
     CerfFsUnlock();
     (void)ov;
@@ -230,7 +232,7 @@ BOOL CerfFsReadFile(CerfFile* f, PVOID buf, DWORD count, PDWORD done, OVERLAPPED
 BOOL CerfFsWriteFile(CerfFile* f, const void* buf, DWORD count, PDWORD done, OVERLAPPED* ov) {
     BOOL ok;
     CerfFsLock();
-    ok = RwAtSeek(f, (PVOID)buf, count, done, CERF_FS_OP_WRITE, f->pos);
+    ok = RwAtSeek(f, (PVOID)buf, count, done, kServerWrite, f->pos);
     if (ok && done) f->pos += *done;
     CerfFsUnlock();
     (void)ov;
@@ -238,9 +240,9 @@ BOOL CerfFsWriteFile(CerfFile* f, const void* buf, DWORD count, PDWORD done, OVE
 }
 
 static unsigned long FcbSize(CerfFile* fc) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     pb->fHandle = fc->fHandle;
-    if (CerfFsCall(pb, CERF_FS_OP_GET_FCB_INFO) == CERF_FS_OK) return pb->fSize;
+    if (CerfFsCall(pb, kServerGetFCBInfo) == kErrorNoError) return pb->fSize;
     return 0;
 }
 
@@ -266,12 +268,12 @@ DWORD CerfFsGetFileSize(CerfFile* f, PDWORD sizeHigh) {
 }
 
 BOOL CerfFsGetFileInformationByHandle(CerfFile* f, PBY_HANDLE_FILE_INFORMATION fi) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     CerfFsLock();
     pb->fHandle = f->fHandle;
-    e = CerfFsCall(pb, CERF_FS_OP_GET_FCB_INFO);
-    if (e == CERF_FS_OK) {
+    e = CerfFsCall(pb, kServerGetFCBInfo);
+    if (e == kErrorNoError) {
         memset(fi, 0, sizeof(*fi));
         fi->dwFileAttributes = pb->fFileAttributes;
         fi->nFileSizeLow = pb->fSize;
@@ -288,12 +290,12 @@ BOOL CerfFsGetFileInformationByHandle(CerfFile* f, PBY_HANDLE_FILE_INFORMATION f
 }
 
 BOOL CerfFsGetFileTime(CerfFile* f, FILETIME* create, FILETIME* access, FILETIME* write) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     CerfFsLock();
     pb->fHandle = f->fHandle;
-    e = CerfFsCall(pb, CERF_FS_OP_GET_FCB_INFO);
-    if (e == CERF_FS_OK) {
+    e = CerfFsCall(pb, kServerGetFCBInfo);
+    if (e == kErrorNoError) {
         if (create) CerfFsDosToFiletime(pb->fFileCreateTimeDate, create);
         if (write)  CerfFsDosToFiletime(pb->fFileTimeDate, write);
         if (access) CerfFsDosToFiletime(pb->fFileTimeDate, access);
@@ -304,36 +306,36 @@ BOOL CerfFsGetFileTime(CerfFile* f, FILETIME* create, FILETIME* access, FILETIME
 
 BOOL CerfFsSetFileTime(CerfFile* f, const FILETIME* create, const FILETIME* access,
                        const FILETIME* write) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
-    WCHAR name[CERF_FS_MAX_LFN + 1];
+    WCHAR name[kMaxLfn + 1];
     unsigned short attrs;
     (void)create; (void)access;
     CerfFsLock();
     pb->fHandle = f->fHandle;
-    e = CerfFsCall(pb, CERF_FS_OP_GET_FCB_INFO);
-    if (e == CERF_FS_OK) {
-        int n = pb->u.fNameLength / sizeof(WCHAR);
-        if (n > (int)CERF_FS_MAX_LFN) n = (int)CERF_FS_MAX_LFN;
-        memcpy(name, pb->u.fName, n * sizeof(WCHAR));
+    e = CerfFsCall(pb, kServerGetFCBInfo);
+    if (e == kErrorNoError) {
+        int n = pb->fLfn.fNameLength / sizeof(WCHAR);
+        if (n > (int)kMaxLfn) n = (int)kMaxLfn;
+        memcpy(name, pb->fLfn.fName, n * sizeof(WCHAR));
         name[n] = 0;
         attrs = pb->fFileAttributes;
         SetName(pb, name);
         pb->fFileAttributes = attrs;
         pb->fFileTimeDate = write ? FiletimeToDos(write) : 0;
-        e = CerfFsCall(pb, CERF_FS_OP_SET_ATTRS);
+        e = CerfFsCall(pb, kServerSetAttributes);
     }
     CerfFsUnlock();
     return CerfFsResultToBool(e);
 }
 
 BOOL CerfFsSetEndOfFile(CerfFile* f) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     CerfFsLock();
     pb->fHandle = f->fHandle;
     pb->fPosition = f->pos;
-    e = CerfFsCall(pb, CERF_FS_OP_SET_EOF);
+    e = CerfFsCall(pb, kServerSetEOF);
     CerfFsUnlock();
     return CerfFsResultToBool(e);
 }
@@ -354,11 +356,11 @@ BOOL CerfFsFileIoControl(CerfFile* f, DWORD code, PVOID pIn, DWORD inLen,
 }
 
 BOOL CerfFsCloseFile(CerfFile* f) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     CerfFsLock();
     pb->fHandle = f->fHandle;
-    e = CerfFsCall(pb, CERF_FS_OP_CLOSE);
+    e = CerfFsCall(pb, kServerClose);
     CerfFsUnlock();
     LocalFree(f);
     return CerfFsResultToBool(e);

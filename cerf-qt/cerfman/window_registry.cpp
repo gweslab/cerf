@@ -6,9 +6,14 @@
 
 REGISTER_SERVICE(WindowRegistry);
 
-QWindow* WindowRegistry::Raise(const QString& key) {
+QWindow* WindowRegistry::Shown(const QString& key) const {
     QWindow* window = windows_.value(key);
-    if (window == nullptr || !window->isVisible()) return nullptr;
+    return window != nullptr && window->isVisible() ? window : nullptr;
+}
+
+QWindow* WindowRegistry::Raise(const QString& key) {
+    QWindow* window = Shown(key);
+    if (window == nullptr) return nullptr;
     BringWindowToFront(*window);
     return window;
 }

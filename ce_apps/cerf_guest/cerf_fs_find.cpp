@@ -2,13 +2,15 @@
 
 #include <windows.h>
 
+using namespace cerfcore::CerfVirt;
+
 static void HostFindClose(unsigned long tid) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     pb->fFindTransactionID = tid;
-    CerfFsCall(pb, CERF_FS_OP_FIND_CLOSE);
+    CerfFsCall(pb, kServerFindClose);
 }
 
-static void FillFindData(WIN32_FIND_DATAW* fd, CerfFsServerPB* pb) {
+static void FillFindData(WIN32_FIND_DATAW* fd, ServerPB* pb) {
     int n;
     memset(fd, 0, sizeof(*fd));
     fd->dwFileAttributes = pb->fFileAttributes;
@@ -19,15 +21,15 @@ static void FillFindData(WIN32_FIND_DATAW* fd, CerfFsServerPB* pb) {
     /* devemu_wm5 nk.exe 0x8009A12C OpenExe: oe.bIsOID =
        GetFileInformationByHandle(hf, &bhfi) && bhfi.dwOID != 0xFFFFFFFF. */
     fd->dwOID = (DWORD)-1;
-    n = pb->u.fNameLength / sizeof(WCHAR);
+    n = pb->fLfn.fNameLength / sizeof(WCHAR);
     if (n > MAX_PATH - 1) n = MAX_PATH - 1;
-    memcpy(fd->cFileName, pb->u.fName, n * sizeof(WCHAR));
+    memcpy(fd->cFileName, pb->fLfn.fName, n * sizeof(WCHAR));
     fd->cFileName[n] = 0;
 }
 
 HANDLE CerfFsFindFirstFileW(CerfVol* vol, HANDLE hProc, PCWSTR spec,
                             PWIN32_FIND_DATAW fd) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     HANDLE h = INVALID_HANDLE_VALUE;
     CerfFind* sc;
@@ -45,13 +47,13 @@ HANDLE CerfFsFindFirstFileW(CerfVol* vol, HANDLE hProc, PCWSTR spec,
     pb->fIndex = 0;
     pb->fFindTransactionID = sc->tid;
     n = lstrlenW(spec);
-    if (n > (int)CERF_FS_MAX_LFN) n = (int)CERF_FS_MAX_LFN;
-    memcpy(pb->u.fName, spec, n * sizeof(WCHAR));
-    pb->u.fName[n] = 0;
-    pb->u.fNameLength = (unsigned short)(n * sizeof(WCHAR));
+    if (n > (int)kMaxLfn) n = (int)kMaxLfn;
+    memcpy(pb->fLfn.fName, spec, n * sizeof(WCHAR));
+    pb->fLfn.fName[n] = 0;
+    pb->fLfn.fNameLength = (unsigned short)(n * sizeof(WCHAR));
 
-    e = CerfFsCall(pb, CERF_FS_OP_GET_INFO);
-    if (e == CERF_FS_OK) {
+    e = CerfFsCall(pb, kServerGetInfo);
+    if (e == kErrorNoError) {
         FillFindData(fd, pb);
         h = CerfFsMakeHandle(CerfFsFindApi(), sc, hProc);
         if (h == INVALID_HANDLE_VALUE) {
@@ -68,13 +70,13 @@ HANDLE CerfFsFindFirstFileW(CerfVol* vol, HANDLE hProc, PCWSTR spec,
 }
 
 BOOL CerfFsFindNextFileW(CerfFind* s, PWIN32_FIND_DATAW fd) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     CerfFsLock();
     pb->fIndex = 1;
     pb->fFindTransactionID = s->tid;
-    e = CerfFsCall(pb, CERF_FS_OP_GET_INFO);
-    if (e == CERF_FS_OK) FillFindData(fd, pb);
+    e = CerfFsCall(pb, kServerGetInfo);
+    if (e == kErrorNoError) FillFindData(fd, pb);
     CerfFsUnlock();
     return CerfFsResultToBool(e);
 }

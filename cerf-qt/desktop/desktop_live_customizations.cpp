@@ -12,9 +12,8 @@ class DesktopLiveCustomizations final : public cerffrontend::ManagerWindows {
 public:
     using cerffrontend::ManagerWindows::ManagerWindows;
 
-    void EditLiveProperties(const char* page, bool force_reboot, bool live_resize,
-                            cerffrontend::LiveSheetFinished finished) override {
-        emu_.Get<QtManagerWindowOpener>().EditLiveProperties(page, force_reboot, live_resize, std::move(finished));
+    void EditLiveProperties(const char* page, bool force_reboot, cerffrontend::LiveSheetFinished finished) override {
+        emu_.Get<QtManagerWindowOpener>().EditLiveProperties(page, force_reboot, std::move(finished));
     }
 };
 

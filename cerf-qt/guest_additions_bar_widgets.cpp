@@ -6,6 +6,7 @@
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/core/folder_share_config.h>
 #include <cerfcore/host/machine_object.h>
+#include <cerfcore/peripherals/cerf_virt/cerf_virt_task_manager.h>
 #include <cerfcore/platform/host_path_name.h>
 
 #include <memory>
@@ -38,8 +39,11 @@ public:
 
     std::vector<MenuItem> Menu() override {
         std::vector<MenuItem> items{MenuItem::Info("CERF Guest Additions"), MenuItem{}};
-        if (emu_.TryGet<TaskManagerView>())
-            items.push_back(MenuItem::Action("Task manager…", [this] { emu_.Get<TaskManagerView>().Show(); }));
+        if (emu_.TryGet<TaskManagerView>()) {
+            MenuItem item = MenuItem::Action("Task manager…", [this] { emu_.Get<TaskManagerView>().Show(); });
+            item.enabled  = emu_.Get<cerfcore::CerfVirtTaskManager>().Available();
+            items.push_back(std::move(item));
+        }
         if (emu_.TryGet<CustomizationsEditor>())
             items.push_back(MenuItem::Action("Resolution / Customizations…",
                                              [this] { emu_.Get<CustomizationsEditor>().Open(); }));
@@ -75,16 +79,19 @@ public:
 
     std::string Name() const override { return Folder().ObjectName(); }
     BarGroup    Group() const override { return BarGroup::Storage; }
-    BarIcon     Icon() const override { return FolderIcon{Folder().Enabled()}; }
+    BarIcon     Icon() const override { return FolderIcon{Folder().GuestReady() && Folder().Enabled()}; }
 
     std::string Tooltip() const override {
+        if (!Folder().GuestReady()) return Name() + ": waiting for the guest";
         if (!Folder().Enabled()) return Name() + ": off - click to configure";
         return Name() + ": " + cerfcore::host_platform::HostLocationName(Folder().HostRoot());
     }
 
     std::vector<MenuItem> Menu() override {
         if (emu_.TryGet<CustomizationsEditor>() == nullptr) return {};
-        return {MenuItem::Action("Configure shared folder…", [this] { emu_.Get<CustomizationsEditor>().Open(); })};
+        MenuItem item = MenuItem::Action("Configure shared folder…", [this] { emu_.Get<CustomizationsEditor>().Open(); });
+        item.enabled  = Folder().GuestReady();
+        return {std::move(item)};
     }
     bool MenuIsOneAction() const override { return true; }
 

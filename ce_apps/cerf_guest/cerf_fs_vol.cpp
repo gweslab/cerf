@@ -2,60 +2,62 @@
 
 #include <windows.h>
 
-static void SetName(CerfFsServerPB* pb, PCWSTR name) {
+using namespace cerfcore::CerfVirt;
+
+static void SetName(ServerPB* pb, PCWSTR name) {
     int n = lstrlenW(name);
-    if (n > (int)CERF_FS_MAX_LFN) n = (int)CERF_FS_MAX_LFN;
-    memcpy(pb->u.fName, name, n * sizeof(WCHAR));
-    pb->u.fName[n] = 0;
-    pb->u.fNameLength = (unsigned short)(n * sizeof(WCHAR));
+    if (n > (int)kMaxLfn) n = (int)kMaxLfn;
+    memcpy(pb->fLfn.fName, name, n * sizeof(WCHAR));
+    pb->fLfn.fName[n] = 0;
+    pb->fLfn.fNameLength = (unsigned short)(n * sizeof(WCHAR));
 }
 
 BOOL CerfFsCreateDirectoryW(CerfVol* vol, PCWSTR path, LPSECURITY_ATTRIBUTES sa) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     (void)vol; (void)sa;
     CerfFsLock();
     SetName(pb, path);
-    e = CerfFsCall(pb, CERF_FS_OP_MKDIR);
+    e = CerfFsCall(pb, kServerMkDir);
     CerfFsUnlock();
     return CerfFsResultToBool(e);
 }
 
 BOOL CerfFsRemoveDirectoryW(CerfVol* vol, PCWSTR path) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     (void)vol;
     CerfFsLock();
     SetName(pb, path);
-    e = CerfFsCall(pb, CERF_FS_OP_RMDIR);
+    e = CerfFsCall(pb, kServerRmDir);
     CerfFsUnlock();
     return CerfFsResultToBool(e);
 }
 
 BOOL CerfFsDeleteFileW(CerfVol* vol, PCWSTR name) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     (void)vol;
     CerfFsLock();
     SetName(pb, name);
-    e = CerfFsCall(pb, CERF_FS_OP_DELETE);
+    e = CerfFsCall(pb, kServerDelete);
     CerfFsUnlock();
     return CerfFsResultToBool(e);
 }
 
 BOOL CerfFsMoveFileW(CerfVol* vol, PCWSTR oldn, PCWSTR newn) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     int n2;
     (void)vol;
     CerfFsLock();
     SetName(pb, oldn);
     n2 = lstrlenW(newn);
-    if (n2 > (int)CERF_FS_MAX_LFN) n2 = (int)CERF_FS_MAX_LFN;
-    memcpy(pb->u.fName2, newn, n2 * sizeof(WCHAR));
-    pb->u.fName2[n2] = 0;
-    pb->u.fName2Length = (unsigned short)(n2 * sizeof(WCHAR));
-    e = CerfFsCall(pb, CERF_FS_OP_RENAME);
+    if (n2 > (int)kMaxLfn) n2 = (int)kMaxLfn;
+    memcpy(pb->fLfn.fName2, newn, n2 * sizeof(WCHAR));
+    pb->fLfn.fName2[n2] = 0;
+    pb->fLfn.fName2Length = (unsigned short)(n2 * sizeof(WCHAR));
+    e = CerfFsCall(pb, kServerRename);
     CerfFsUnlock();
     return CerfFsResultToBool(e);
 }
@@ -67,7 +69,7 @@ BOOL CerfFsDeleteAndRenameFileW(CerfVol* vol, PCWSTR oldn, PCWSTR newn) {
 }
 
 DWORD CerfFsGetFileAttributesW(CerfVol* vol, PCWSTR name) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     DWORD r = (DWORD)-1;
     (void)vol;
@@ -75,22 +77,22 @@ DWORD CerfFsGetFileAttributesW(CerfVol* vol, PCWSTR name) {
     pb->fIndex = -1;
     pb->fFindTransactionID = 0xFFFFFFFFu;
     SetName(pb, name);
-    e = CerfFsCall(pb, CERF_FS_OP_GET_INFO);
-    if (e == CERF_FS_OK) r = pb->fFileAttributes;
+    e = CerfFsCall(pb, kServerGetInfo);
+    if (e == kErrorNoError) r = pb->fFileAttributes;
     CerfFsUnlock();
     if (r == (DWORD)-1) CerfFsResultToBool(e);
     return r;
 }
 
 BOOL CerfFsSetFileAttributesW(CerfVol* vol, PCWSTR name, DWORD attrs) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     (void)vol;
     CerfFsLock();
     SetName(pb, name);
     pb->fFileAttributes = (unsigned short)attrs;
     pb->fFileTimeDate = 0;
-    e = CerfFsCall(pb, CERF_FS_OP_SET_ATTRS);
+    e = CerfFsCall(pb, kServerSetAttributes);
     CerfFsUnlock();
     return CerfFsResultToBool(e);
 }
@@ -98,12 +100,12 @@ BOOL CerfFsSetFileAttributesW(CerfVol* vol, PCWSTR name, DWORD attrs) {
 BOOL CerfFsGetDiskFreeSpaceW(CerfVol* vol, PCWSTR path, PDWORD pSectorsPerCluster,
                              PDWORD pBytesPerSector, PDWORD pFreeClusters,
                              PDWORD pClusters) {
-    CerfFsServerPB* pb = CerfFsPb();
+    ServerPB* pb = CerfFsPb();
     unsigned long e;
     (void)vol; (void)path;
     CerfFsLock();
-    e = CerfFsCall(pb, CERF_FS_OP_GET_SPACE);
-    if (e == CERF_FS_OK) {
+    e = CerfFsCall(pb, kServerGetSpace);
+    if (e == kErrorNoError) {
         *pBytesPerSector    = 512;
         *pSectorsPerCluster = 64;
         *pFreeClusters      = pb->fSize;

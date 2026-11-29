@@ -23,6 +23,10 @@ namespace {
 
 constexpr char kLiveWindow[] = "PropertiesWindow";
 
+PropertySheet* SheetOf(QWindow& window) {
+    return qobject_cast<PropertySheet*>(window.property("sheet").value<QObject*>());
+}
+
 }
 
 QObject* PropertySheets::CreateForDevice(const QString& name, bool running, const QString& initial_page) {
@@ -30,16 +34,16 @@ QObject* PropertySheets::CreateForDevice(const QString& name, bool running, cons
                                     QString::fromLatin1(running ? PropertySheet::kModeLocked
                                                                 : PropertySheet::kModeEdit),
                                     initial_page.isEmpty() ? QString::fromLatin1(sheet_page::kBoard) : initial_page,
-                                    false, false);
+                                    false);
     QQmlEngine::setObjectOwnership(sheet, QQmlEngine::JavaScriptOwnership);
     return sheet;
 }
 
 void PropertySheets::EditLive(const QVariantMap& window, const QString& initial_page, bool force_reboot,
-                              bool live_resize, cerffrontend::LiveSheetFinished finished) {
+                              cerffrontend::LiveSheetFinished finished) {
     const QString device = QString::fromStdString(emu_.Get<cerfcore::DeviceConfig>().device_name);
     auto*         sheet  = new PropertySheet(emu_, PropertySubject::OfDirectory(LocalManifestStore::DevicePath(device)),
-                                             QString::fromLatin1(PropertySheet::kModeLive), initial_page, live_resize,
+                                             QString::fromLatin1(PropertySheet::kModeLive), initial_page,
                                              force_reboot);
     QQmlEngine::setObjectOwnership(sheet, QQmlEngine::CppOwnership);
     QObject::connect(sheet, &PropertySheet::finished, sheet,
@@ -57,6 +61,11 @@ void PropertySheets::EditLive(const QVariantMap& window, const QString& initial_
 bool PropertySheets::ShowLive(const QString& page, bool force_reboot) {
     QWindow* shown = emu_.Get<WindowRegistry>().Raise(QString::fromLatin1(kLiveWindow));
     if (shown == nullptr) return false;
-    qobject_cast<PropertySheet*>(shown->property("sheet").value<QObject*>())->Request(page, force_reboot);
+    SheetOf(*shown)->Request(page, force_reboot);
     return true;
+}
+
+void PropertySheets::RefreshLive() {
+    QWindow* shown = emu_.Get<WindowRegistry>().Shown(QString::fromLatin1(kLiveWindow));
+    if (shown != nullptr) SheetOf(*shown)->LiveStateChanged();
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "cerf_fs_protocol.h"
+#include "cerfcore/peripherals/cerf_virt/cerf_virt_folder_share_regs.h"
 
 #include <windows.h>
 
@@ -36,11 +36,11 @@ BOOL   CerfFsSeekTakesOffset(void);
 
 HANDLE CerfFsMakeHandle(HANDLE apiSet, void* ctx, HANDLE hProc);
 
-volatile CerfFsChannel* CerfFsMapChannel(void);
+volatile ULONG* CerfFsMapChannel(void);
 
-unsigned long CerfFsCall(CerfFsServerPB* pb, unsigned long code);
+unsigned long CerfFsCall(cerfcore::CerfVirt::ServerPB* pb, unsigned long code);
 
-CerfFsServerPB* CerfFsPb(void);
+cerfcore::CerfVirt::ServerPB* CerfFsPb(void);
 unsigned char*  CerfFsIoBuf(void);
 void            CerfFsLock(void);
 void            CerfFsUnlock(void);

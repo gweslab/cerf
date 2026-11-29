@@ -46,7 +46,7 @@ SheetPage {
         }
         ShareFolderRows {
             sheet: page.sheet
-            editable: page.editable
+            editable: page.editable && page.sheet.shareFolderReady
         }
 
         SectionLabel {

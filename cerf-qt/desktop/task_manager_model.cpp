@@ -117,8 +117,12 @@ void TaskManagerModel::SetMode(Mode m) {
 void TaskManagerModel::ConsumeActionResult() {
     auto r = emu_.Get<cerfcore::CerfVirtTaskManager>().TakeActionResult();
     if (!r) return;
+    if (r->code == cerfcore::CerfVirt::kTmCmdRun && r->ticket != run_ticket_) return;
+    if (r->cancelled) {
+        SetStatus(std::string(ActionName(r->code)) + ": cancelled", StatusKind::kFail);
+        return;
+    }
     if (r->code == cerfcore::CerfVirt::kTmCmdRun) {
-        if (r->ticket != run_ticket_) return;
         if (r->ok) SetStatus("success", StatusKind::kOk);
         else       SetStatus(Format("failed (error %u)", r->guest_err), StatusKind::kFail);
         return;
@@ -137,6 +141,10 @@ void TaskManagerModel::ConsumeActionResult() {
 }
 
 bool TaskManagerModel::Tick() {
+    if (!emu_.Get<cerfcore::CerfVirtTaskManager>().Available() && !awaiting_first_) {
+        awaiting_first_ = true;
+        SetStatus("Waiting for guest…", StatusKind::kInfo);
+    }
     RequestActiveList();
     ConsumeActionResult();
     const cerfcore::CerfVirtTaskManager::Snapshot snap =

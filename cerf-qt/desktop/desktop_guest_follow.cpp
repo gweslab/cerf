@@ -1,11 +1,13 @@
 #include "desktop_guest_follow.h"
 
+#include "../emulator_window_host.h"
 #include "../guest_resize_policy.h"
 #include "../guest_surface.h"
 #include "../qt_device_pixels.h"
 #include "../qt_emulator_window.h"
 
 #include <cerfcore/core/cerf_emulator.h>
+#include <cerfcore/host/machine_object_tree.h>
 
 #include <QQuickWindow>
 
@@ -23,6 +25,20 @@ void DesktopGuestFollow::OnReady() {
     resize_debounce_.setSingleShot(true);
     resize_debounce_.setInterval(kResizeDebounceMs);
     resize_debounce_.callOnTimeout(gate_.Bind([this] { FireLiveResize(); }));
+    emu_.Get<cerfcore::MachineObjectTree>().Subscribe([this](const cerfcore::MachineEvent& event) {
+        if (event.kind != cerfcore::MachineEventKind::kChanged ||
+            event.object->ObjectKind() != cerfcore::MachineObjectKind::kGuestAdditions)
+            return;
+        emu_.Get<QtEmulatorWindow>().RunOnUiThread([this] { OnGuestFeaturesChanged(); });
+    });
+}
+
+void DesktopGuestFollow::OnGuestFeaturesChanged() {
+    const bool was_on = live_resize_on_;
+    live_resize_on_   = LiveResizeOn();
+    if (!live_resize_on_ || was_on) return;
+    if (follow_guest_) emu_.Get<EmulatorWindowHost>().RefitForPresentation();
+    else ArmLiveResize();
 }
 
 bool DesktopGuestFollow::LiveResizeOn() const {

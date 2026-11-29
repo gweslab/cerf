@@ -48,9 +48,12 @@ public:
     std::vector<MenuItem> Menu() override {
         std::vector<MenuItem>    items;
         cerfcore::KeyboardInput* active = Router().Active();
-        for (cerfcore::KeyboardInput* source : Router().Sources())
-            items.push_back(MenuItem::Radio(source->SourceName(), source == active,
-                                            [this, source] { Router().SetActive(source); }));
+        for (cerfcore::KeyboardInput* source : Router().Sources()) {
+            MenuItem item = MenuItem::Radio(source->SourceName(), source == active,
+                                            [this, source] { Router().SetActive(source); });
+            item.enabled  = source->SourceReady();
+            items.push_back(std::move(item));
+        }
         return items;
     }
 
@@ -72,25 +75,24 @@ public:
     std::string Tooltip() const override {
         const cerfcore::PointerSource* active = Router().Active();
         std::string                    tip    = active ? active->SourceName() : Name();
-        if (Router().Sources().size() > 1) return tip + " - click to switch input device";
-        if (!Features().empty()) return tip + " - click to configure";
+        if (Router().CanCycle()) return tip + " - click to switch input device";
+        if (Router().Sources().size() > 1 || !Features().empty()) return tip + " - click to configure";
         return tip;
     }
 
-    bool PrimaryClick() override {
-        if (Router().Sources().size() < 2) return false;
-        Router().CycleNext();
-        return true;
-    }
+    bool PrimaryClick() override { return Router().CycleNext(); }
 
     std::vector<MenuItem> Menu() override {
         std::vector<MenuItem>    items;
         cerfcore::PointerSource* active  = Router().Active();
         const auto               sources = Router().Sources();
         if (sources.size() > 1)
-            for (cerfcore::PointerSource* source : sources)
-                items.push_back(MenuItem::Radio(source->SourceName(), source == active,
-                                                [this, source] { Router().SetActive(source); }));
+            for (cerfcore::PointerSource* source : sources) {
+                MenuItem item = MenuItem::Radio(source->SourceName(), source == active,
+                                                [this, source] { Router().SetActive(source); });
+                item.enabled  = source->SourceReady();
+                items.push_back(std::move(item));
+            }
         const auto features = Features();
         if (!features.empty() && !items.empty()) items.push_back(MenuItem{});
         for (cerfcore::MachinePointerFeature* feature : features)

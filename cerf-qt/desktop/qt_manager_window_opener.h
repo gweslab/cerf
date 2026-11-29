@@ -15,8 +15,7 @@ public:
 
     void OpenSettings(const char* page, const std::string& device_line);
     void OpenTutorial();
-    void EditLiveProperties(const char* page, bool force_reboot, bool live_resize,
-                            cerffrontend::LiveSheetFinished finished);
+    void EditLiveProperties(const char* page, bool force_reboot, cerffrontend::LiveSheetFinished finished);
 
 private:
     QVariantMap Placement() const;

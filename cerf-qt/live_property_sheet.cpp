@@ -7,7 +7,7 @@
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/core/device_config.h>
 #include <cerfcore/core/device_config_refresh.h>
-#include <cerfcore/host/guest_live_resize.h>
+#include <cerfcore/host/machine_object_tree.h>
 #include <cerfcore/peripherals/cerf_virt/cerf_virt_config_apply.h>
 
 #include <QString>
@@ -18,6 +18,16 @@
 namespace cerffrontend {
 
 REGISTER_SERVICE(LivePropertySheet);
+
+void LivePropertySheet::OnReady() {
+    emu_.Get<cerfcore::MachineObjectTree>().Subscribe([this](const cerfcore::MachineEvent& event) {
+        if (event.kind != cerfcore::MachineEventKind::kChanged) return;
+        const cerfcore::MachineObjectKind kind = event.object->ObjectKind();
+        if (kind != cerfcore::MachineObjectKind::kGuestAdditions && kind != cerfcore::MachineObjectKind::kSharedFolder)
+            return;
+        emu_.Get<FrontendWindow>().RunOnUiThread([this] { emu_.Get<PropertySheets>().RefreshLive(); });
+    });
+}
 
 void LivePropertySheet::Open(const char* page, bool force_reboot, Done done) {
     emu_.Get<PasswordGatedActions>().OpenCerfman(
@@ -32,13 +42,10 @@ void LivePropertySheet::Show(const char* page, bool force_reboot, Done done) {
         if (done) waiters_->push_back(std::move(done));
         return;
     }
-    auto*      resize      = emu_.TryGet<cerfcore::GuestLiveResize>();
-    const bool live_resize = resize && resize->Supported();
-
     waiters_ = std::make_shared<Waiters>();
     if (done) waiters_->push_back(std::move(done));
     emu_.Get<ManagerWindows>().EditLiveProperties(
-        page, force_reboot, live_resize, gate_.Bind([this, waiters = waiters_](bool accepted, GuestReset reset) {
+        page, force_reboot, gate_.Bind([this, waiters = waiters_](bool accepted, GuestReset reset) {
             emu_.Get<FrontendWindow>().RunOnUiThread(
                 [this, waiters, accepted, reset] { Finish(accepted, reset, *waiters); });
         }));

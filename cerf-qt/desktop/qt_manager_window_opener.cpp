@@ -29,10 +29,9 @@ void QtManagerWindowOpener::OpenTutorial() {
         [this] { QMetaObject::invokeMethod(emu_.Get<QtEmulatorWindow>().Window(), "openTutorial"); });
 }
 
-void QtManagerWindowOpener::EditLiveProperties(const char* page, bool force_reboot, bool live_resize,
+void QtManagerWindowOpener::EditLiveProperties(const char* page, bool force_reboot,
                                                cerffrontend::LiveSheetFinished finished) {
-    emu_.Get<PropertySheets>().EditLive(Placement(), QString::fromLatin1(page), force_reboot, live_resize,
-                                        std::move(finished));
+    emu_.Get<PropertySheets>().EditLive(Placement(), QString::fromLatin1(page), force_reboot, std::move(finished));
 }
 
 QVariantMap QtManagerWindowOpener::Placement() const {

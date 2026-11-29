@@ -47,10 +47,8 @@ static DWORD WINAPI CerfInputPumpThread(LPVOID) {
     CERF_LOG_X("cerf_guest: inputpump keybd_event", (DWORD)ke);
 
     ptr = (volatile ULONG*)CerfMapRegsPage(g_CerfVirtBase + kPointerOffset, kPointerSize);
-    if (ptr && !me) ptr[kPtrNoInjector / 4] = 1u;
     if (!ptr) me = NULL;
     kb = (volatile ULONG*)CerfMapRegsPage(g_CerfVirtBase + kKeyboardOffset, kKeyboardSize);
-    if (kb && !ke) kb[kKbNoInjector / 4] = 1u;
     if (!kb) ke = NULL;
     if (!me && !ke) {
         CERF_LOG("cerf_guest: inputpump init FAILED");
@@ -66,8 +64,12 @@ static DWORD WINAPI CerfInputPumpThread(LPVOID) {
     if (me) {
         last_seq   = ptr[kPtrAttach / 4];
         last_wheel = (LONG)ptr[kPtrWheelAccum / 4];
+        ptr[kPtrGuestReady / 4] = 1u;
     }
-    if (ke) consumed = kb[kKbWriteSeq / 4];
+    if (ke) {
+        consumed = kb[kKbWriteSeq / 4];
+        kb[kKbGuestReady / 4] = 1u;
+    }
 
     for (;;) {
         if (me) {

@@ -68,7 +68,8 @@ class PropertySheet : public QObject {
     Q_PROPERTY(QVariantList paletteChoices READ PaletteChoices NOTIFY valuesChanged)
     Q_PROPERTY(QVariant paletteChoice READ PaletteChoice NOTIFY valuesChanged)
     Q_PROPERTY(QVariantList paletteSwatches READ PaletteSwatches NOTIFY valuesChanged)
-    Q_PROPERTY(bool rebootRequired READ RebootRequired NOTIFY valuesChanged)
+    Q_PROPERTY(bool rebootRequired READ RebootRequired NOTIFY rebootRequiredChanged)
+    Q_PROPERTY(bool shareFolderReady READ ShareFolderReady NOTIFY liveStateChanged)
     Q_PROPERTY(QVariantList resetChoices READ ResetChoices CONSTANT)
     Q_PROPERTY(QString noReset READ NoReset CONSTANT)
     Q_PROPERTY(QString softReset READ SoftReset CONSTANT)
@@ -79,8 +80,7 @@ public:
     static constexpr char kModeLive[]   = "live";
 
     PropertySheet(cerfcore::CerfEmulator& emu, PropertySubject subject, QString mode,
-                  QString initial_page, bool live_resize, bool force_reboot,
-                  QObject* parent = nullptr);
+                  QString initial_page, bool force_reboot, QObject* parent = nullptr);
 
     QString      Title() const;
     bool         Editable() const { return mode_ == QLatin1String(kModeEdit); }
@@ -120,6 +120,8 @@ public:
     QVariant     PaletteChoice() const;
     QVariantList PaletteSwatches() const;
     bool         RebootRequired() const;
+    bool         ShareFolderReady() const;
+    void         LiveStateChanged() { emit liveStateChanged(); }
     QVariantList ResetChoices() const;
     QString      NoReset() const;
     QString      SoftReset() const;
@@ -150,6 +152,8 @@ public:
 
 signals:
     void valuesChanged();
+    void liveStateChanged();
+    void rebootRequiredChanged();
     void forceRebootChanged();
     void pageRequested(const QString& page);
     void finished(bool accepted, const QString& reboot);
@@ -169,7 +173,6 @@ private:
     PropertySubject         subject_;
     QString                 mode_;
     QString                 initial_page_;
-    bool                    live_resize_;
     bool                    force_reboot_;
     bool                    shader_preview_ = false;
     Json                    baseline_;

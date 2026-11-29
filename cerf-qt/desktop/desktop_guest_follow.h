@@ -44,14 +44,16 @@ public:
 private:
     void OnUserResized();
     void FireLiveResize();
+    void OnGuestFeaturesChanged();
 
     const cerfcore::InstanceGate  gate_{emu_};
     QTimer                        resize_debounce_;
     std::vector<QSize>            pending_;
     std::vector<Qt::WindowStates> pending_states_;
     QSize                         delivered_in_request_;
-    int                           requests_     = 0;
-    bool                          follow_guest_ = true;
-    bool                          placed_       = false;
-    bool                          attached_     = false;
+    int                           requests_       = 0;
+    bool                          follow_guest_   = true;
+    bool                          placed_         = false;
+    bool                          attached_       = false;
+    bool                          live_resize_on_ = false;
 };

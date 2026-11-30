@@ -175,7 +175,7 @@ python run_claude.py
 
 ---
 
-CERF was known earlier as [WCECL](https://github.com/dz333n/wcecl) (2019)
+CERF was known earlier as CE Runtime Foundation and is a successor of [WCECL](https://github.com/dz333n/wcecl) (2019)
 
 [**CERF License**](LICENSE) | [**Third-Party Notices**](THIRD_PARTY_NOTICES.txt)<br/>
 **Copyright &copy; 2019-2026 [Yaroslav Kibysh](https://yaroslavkibysh.com)**

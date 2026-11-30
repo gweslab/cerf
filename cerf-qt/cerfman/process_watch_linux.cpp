@@ -1,10 +1,7 @@
 #include "process_watch.h"
 
-#include "filesystem_path.h"
-
 #include <cerfcore/platform/host_error.h>
 
-#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 
@@ -57,21 +54,7 @@ bool WaitForProcessExit(uint32_t pid, int timeout_ms, QString& error) {
     return false;
 }
 
-bool ProcessesRunningImage(const QString& executable_path, std::vector<uint32_t>& pids, QString& error) {
-    pids.clear();
-    const QDir proc(QStringLiteral("/proc"));
-    if (!EntryExists(PathOf(proc.path()))) {
-        error = QStringLiteral("cannot enumerate running processes (/proc is missing)");
-        return false;
-    }
-    const QString wanted = QFileInfo(executable_path).canonicalFilePath();
-    const QString self   = QString::number(getpid());
-    for (const QString& entry : proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        bool           numeric = false;
-        const uint32_t pid     = entry.toUInt(&numeric);
-        if (!numeric || entry == self) continue;
-        const QString image = QFileInfo(QStringLiteral("/proc/%1/exe").arg(entry)).symLinkTarget();
-        if (!image.isEmpty() && image == wanted && ProcessAlive(pid)) pids.push_back(pid);
-    }
-    return true;
+bool ProcessImagePath(uint32_t pid, QString& path) {
+    path = QFileInfo(QStringLiteral("/proc/%1/exe").arg(pid)).symLinkTarget();
+    return !path.isEmpty() && ProcessAlive(pid);
 }

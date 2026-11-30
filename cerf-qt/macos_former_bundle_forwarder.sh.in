@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "${0%/*}/../../../@cerfqt_product_name@.app/Contents/MacOS/@cerfqt_product_name@" "$@"

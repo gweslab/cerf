@@ -1,6 +1,6 @@
 #include "emulator_raise.h"
 
-#include "../cerfman/process_watch.h"
+#include "../cerfman/process_search.h"
 #include "qt_show_socket.h"
 
 #include <cerfcore/core/log.h>

@@ -1,0 +1,6 @@
+#ifndef CERFQT_FORMER_PRODUCT_NAME_TEXT_H
+#define CERFQT_FORMER_PRODUCT_NAME_TEXT_H
+
+#define CERF_FORMER_PRODUCT_NAME "CE Runtime Foundation"
+
+#endif

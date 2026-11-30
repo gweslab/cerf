@@ -1,4 +1,4 @@
-CE Runtime Foundation for macOS
+CERF for macOS
 
 If you downloaded the app with a web browser - macOS blocks it, or runs it
 from a read-only copy that cannot save your devices and settings.

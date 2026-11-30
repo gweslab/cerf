@@ -70,47 +70,32 @@
   border-radius: 16px;
 }
 
-/* Stats strip */
-.cerf-stats {
+.md-typeset .cerf-stats {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  row-gap: 0.8rem;
-  margin: 3rem 0 0;
+  align-items: baseline;
+  column-gap: 0.6rem;
+  row-gap: 0.2rem;
+  margin: 1.1rem 0 2rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: var(--cerf-text-muted);
 }
 
 .cerf-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  flex: 0 1 auto;
-  min-width: 10rem;
-  padding: 0.2rem 1.4rem;
-}
-
-/* Vertical dividers only read correctly on one row; once the strip wraps, the
-   first stat of each new row would carry a stray left border. Show them at the
-   width where all four fit on one line; below that, row-gap does the spacing. */
-@media (min-width: 60rem) {
-  .cerf-stat + .cerf-stat {
-    border-left: 1px solid var(--cerf-glass-border);
-  }
+  white-space: nowrap;
 }
 
 .cerf-stat-value {
-  font-size: 1.75rem;
-  font-weight: 900;
-  line-height: 1;
+  margin-right: 0.25em;
+  font-size: 1.05rem;
+  font-weight: 700;
   color: var(--cerf-text);
   text-shadow: var(--cerf-hero-shadow);
 }
 
-.cerf-stat-label {
-  font-size: 0.68rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
+.cerf-stat-dot {
   opacity: 0.5;
 }
 

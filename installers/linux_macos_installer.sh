@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 
-PRODUCT='CE Runtime Foundation'
+PRODUCT='CERF'
+FORMER_PRODUCT='CE Runtime Foundation'
 RELEASE_API='https://api.github.com/repos/gweslab/cerf/releases/latest'
 CI_BASE='https://cerf-bundles.dz3n.net/cerf_ci'
 APT_PACKAGES='unzip python3'
@@ -36,13 +37,16 @@ detect_host() {
     case "$(uname -s) $(uname -m)" in
         'Linux x86_64')
             BRANCH=linux-amd64
-            FRONTEND='cerf' ;;
+            FRONTEND='cerf'
+            FORMER_FRONTEND=$FRONTEND ;;
         'Linux aarch64' | 'Linux arm64')
             BRANCH=linux-arm64
-            FRONTEND='cerf' ;;
+            FRONTEND='cerf'
+            FORMER_FRONTEND=$FRONTEND ;;
         'Darwin arm64')
             BRANCH=macos-arm64
-            FRONTEND='CE Runtime Foundation.app/Contents/MacOS/CE Runtime Foundation' ;;
+            FRONTEND="$PRODUCT.app/Contents/MacOS/$PRODUCT"
+            FORMER_FRONTEND="$FORMER_PRODUCT.app/Contents/MacOS/$FORMER_PRODUCT" ;;
         *)
             fail "$PRODUCT has no build for $(uname -s) on $(uname -m)." ;;
     esac
@@ -177,6 +181,8 @@ main() {
     detect_host
 
     default_dir="$HOME/$PRODUCT"
+    former_dir="$HOME/$FORMER_PRODUCT"
+    if [ -x "$former_dir/$FRONTEND" ] || [ -x "$former_dir/$FORMER_FRONTEND" ]; then default_dir=$former_dir; fi
     while :; do
         ask "Install folder (press Enter for $default_dir)"
         install_dir=$REPLY
@@ -255,6 +261,7 @@ main() {
     unzip -q "$zip" -d "$upgrade_dir"
     rm -f "$zip"
 
+    if [ ! -x "$upgrade_dir/$FRONTEND" ]; then FRONTEND=$FORMER_FRONTEND; fi
     stage="$upgrade_dir/$FRONTEND"
     [ -x "$stage" ] || fail "$name contains no $FRONTEND. $PRODUCT was not installed."
     if [ "$BRANCH" != macos-arm64 ]; then

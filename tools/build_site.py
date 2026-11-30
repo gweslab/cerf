@@ -1,5 +1,6 @@
 import argparse
 import glob
+import json
 import os
 import shutil
 import subprocess
@@ -17,7 +18,9 @@ ICONS_DIR = 'assets/icons'
 IMG_DIR   = 'assets/img'
 LOGO_ICO  = os.path.join(ROOT, 'assets', LOGO_ASSET + '.ico')
 LOGO_SVG  = os.path.join(ICONS_SVG, LOGO_ASSET + '.svg')
-LIGHT_SVG = os.path.join(ICONS_SVG, 'cerf-light.svg')
+LOGO_PARTS = os.path.join(ICONS_SVG, 'boot_logo')
+PART_FILES = ('frame.svg', 'plate_*.svg', 'box_*.svg')
+PARTS_JSON = IMG_DIR + '/logo_parts.json'
 BAND_SVG  = os.path.join(ROOT, 'docs', 'github_band.svg')
 BAND_ZOOM = 2
 COPIES    = {
@@ -25,7 +28,7 @@ COPIES    = {
     'playstore': ('mkdocs.googleplay.yml', os.path.join(ROOT, 'build', 'site-googleplay')),
 }
 
-IMAGES = [LOGO_ICO, LOGO_SVG, LIGHT_SVG]
+IMAGES = [LOGO_ICO, LOGO_SVG]
 
 
 def served_path(source):
@@ -49,6 +52,14 @@ def sync_assets():
             data = f.read()
         with open(os.path.join(CONTENT, served_path(src)), 'wb') as f:
             f.write(data)
+
+    parts = {}
+    for pattern in PART_FILES:
+        for svg in sorted(glob.glob(os.path.join(LOGO_PARTS, pattern))):
+            with open(svg, 'r', encoding='utf-8') as f:
+                parts[os.path.splitext(os.path.basename(svg))[0]] = f.read()
+    with open(os.path.join(CONTENT, PARTS_JSON), 'w', encoding='utf-8') as f:
+        json.dump(parts, f, separators=(',', ':'))
 
     with open(BAND_SVG, 'r', encoding='utf-8') as f:
         width, height = intrinsic_size(f.read())

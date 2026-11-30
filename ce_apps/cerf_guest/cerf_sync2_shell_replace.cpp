@@ -143,7 +143,7 @@ static DWORD WINAPI CerfSync2NoticeThread(LPVOID) {
        L"The SYNC 2 shell cannot run under Guest Additions.\n\n"
        L"To get the SYNC 2 shell back, delete nand.img from the device folder "
        L"and flash the SYNC 2 upgrade package (.sec file) again.",
-       L"CE Runtime Foundation",
+       L"CERF",
        MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND | MB_TOPMOST);
     return 0;
 }

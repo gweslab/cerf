@@ -1,4 +1,4 @@
-CE Runtime Foundation - Windows CE Emulator
+CERF (Consumer Electronics Runtime Foundation) - Windows CE Emulator
 
 use markdown to make text more compatible for LLMs in all AI files, not for goofy formatting. Disrepect .MD when you think no AI cares about it.
 

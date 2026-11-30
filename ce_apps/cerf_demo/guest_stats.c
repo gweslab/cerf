@@ -53,7 +53,7 @@ void BuildStats(TCHAR* buf) {
     FormatUptime(uptime, GetTickCount());
 
     wsprintf(buf,
-        TEXT("CE Runtime Foundation - guest diagnostics\r\n\r\n")
+        TEXT("CERF - guest diagnostics\r\n\r\n")
         TEXT("OS: Windows CE %u.%u (build %u)\r\n")
         TEXT("CPU: %s level %u rev %u (type %u) x%u\r\n")
         TEXT("Screen: %d x %d px (%d Hz)\r\n")

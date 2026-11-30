@@ -27,11 +27,25 @@
   {% endif %}
 {% endblock %}
 
+{% block scripts %}
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./{{ 'assets/vendor/three/three.module.min.js' | url }}",
+        "three/addons/": "./{{ 'assets/vendor/three/addons/' | url }}",
+        "polygon-clipping": "./{{ 'assets/vendor/polygon-clipping/polygon-clipping.esm.js' | url }}",
+        "splaytree": "./{{ 'assets/vendor/splaytree/splay.esm.js' | url }}",
+        "robust-predicates": "./{{ 'assets/vendor/robust-predicates/orient2d.js' | url }}"
+      }
+    }
+  </script>
+  {{ super() }}
+{% endblock %}
+
 {% block hero %}
   {% if page.is_homepage %}
-    <div class="cerf-scene" aria-hidden="true">
-      <img class="cerf-scene-light" src="{{ config.extra.scene_light | url }}" alt="" />
-      <img class="cerf-scene-dark" src="{{ config.extra.scene_dark | url }}" alt="" />
+    <div class="cerf-scene" aria-hidden="true" data-parts="{{ config.extra.scene_parts | url }}">
+      <img src="{{ config.extra.scene_logo | url }}" alt="" />
     </div>
     <div class="cerf-scene-overlay" aria-hidden="true"></div>
   {% endif %}

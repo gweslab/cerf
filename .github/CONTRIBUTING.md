@@ -1,4 +1,4 @@
-# Contributing to CE Runtime Foundation
+# Contributing to CERF
 
 > [!IMPORTANT]
 > This document is not finished yet - expect this content to change.
@@ -7,9 +7,9 @@ Thank you for your interest! Any features you add will be attributed to you in t
 
 ## License and Contributor License Agreement
 
-CERF is under the [CE Runtime Foundation License](../LICENSE). Before the author merges your first pull request, agree to the [Contributor License Agreement](CLA.md). To agree, tick the CLA box in the description of the pull request.
+CERF is under the [CERF License](../LICENSE). Before the author merges your first pull request, agree to the [Contributor License Agreement](CLA.md). To agree, tick the CLA box in the description of the pull request.
 
-You keep the copyright of your work. The agreement lets the author ship your contribution under the CE Runtime Foundation License and under the commercial licenses that he sells.
+You keep the copyright of your work. The agreement lets the author ship your contribution under the CERF License and under the commercial licenses that he sells.
 
 ## Working from a fork
 

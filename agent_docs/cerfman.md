@@ -1,7 +1,7 @@
 # cerfman - the device manager, configuration and installation
 
-cerfman is the internal name of the CE Runtime Foundation Device Manager. It is C++ and Qt Quick code in `cerf-qt/cerfman/`. It is part of the frontend
-executable: `cerf.exe` on Windows, `cerf` on Linux, and the `CE Runtime Foundation.app`
+cerfman is the internal name of the CERF Device Manager. It is C++ and Qt Quick code in `cerf-qt/cerfman/`. It is part of the frontend
+executable: `cerf.exe` on Windows, `cerf` on Linux, and the `CERF.app`
 bundle on macOS. `tools/host_branch.py` holds the path of that executable on each host.
 
 cerfman links libCerfCore and reads `db.json` only through the libCerfCore readers. No
@@ -209,14 +209,25 @@ step 2.
 ## Installing and uninstalling
 
 `installers/windows_installer.ps1` installs CERF on Windows. It asks the user for the
-install root, `%APPDATA%\CE Runtime Foundation` by default, and for the install choices.
+install root, `%APPDATA%\CERF` by default, and for the install choices.
 It downloads the build into `<install root>\upgrade\`. Then it starts
 `upgrade\cerf.exe --install` with the flags that the answers name. The script needs
 PowerShell 3.0 and .NET Framework 4.5.
 
 `installers/linux_macos_installer.sh` installs CERF on Linux and macOS in the same way.
-Its install root is `~/CE Runtime Foundation` by default. It reads its answers from
+Its install root is `~/CERF` by default. It reads its answers from
 `/dev/tty`, so it also works when `curl` pipes it into `sh`.
+
+Earlier builds named the product CE Runtime Foundation, and their installations stay
+where they are. The code that names the former product exists for those installations.
+The Programs and Features key keeps its former name. A key with a new name adds a second
+entry for the same installation.
+
+The self-update of a released build looks for the staged frontend at the relative path
+of its own executable. Every later release must keep a file at that path. The macOS release
+therefore carries `CE Runtime Foundation.app`, whose executable starts `CERF.app` with the
+same arguments. An installation that already held a bundle of that name keeps it. A Dock
+item or a link that points at that bundle then still starts CERF.
 
 On Linux, the release carries every library that `cerf` and the shipped Qt files link.
 Only the libraries that AppImage's exclude list names, and the ARM64 dynamic loader that the

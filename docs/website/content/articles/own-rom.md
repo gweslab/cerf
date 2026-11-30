@@ -43,4 +43,4 @@ cerf.exe --device=mydump --board-id=jornada_720 --rom-primary=mykernel.nb0
 
 ## What if CERF does not support the device I want to run a dump of?
 
-[Contribute to CE Runtime Foundation](https://github.com/gweslab/cerf) - implement it yourself.
+[Contribute to CERF](https://github.com/gweslab/cerf) - implement it yourself.

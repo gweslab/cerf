@@ -2,7 +2,7 @@
 
 #include "../../uninstaller-win32/process_wait.h"
 
-#include <QDir>
+#include <QFileInfo>
 
 bool WaitForProcessExit(uint32_t pid, int timeout_ms, QString& error) {
     std::wstring failure;
@@ -11,10 +11,9 @@ bool WaitForProcessExit(uint32_t pid, int timeout_ms, QString& error) {
     return false;
 }
 
-bool ProcessesRunningImage(const QString& executable_path, std::vector<uint32_t>& pids, QString& error) {
-    std::wstring failure;
-    if (process_wait::ProcessesRunningImage(QDir::toNativeSeparators(executable_path).toStdWString(), pids, failure))
-        return true;
-    error = QString::fromStdWString(failure);
-    return false;
+bool ProcessImagePath(uint32_t pid, QString& path) {
+    std::wstring image;
+    if (!process_wait::ImagePath(pid, image)) return false;
+    path = QFileInfo(QString::fromStdWString(image)).canonicalFilePath();
+    return !path.isEmpty();
 }

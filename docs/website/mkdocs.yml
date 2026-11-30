@@ -1,4 +1,4 @@
-site_name: CE Runtime Foundation
+site_name: CERF
 site_description: Universal Windows CE emulator - Run Windows CE 1.0 through Windows Embedded Compact 2013
 site_url: https://cerf.cx/
 repo_url: https://github.com/gweslab/cerf
@@ -101,7 +101,8 @@ extra_css:
 extra_javascript:
   - assets/reveal.js
   - assets/slideshow.js
-  - assets/scene.js
+  - path: assets/scene.js
+    type: module
   - assets/rail.js
   - assets/download.js
   - assets/devices.js

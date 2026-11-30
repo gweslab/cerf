@@ -4,9 +4,10 @@
 #include "install_copier.h"
 #include "install_finalize.h"
 #include "install_retry_gate.h"
-#include "launcher_executables.h"
 #include "manager_engine.h"
+#include "path_containment.h"
 #include "process_end.h"
+#include "process_search.h"
 #include "process_watch.h"
 #include "install_directories.h"
 
@@ -21,7 +22,6 @@
 #include <QFileInfo>
 #include <QMetaObject>
 
-#include <algorithm>
 #include <vector>
 
 REGISTER_SERVICE(InstallStageModel);
@@ -99,21 +99,18 @@ bool InstallStageModel::Install(QString& error, InstallProgress& progress) {
     const QString self        = QString::fromStdString(cerfcore::host_platform::ExecutablePath());
     const QString frontend    = QDir(install_dir).filePath(QDir(upgrade_dir).relativeFilePath(self));
 
-    if (!WaitForPreviousProcess(frontend, error)) return false;
-    std::vector<QString> images{frontend};
-    for (const char* name : LauncherExecutables()) images.push_back(QDir(install_dir).filePath(QString::fromUtf8(name)));
-    for (const QString& image : images) {
-        for (;;) {
-            std::vector<uint32_t> pids;
-            if (!ProcessesRunningImage(image, pids, error)) return false;
-            if (pids.empty()) break;
-            if (!AskRetry(QStringLiteral("The emulator is running"),
-                          QStringLiteral("%1 is running and its files cannot be replaced while it is.\n\nClose every "
-                                         "emulator window, then retry.")
-                              .arg(QString::fromUtf8(cerffrontend::kProductName)))) {
-                error = QStringLiteral("cancelled while %1 was running").arg(PathDisplayName(image));
-                return false;
-            }
+    if (!WaitForPreviousProcess(install_dir, error)) return false;
+    const QString product = QString::fromUtf8(cerffrontend::kProductName);
+    for (;;) {
+        std::vector<uint32_t> pids;
+        if (!ProcessesRunningFrom(install_dir, pids, error)) return false;
+        if (pids.empty()) break;
+        if (!AskRetry(QStringLiteral("The emulator is running"),
+                      QStringLiteral("%1 is running and its files cannot be replaced while it is.\n\nClose every "
+                                     "emulator window, then retry.")
+                          .arg(product))) {
+            error = QStringLiteral("cancelled while %1 was running").arg(product);
+            return false;
         }
     }
 
@@ -121,12 +118,14 @@ bool InstallStageModel::Install(QString& error, InstallProgress& progress) {
                                 [this](const QString& title, const QString& message) {
                                     return AskRetry(title, message);
                                 });
+    const QStringList entries_before =
+        QDir(install_dir).entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
     InstallCopier copier(gate);
     if (!copier.Prepare(upgrade_dir, install_dir, error)) return false;
     progress = InstallProgress::kCopying;
     if (!copier.Apply(error)) return false;
     progress = InstallProgress::kCopied;
-    FinalizeInstall(install_dir, frontend, options_, gate);
+    FinalizeInstall(install_dir, entries_before, frontend, options_, gate);
 
     PostLog(QStringLiteral("Starting the installed %1").arg(QString::fromUtf8(cerffrontend::kProductName)));
     QStringList args{QString::fromLatin1(kPostUpgradeArg)};
@@ -134,22 +133,19 @@ bool InstallStageModel::Install(QString& error, InstallProgress& progress) {
     return StartStage(frontend, install_dir, args, error);
 }
 
-bool InstallStageModel::WaitForPreviousProcess(const QString& frontend, QString& error) {
+bool InstallStageModel::WaitForPreviousProcess(const QString& install_dir, QString& error) {
     if (!options_.wait_pid) return true;
     const uint32_t pid     = *options_.wait_pid;
     const QString  product = QString::fromUtf8(cerffrontend::kProductName);
-    const auto runs_frontend = [&frontend, pid](bool& runs, QString& failure) {
-        std::vector<uint32_t> pids;
-        if (!ProcessesRunningImage(frontend, pids, failure)) return false;
-        runs = std::find(pids.begin(), pids.end(), pid) != pids.end();
-        return true;
+    const QString  root    = QFileInfo(install_dir).canonicalFilePath();
+    const auto runs_installation = [&root, pid] {
+        QString image;
+        return ProcessImagePath(pid, image) && PathBelow(root, image);
     };
     PostLog(QStringLiteral("Waiting for the previous CERF process (pid %1)").arg(pid));
     while (!WaitForProcessExit(pid, int(kWaitForPidTimeoutMs), error)) {
         if (!error.isEmpty()) return false;
-        bool runs = false;
-        if (!runs_frontend(runs, error)) return false;
-        if (!runs) {
+        if (!runs_installation()) {
             error = StillRunningText(pid);
             return false;
         }
@@ -161,8 +157,7 @@ bool InstallStageModel::WaitForPreviousProcess(const QString& frontend, QString&
             error = QStringLiteral("cancelled while the previous CERF process (pid %1) was running").arg(pid);
             return false;
         }
-        if (!runs_frontend(runs, error)) return false;
-        if (!runs) continue;
+        if (!runs_installation()) continue;
         PostLog(QStringLiteral("Ending the previous CERF process (pid %1)").arg(pid));
         if (!EndProcess(pid, error)) return false;
     }

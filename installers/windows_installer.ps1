@@ -34,8 +34,9 @@ function Get-UnstableBuild($client) {
               Name = $name; Url = "$ciBase/$name"; Size = [int64] $entry.object_size; Sha256 = [string] $entry.object_sha256 }
 }
 
-function Install-CeRuntimeFoundation {
-    $productName = 'CE Runtime Foundation'
+function Install-Cerf {
+    $productName = 'CERF'
+    $formerProductName = 'CE Runtime Foundation'
 
     if ($PSVersionTable.PSVersion.Major -lt 3) {
         throw "This installer needs PowerShell 3.0 or newer. On Windows 7, install Windows Management Framework 5.1 first."
@@ -47,8 +48,11 @@ function Install-CeRuntimeFoundation {
     }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-    $defaultDir = Join-Path $HOME $productName
-    if ($env:APPDATA) { $defaultDir = Join-Path $env:APPDATA $productName }
+    $profileDir = $HOME
+    if ($env:APPDATA) { $profileDir = $env:APPDATA }
+    $defaultDir = Join-Path $profileDir $productName
+    $formerDir  = Join-Path $profileDir $formerProductName
+    if (Test-Path -LiteralPath (Join-Path $formerDir 'cerf.exe') -PathType Leaf) { $defaultDir = $formerDir }
     while ($true) {
         $installDir = (Read-Host "Install folder (press Enter for $defaultDir)").Trim()
         if ($installDir -eq '' -or $installDir -eq $defaultDir) {
@@ -120,4 +124,4 @@ function Install-CeRuntimeFoundation {
     Start-Process -FilePath $stage -ArgumentList $arguments -WorkingDirectory $upgradeDir | Out-Null
 }
 
-Install-CeRuntimeFoundation
+Install-Cerf

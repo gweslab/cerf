@@ -6,13 +6,13 @@ hide:
 
 <div class="cerf-hero" markdown>
 
-# CE Runtime Foundation
+<div class="cerf-hero-main" markdown>
 
-<p class="cerf-hero-line">Emulate <b>30 years</b> of Windows CE</p>
+# Consumer Electronics<br>Runtime Foundation
 
-<p class="cerf-hero-sub">
-Handhelds, PDAs, industrial panels and more. Windows CE 1.0 to Windows Embedded Compact 2013.
-</p>
+<p class="cerf-hero-line"><span class="cerf-hero-accent">Emulate <b>30 years</b> of Windows CE</span></p>
+
+{stats}
 
 [:fontawesome-solid-download: Download for your device](download.md){ .md-button .md-button--primary .cerf-download-generic }
 [:fontawesome-brands-windows: Download for Windows](download.md){ .md-button .md-button--primary .cerf-hidden data-platform="Windows" }
@@ -23,11 +23,11 @@ Handhelds, PDAs, industrial panels and more. Windows CE 1.0 to Windows Embedded 
 
 {links}
 
-{stats}
-
 <p class="cerf-note" markdown>
 Beta stage - expect issues.
 </p>
+
+</div>
 
 </div>
 

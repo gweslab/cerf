@@ -21,7 +21,7 @@
 #define UNFOCUSED_SLEEP_MS 100
 
 
-static const TCHAR* DLG_TITLE = TEXT("CE Runtime Foundation - Demo");
+static const TCHAR* DLG_TITLE = TEXT("CERF - Demo");
 
 HINSTANCE       g_inst;
 static int      g_sw, g_sh, g_dlgw = DLG_W;
@@ -159,7 +159,7 @@ static void TickDlgAnim(HWND h) {
 static void DrawWelcome(HDC dc, int x, int y) {
     SIZE sz;
     const TCHAR* a = TEXT("Welcome to ");
-    const TCHAR* b = TEXT("CE Runtime Foundation");
+    const TCHAR* b = TEXT("CERF");
     const TCHAR* c = TEXT("!");
     SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
     SelectObject(dc, g_ui);
@@ -303,13 +303,13 @@ static LRESULT CALLBACK DlgProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
                     TEXT("If you manage to quit all the foreground apps, you ")
                     TEXT("will lock yourself out of this operating system ")
                     TEXT("until reboot."),
-                    TEXT("CE Runtime Foundation"),
+                    TEXT("CERF"),
                     MB_YESNO | MB_ICONQUESTION) == IDYES)
                 PostQuitMessage(0);
         } else {
             MessageBox(h,
                 TEXT("No other app/shell is running - refusing to exit."),
-                TEXT("CE Runtime Foundation"), MB_OK | MB_ICONINFORMATION);
+                TEXT("CERF"), MB_OK | MB_ICONINFORMATION);
         }
         return 0;
     }

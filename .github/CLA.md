@@ -1,6 +1,6 @@
-# CE Runtime Foundation Contributor License Agreement 1.0
+# CERF Contributor License Agreement 1.0
 
-This agreement is between you and Yaroslav Kibysh, the owner of CE Runtime Foundation. It covers every contribution that you submit to CE Runtime Foundation: the `gweslab/cerf`, `gweslab/libCerfCore` and `gweslab/libCerfEngine` repositories, and any other repository that the owner publishes as part of CE Runtime Foundation.
+This agreement is between you and Yaroslav Kibysh, the owner of CERF. It covers every contribution that you submit to CERF: the `gweslab/cerf`, `gweslab/libCerfCore` and `gweslab/libCerfEngine` repositories, and any other repository that the owner publishes as part of CERF.
 
 ## Contributions
 
@@ -10,7 +10,7 @@ A contribution is code, text, images or other material that you submit to these 
 
 You keep the copyright in your contribution.
 
-You grant the owner a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable license to copy, change, publicly display, publicly perform, distribute and sell your contribution and works based on it. The license includes the right to sublicense these rights to others under any terms: the CE Runtime Foundation License, commercial licenses that the owner sells, or any other license.
+You grant the owner a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable license to copy, change, publicly display, publicly perform, distribute and sell your contribution and works based on it. The license includes the right to sublicense these rights to others under any terms: the CERF License, commercial licenses that the owner sells, or any other license.
 
 ## Patents
 
@@ -37,5 +37,5 @@ The owner can transfer the rights that this agreement gives him to another perso
 Tick the CLA box in the description of your pull request, from the GitHub account that submits the contribution. If the box is not there, post this comment on the pull request instead:
 
 ```
-I have read the CE Runtime Foundation CLA 1.0 and I agree to it.
+I have read the CERF CLA 1.0 and I agree to it.
 ```

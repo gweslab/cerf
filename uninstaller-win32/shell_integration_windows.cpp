@@ -107,18 +107,36 @@ std::wstring ShortcutPath(const std::wstring& folder, const std::wstring& title)
     return JoinPath(folder, title + L".lnk");
 }
 
-bool DesktopShortcutPath(std::wstring& out, std::wstring& error) {
+namespace {
+
+bool DesktopShortcutPathOf(const std::wstring& title, std::wstring& out, std::wstring& error) {
     std::wstring desktop;
     if (!KnownFolder(CSIDL_DESKTOPDIRECTORY, L"desktop", desktop, error)) return false;
-    out = ShortcutPath(desktop, ProductName());
+    out = ShortcutPath(desktop, title);
     return true;
 }
 
-bool StartMenuFolder(std::wstring& out, std::wstring& error) {
+bool StartMenuFolderOf(const std::wstring& title, std::wstring& out, std::wstring& error) {
     std::wstring programs;
     if (!KnownFolder(CSIDL_PROGRAMS, L"Start menu", programs, error)) return false;
-    out = JoinPath(programs, ProductName());
+    out = JoinPath(programs, title);
     return true;
+}
+
+}
+
+bool DesktopShortcutPath(std::wstring& out, std::wstring& error) {
+    return DesktopShortcutPathOf(ProductName(), out, error);
+}
+
+bool FormerDesktopShortcutPath(std::wstring& out, std::wstring& error) {
+    return DesktopShortcutPathOf(kFormerProductName, out, error);
+}
+
+bool StartMenuFolder(std::wstring& out, std::wstring& error) { return StartMenuFolderOf(ProductName(), out, error); }
+
+bool FormerStartMenuFolder(std::wstring& out, std::wstring& error) {
+    return StartMenuFolderOf(kFormerProductName, out, error);
 }
 
 bool WriteShortcut(const std::wstring& link_path, const std::wstring& target, const std::wstring& description,
@@ -167,17 +185,35 @@ std::wstring ShortcutTarget(const std::wstring& link_path) {
     return hr == S_OK ? std::wstring(target) : std::wstring();
 }
 
-bool OwnsDesktopShortcut(const std::wstring& install_dir) {
+namespace {
+
+bool OwnsDesktopShortcutOf(const std::wstring& title, const std::wstring& install_dir) {
     std::wstring path;
     std::wstring error;
-    return DesktopShortcutPath(path, error) && InsideDirectory(ShortcutTarget(path), install_dir);
+    return DesktopShortcutPathOf(title, path, error) && InsideDirectory(ShortcutTarget(path), install_dir);
+}
+
+bool OwnsStartMenuEntriesOf(const std::wstring& title, const std::wstring& install_dir) {
+    std::wstring folder;
+    std::wstring error;
+    return StartMenuFolderOf(title, folder, error) &&
+           InsideDirectory(ShortcutTarget(ShortcutPath(folder, title)), install_dir);
+}
+
+}
+
+bool OwnsDesktopShortcut(const std::wstring& install_dir) { return OwnsDesktopShortcutOf(ProductName(), install_dir); }
+
+bool OwnsFormerDesktopShortcut(const std::wstring& install_dir) {
+    return OwnsDesktopShortcutOf(kFormerProductName, install_dir);
 }
 
 bool OwnsStartMenuEntries(const std::wstring& install_dir) {
-    std::wstring folder;
-    std::wstring error;
-    return StartMenuFolder(folder, error) &&
-           InsideDirectory(ShortcutTarget(ShortcutPath(folder, ProductName())), install_dir);
+    return OwnsStartMenuEntriesOf(ProductName(), install_dir);
+}
+
+bool OwnsFormerStartMenuEntries(const std::wstring& install_dir) {
+    return OwnsStartMenuEntriesOf(kFormerProductName, install_dir);
 }
 
 bool OwnsUninstallEntry(const std::wstring& install_dir) {

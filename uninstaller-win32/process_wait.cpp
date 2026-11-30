@@ -12,9 +12,7 @@
 
 namespace process_wait {
 
-namespace {
-
-bool ImagePath(DWORD pid, std::wstring& out) {
+bool ImagePath(uint32_t pid, std::wstring& out) {
     const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
     if (process == nullptr) return false;
     std::wstring buffer(32768, L'\0');
@@ -26,6 +24,8 @@ bool ImagePath(DWORD pid, std::wstring& out) {
     out = buffer;
     return true;
 }
+
+namespace {
 
 template <typename Match>
 bool CollectProcesses(const Match& match, std::vector<uint32_t>& pids, std::wstring& error) {

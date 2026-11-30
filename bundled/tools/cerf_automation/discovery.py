@@ -9,7 +9,7 @@ from typing import Dict, List, Optional, Tuple
 
 STATUS_FILE = "cerf-status.json"
 STALE_SECONDS = 7.0
-PRODUCT_NAME = "CE Runtime Foundation"
+PRODUCT_NAME = "CERF"
 if sys.platform == "win32":
     EXECUTABLE = Path("cerf.exe")
 elif sys.platform == "darwin":
@@ -32,7 +32,7 @@ def install_and_executable(cerf: Optional[str] = None) -> Tuple[Path, Path]:
         install = path.parents[len(EXECUTABLE.parts) - 1]
     if not path.is_file():
         raise FileNotFoundError(
-            "no CE Runtime Foundation executable at {}; pass cerf= or set CERF_EXE".format(path))
+            "no CERF executable at {}; pass cerf= or set CERF_EXE".format(path))
     return install, path
 
 

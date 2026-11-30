@@ -26,7 +26,7 @@ The Guest Additions driver is a ROM mod that can also exist only in a logic that
 
 The reason behind this is not just a shortcut to get stuff done more quickly, it's also that dumping ROMs is super hard, at least it was at the first developemnt stages. Thanks to everyone who participates in ROM preservation - just some time ago a Windows CE 1.0 ROM available online was a dream, not something regular.
 
-## CE Runtime License Introduction
+## CERF License Introduction
 
 The emulator is using a custom license based on ``PolyForm Noncommercial``.
 

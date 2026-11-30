@@ -75,7 +75,7 @@ You can obtain an unstable build in a few ways:
     The installers above work for unstable builds too. Just pick the one. It's the recommended path for desktops for a clean unstable build installation.
 
 === "Desktop / Over the air"
-    If you have CE Runtime Foundation installed you can update over the air - switch to unstable builds at:
+    If you have CERF installed you can update over the air - switch to unstable builds at:
 
     **Emulator Settings** → **Update Channel** → **Unstable Releases**
 

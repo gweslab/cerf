@@ -81,9 +81,11 @@ std::vector<std::wstring> SortedEntries(const std::wstring& directory, DWORD& fa
 
 OwnedIntegration FindOwnedIntegration(const std::wstring& install_dir) {
     OwnedIntegration owned;
-    owned.desktop_shortcut = shell_integration::OwnsDesktopShortcut(install_dir);
-    owned.start_menu       = shell_integration::OwnsStartMenuEntries(install_dir);
-    owned.uninstall_entry  = shell_integration::OwnsUninstallEntry(install_dir);
+    owned.desktop_shortcut        = shell_integration::OwnsDesktopShortcut(install_dir);
+    owned.start_menu              = shell_integration::OwnsStartMenuEntries(install_dir);
+    owned.uninstall_entry         = shell_integration::OwnsUninstallEntry(install_dir);
+    owned.former_desktop_shortcut = shell_integration::OwnsFormerDesktopShortcut(install_dir);
+    owned.former_start_menu       = shell_integration::OwnsFormerStartMenuEntries(install_dir);
     return owned;
 }
 
@@ -115,6 +117,10 @@ std::vector<std::wstring> RemoveShellIntegration(const OwnedIntegration& owned, 
     if (owned.start_menu) RemoveResolved(L"the Start menu entries", shell_integration::StartMenuFolder, host, left);
     if (owned.desktop_shortcut)
         RemoveResolved(L"the desktop shortcut", shell_integration::DesktopShortcutPath, host, left);
+    if (owned.former_start_menu)
+        RemoveResolved(L"the former Start menu entries", shell_integration::FormerStartMenuFolder, host, left);
+    if (owned.former_desktop_shortcut)
+        RemoveResolved(L"the former desktop shortcut", shell_integration::FormerDesktopShortcutPath, host, left);
     if (owned.uninstall_entry) {
         const std::wstring what = L"the Programs and Features entry";
         LogRemoving(what, host);

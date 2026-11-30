@@ -36,11 +36,11 @@ def show(result: Any) -> None:
 
 def main(argv: List[str]) -> int:
     parser = argparse.ArgumentParser(prog="python -m cerf_automation",
-                                     description="Drive a CE Runtime Foundation instance started with --automation.")
+                                     description="Drive a CERF instance started with --automation.")
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--endpoint", help="endpoint name or address of the instance")
     target.add_argument("--device", help="device whose running instance to use")
-    parser.add_argument("--cerf", help="CE Runtime Foundation executable or its folder (default: CERF_EXE, then this install)")
+    parser.add_argument("--cerf", help="CERF executable or its folder (default: CERF_EXE, then this install)")
     parser.add_argument("--wait", type=float, default=0.0, help="seconds to wait for the endpoint")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("running", help="list running instances that have an endpoint")

@@ -5,9 +5,9 @@ hide:
 
 # Privacy Policy
 
-This policy covers CE Runtime Foundation, the emulator by Yaroslav Kibysh.
+This policy covers CERF, the emulator by Yaroslav Kibysh.
 
-CE Runtime Foundation has no accounts, no ads and no analytics. It does not collect personal data, and it does not sell or share data with anyone.
+CERF has no accounts, no ads and no analytics. It does not collect personal data, and it does not sell or share data with anyone.
 
 ## Data on your device
 

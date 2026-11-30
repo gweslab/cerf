@@ -32,7 +32,7 @@ sys.path.insert(0, HERE)
 import store_copy
 import changelog
 import device_database
-from build_site import BAND_PNG, CONTENT, LIGHT_SVG, LOGO_ICO, LOGO_SVG, served_path
+from build_site import BAND_PNG, CONTENT, LOGO_ICO, LOGO_SVG, PARTS_JSON, served_path
 from board_database import running_boards, soc_family_of
 
 
@@ -57,14 +57,11 @@ def _stats():
         (str(len(socs)),      'SoCs'),
         (str(len(cpus)), 'CPU archs'),
     ]
-    out = ['<div class="cerf-stats">']
-    for value, label in cells:
-        out.append('  <div class="cerf-stat">'
-                   f'<span class="cerf-stat-value">{html.escape(value)}</span>'
-                   f'<span class="cerf-stat-label">{html.escape(label)}</span>'
-                   '</div>')
-    out.append('</div>')
-    return '\n'.join(out)
+    stats = ['<span class="cerf-stat">'
+             f'<span class="cerf-stat-value">{html.escape(value)}</span>{html.escape(label)}'
+             '</span>' for value, label in cells]
+    dot = '<span class="cerf-stat-dot" aria-hidden="true">&middot;</span>'
+    return '<p class="cerf-stats">' + dot.join(stats) + '</p>'
 
 
 def _slides(entry, assets, single_key):
@@ -193,8 +190,8 @@ def on_config(config):
             '{cur_year}', str(datetime.date.today().year))
     config.theme['logo'] = served_path(LOGO_SVG)
     config.theme['favicon'] = served_path(LOGO_ICO)
-    config.extra['scene_light'] = served_path(LIGHT_SVG)
-    config.extra['scene_dark'] = served_path(LOGO_SVG)
+    config.extra['scene_logo'] = served_path(LOGO_SVG)
+    config.extra['scene_parts'] = PARTS_JSON
     config.extra['preview_image'] = BAND_PNG
     if store_copy.active(config):
         store_copy.configure(config)

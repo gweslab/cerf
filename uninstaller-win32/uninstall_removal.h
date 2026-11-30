@@ -10,9 +10,11 @@ struct RemovalHost {
 };
 
 struct OwnedIntegration {
-    bool desktop_shortcut = false;
-    bool start_menu       = false;
-    bool uninstall_entry  = false;
+    bool desktop_shortcut        = false;
+    bool start_menu              = false;
+    bool uninstall_entry         = false;
+    bool former_desktop_shortcut = false;
+    bool former_start_menu       = false;
 };
 
 OwnedIntegration          FindOwnedIntegration(const std::wstring& install_dir);

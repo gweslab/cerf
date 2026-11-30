@@ -174,7 +174,8 @@ endif()
 if(WIN32)
     target_sources(cerf-qt PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/cerf.rc"
                                    "${CMAKE_CURRENT_SOURCE_DIR}/../uninstaller-win32/process_wait.cpp"
-                                   "${CMAKE_CURRENT_SOURCE_DIR}/../uninstaller-win32/shell_integration_windows.cpp")
+                                   "${CMAKE_CURRENT_SOURCE_DIR}/../uninstaller-win32/shell_integration_windows.cpp"
+                                   "${CMAKE_CURRENT_SOURCE_DIR}/../uninstaller-win32/uninstall_removal.cpp")
     set_target_properties(cerf-qt PROPERTIES WIN32_EXECUTABLE TRUE)
     target_link_libraries(cerf-qt PRIVATE ole32 shell32 advapi32 uuid winmm powrprof)
     add_custom_command(TARGET cerf-qt POST_BUILD
@@ -228,6 +229,20 @@ if(APPLE)
     set(cerfqt_output_dir "$<TARGET_BUNDLE_DIR:cerf-qt>/..")
     configure_file("${CMAKE_CURRENT_SOURCE_DIR}/macos_read_me_first.txt"
                    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/READ ME FIRST.txt" COPYONLY)
+    cerf_read_string_define(cerfqt_former_product_name "${CMAKE_CURRENT_SOURCE_DIR}/former_product_name_text.h"
+                            CERF_FORMER_PRODUCT_NAME)
+    set(cerfqt_former_bundle "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${cerfqt_former_product_name}.app")
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/macos_former_bundle_forwarder.sh.in"
+                   "${cerfqt_former_bundle}/Contents/MacOS/${cerfqt_former_product_name}" @ONLY
+                   FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
+                                    WORLD_READ WORLD_EXECUTE)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/macos_former_bundle_info.plist.in"
+                   "${cerfqt_former_bundle}/Contents/Info.plist" @ONLY)
+    add_custom_command(TARGET cerf-qt POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${cerfqt_former_bundle}/Contents/Resources"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${cerfqt_icns}"
+                "${cerfqt_former_bundle}/Contents/Resources/cerf.icns"
+        VERBATIM)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(cerfqt_output_dir "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
 else()

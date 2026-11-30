@@ -4,6 +4,7 @@
 #include "install_directories.h"
 
 #include "../../uninstaller-win32/shell_integration_windows.h"
+#include "../../uninstaller-win32/uninstall_removal.h"
 
 #include "../install_root_files.h"
 #include "../product_links.h"
@@ -106,27 +107,35 @@ bool RegisterUninstallEntry(const QString& install_dir, const QString& frontend_
     return written;
 }
 
-void Create(const InstallRetryGate& gate, const QString& what, const std::function<bool(QString&)>& action) {
-    const QString step = QStringLiteral("Creating %1").arg(what);
-    gate.Report(step);
-    QString failure;
-    if (!gate.Attempt(QStringLiteral("Create failed"), step, action, failure))
-        gate.Report(QStringLiteral("  %1 not created (%2)").arg(what, failure));
+bool Create(const InstallRetryGate& gate, const QString& what, const InstallRetryGate::Action& action) {
+    return gate.Run(QStringLiteral("Create failed"), QStringLiteral("Creating %1").arg(what),
+                    QStringLiteral("%1 not created").arg(what), action);
 }
 
 }
 
-void FinalizeInstall(const QString& install_dir, const QString& frontend_path, const InstallOptions& options,
-                     const InstallRetryGate& gate) {
+void FinalizeInstall(const QString& install_dir, const QStringList&, const QString& frontend_path,
+                     const InstallOptions& options, const InstallRetryGate& gate) {
     const QString      uninstaller = QDir(install_dir).filePath(QString::fromLatin1(cerffrontend::kUninstallerFileName));
     const std::wstring dir         = Wide(install_dir);
-    if (options.desktop_icon || (!options.fresh && shell_integration::OwnsDesktopShortcut(dir)))
-        Create(gate, QStringLiteral("the desktop shortcut"),
-               [&](QString& failure) { return CreateDesktopShortcut(frontend_path, failure); });
-    if (options.start_menu || (!options.fresh && shell_integration::OwnsStartMenuEntries(dir)))
-        Create(gate, QStringLiteral("the Start menu entries"),
-               [&](QString& failure) { return CreateStartMenuEntries(frontend_path, uninstaller, failure); });
-    if (options.fresh || shell_integration::OwnsUninstallEntry(dir))
+    const OwnedIntegration owned   = FindOwnedIntegration(dir);
+    OwnedIntegration       replaced;
+    if (options.desktop_icon || owned.former_desktop_shortcut || (!options.fresh && owned.desktop_shortcut))
+        replaced.former_desktop_shortcut =
+            Create(gate, QStringLiteral("the desktop shortcut"),
+                   [&](QString& failure) { return CreateDesktopShortcut(frontend_path, failure); }) &&
+            owned.former_desktop_shortcut;
+    if (options.start_menu || owned.former_start_menu || (!options.fresh && owned.start_menu))
+        replaced.former_start_menu =
+            Create(gate, QStringLiteral("the Start menu entries"),
+                   [&](QString& failure) { return CreateStartMenuEntries(frontend_path, uninstaller, failure); }) &&
+            owned.former_start_menu;
+    const RemovalHost host{[&](const std::wstring& line) { gate.Report(QString::fromStdWString(line)); },
+                           [&](const std::wstring& title, const std::wstring& message) {
+                               return gate.Ask(QString::fromStdWString(title), QString::fromStdWString(message));
+                           }};
+    RemoveShellIntegration(replaced, host);
+    if (options.fresh || owned.uninstall_entry)
         Create(gate, QStringLiteral("the Programs and Features entry"),
                [&](QString& failure) { return RegisterUninstallEntry(install_dir, frontend_path, uninstaller, failure); });
 }

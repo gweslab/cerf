@@ -10,3 +10,12 @@ bool InstallRetryGate::Attempt(const QString& title, const QString& what, const 
                         },
                         failure);
 }
+
+bool InstallRetryGate::Run(const QString& title, const QString& step, const QString& unfinished,
+                           const Action& action) const {
+    Report(step);
+    QString failure;
+    if (Attempt(title, step, action, failure)) return true;
+    Report(QStringLiteral("  %1 (%2)").arg(unfinished, failure));
+    return false;
+}

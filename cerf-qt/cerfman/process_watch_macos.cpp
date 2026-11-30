@@ -63,29 +63,9 @@ bool WaitForProcessExit(uint32_t pid, int timeout_ms, QString& error) {
     return false;
 }
 
-bool ProcessesRunningImage(const QString& executable_path, std::vector<uint32_t>& pids, QString& error) {
-    pids.clear();
-    const QString wanted = QFileInfo(executable_path).canonicalFilePath();
-    const int     count  = proc_listallpids(nullptr, 0);
-    if (count <= 0) {
-        error = QStringLiteral("cannot enumerate running processes (%1)")
-                    .arg(QString::fromStdString(cerfcore::host_platform::ErrorText(uint32_t(errno))));
-        return false;
-    }
-    std::vector<pid_t> all(size_t(count) + 64);
-    const int          listed = proc_listallpids(all.data(), int(all.size() * sizeof(pid_t)));
-    if (listed <= 0) {
-        error = QStringLiteral("cannot enumerate running processes (%1)")
-                    .arg(QString::fromStdString(cerfcore::host_platform::ErrorText(uint32_t(errno))));
-        return false;
-    }
-    for (int i = 0; i < listed; ++i) {
-        const pid_t pid = all[size_t(i)];
-        if (pid <= 0 || pid == getpid()) continue;
-        char path[PROC_PIDPATHINFO_MAXSIZE];
-        if (proc_pidpath(pid, path, sizeof(path)) <= 0) continue;
-        if (QFileInfo(QString::fromUtf8(path)).canonicalFilePath() == wanted && ProcessAlive(uint32_t(pid)))
-            pids.push_back(uint32_t(pid));
-    }
-    return true;
+bool ProcessImagePath(uint32_t pid, QString& path) {
+    char image[PROC_PIDPATHINFO_MAXSIZE];
+    if (proc_pidpath(int(pid), image, sizeof(image)) <= 0 || !ProcessAlive(pid)) return false;
+    path = QFileInfo(QString::fromUtf8(image)).canonicalFilePath();
+    return !path.isEmpty();
 }

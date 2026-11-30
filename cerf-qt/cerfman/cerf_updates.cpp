@@ -7,7 +7,7 @@
 #include "http_client.h"
 #include "manager_engine.h"
 #include "object_url.h"
-#include "process_watch.h"
+#include "process_search.h"
 #include "self_upgrade.h"
 
 #include <cerfcore/core/cerf_emulator.h>

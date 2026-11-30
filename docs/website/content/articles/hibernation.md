@@ -1,6 +1,6 @@
 # Save and restore
 
-CE Runtime Foundation lets you to snapshot your whole device into a save state file and load it back.
+CERF lets you to snapshot your whole device into a save state file and load it back.
 
 Use **Save state…** and **Load state…** in the Actions menu or just close the emulator instance and answer in the dialog.
 
@@ -8,7 +8,7 @@ Use **Save state…** and **Load state…** in the Actions menu or just close th
 
 There are many scenarios where you can get a crash during emulator use. That's done with only the good purposes however
 it affects you the worst possible way - if you didn't save anything you will lose all your data. Nobody likes that.
-CE Runtime Foundation 10+ fixes this - now all your data gets saved into a separate save state file.
+CERF 10+ fixes this - now all your data gets saved into a separate save state file.
 
 - You can toggle this in your emulator settings. This is enabled by default.
 - Big RAM devices will use much more disk space. 

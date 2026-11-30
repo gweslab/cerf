@@ -40,6 +40,8 @@ If the target is ambiguous, resolve it from your own diff and the session record
 
 ### 2. Spawn the subagent
 
+When the user asks to resume, or the last verdict says `resume this agent`, do not spawn. Send the round with `SendMessage` to the agent ID of that reviewer.
+
 Use the Agent tool with:
 
 - `subagent_type: verify-reviewer` - **mandatory, never omitted.**
@@ -85,7 +87,7 @@ For `GROUNDING:` line for a reference you did not open, or for an address you di
 
 - `PORTED MODEL: <what> <- references/<path>/<file>:<function>`
 
-**A re-spawn after a `CRITICAL` verdict keeps the first prompt file and appends the round history.** **The prompt file you wrote for round 1 holds the base. Every later round reuses that file, and the base text in it stays verbatim.** The base holds the target description and the context that cuts against you. It also holds any `AUDIT MODE:` or `PORTED MODEL:` line, and the closing line. Never rewrite the base to describe the last fix. Never shrink the target to the files of one round. Never start a second file for the same body of work. Spawn a fresh reviewer for each round, with the same pointer.
+**A round after a `CRITICAL` verdict keeps the first prompt file and appends the round history.** **The prompt file you wrote for round 1 holds the base. Every later round reuses that file, and the base text in it stays verbatim.** The base holds the target description and the context that cuts against you. It also holds any `AUDIT MODE:` or `PORTED MODEL:` line, and the closing line. Never rewrite the base to describe the last fix. Never shrink the target to the files of one round. Never start a second file for the same body of work.
 
 Then add one `ROUND HISTORY` block to the file, directly above the closing neutral line. Write one entry per round that returned `CRITICAL`, oldest first:
 
@@ -97,11 +99,11 @@ ROUND HISTORY - this is round <N>. Rounds 1-<N-1> returned CRITICAL.
     CLEARED: <what changed, and where>.
 ```
 
-Each round appends its own entry and edits nothing above that entry. The block grows, and the base stays frozen. A `CLEARED` line can also state where you are unsure that the fix is right. The frozen base carries only the doubts of round 1. The reviewer is a fresh subagent with no memory of any earlier round. A prompt that shrinks to the last fix leaves the rest of the work unreviewed. Fixes also regress. A change in round 4 can reintroduce the defect of round 1. Only a reviewer that holds the whole target and the whole history finds that regression.
+Each round appends its own entry and edits nothing above that entry. The block grows, and the base stays frozen. A `CLEARED` line can also state where you are unsure that the fix is right. The frozen base carries only the doubts of round 1. A spawned reviewer has no memory of any earlier round. A prompt that shrinks to the last fix leaves the rest of the work unreviewed. Fixes also regress. A change in round 4 can reintroduce the defect of round 1. Only a reviewer that holds the whole target and the whole history finds that regression.
 
 The prompt file carries the base across a compaction and a session boundary. Carry the path of the file and the agent ID of the last reviewer into your compaction summary.
 
-Never do anything about the file a reviewer verifies. Prefer ending the turn until results is here.
+Never do anything about the file a reviewer verifies. Prefer ending the turn until results is here. A running reviewer stops only on the user's order.
 
 If the prompt of a running reviewer holds an error, send the correction to that reviewer at once. Fix the prompt file the same way. A fix to what the reviewer reads is not work on the target.
 
@@ -127,7 +129,6 @@ The subagent's reply ends with exactly one of these lines:
   3. Acknowledge the finding. Do not argue the verdict back at the subagent. Do not explain it away.
   4. Assume the reviewer caught real damage, and assume the gap-closing research is the right next step. The user redirects you only for a different shape entirely.
 - **Never go passive after a CRITICAL verdict.** 
-- **A later re-spawn keeps the prompt file of round 1.** stuff is appended to frozen file.
 
 ## Variant - `/verify void [reason]`
 

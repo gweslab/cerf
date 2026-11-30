@@ -63,7 +63,7 @@ CLI flag instead.
 
 Claude can implement a board end-to-end without user interaction through the following loop.
 
-Hit fatal exit -> Implemented the feature -> Ran - it works -> Spawning Skill(verify) until LEGIT -> Repeat
+Hit fatal exit or a wrong result that the guest shows -> Implemented the feature -> Ran - it works -> Spawning Skill(verify) until LEGIT -> Repeat
 
 It is also suggested for user to set /goal harness, which demands UI working rendering and device confirmed to be usable. In the same /goal user should demand autonomous workflow per project rules and invoking /bad and /verify-options on turn ends.
 

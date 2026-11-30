@@ -11,6 +11,9 @@ void QmlDialogWaiter::Watch(QObject* dialog) {
         QObject::connect(dialog, SIGNAL(choice(QString)), this, SLOT(TakeChoice(QString)));
     } else if (meta->indexOfSignal("finished(QVariant)") >= 0) {
         QObject::connect(dialog, SIGNAL(finished(QVariant)), this, SLOT(TakeResult(QVariant)));
+    } else if (meta->indexOfSignal("done(QString)") >= 0) {
+        QObject::connect(dialog, SIGNAL(done(QString)), this, SLOT(TakeChoice(QString)));
+        QObject::connect(dialog, SIGNAL(closed()), this, SLOT(TakeCancel()));
     } else {
         QObject::connect(dialog, SIGNAL(done(QVariant)), this, SLOT(TakeResult(QVariant)));
         QObject::connect(dialog, SIGNAL(closed()), this, SLOT(TakeCancel()));

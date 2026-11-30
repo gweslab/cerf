@@ -1057,6 +1057,8 @@ Mesa freedreno - https://gitlab.freedesktop.org/mesa/mesa
 Xenia - https://github.com/xenia-project/xenia
 ImageMagick - https://imagemagick.org/
 sh3-emu - Phil Howard - https://github.com/Gadgetoid/sh3-emu
+velo-emu - Phil Howard - https://github.com/Gadgetoid/velo-emu
+jornada-72x-emu - Phil Howard - https://github.com/Gadgetoid/jornada-72x-emu
 coreboot - https://www.coreboot.org/
 GNU Binutils - https://www.gnu.org/software/binutils/
 GDB - https://www.sourceware.org/gdb/

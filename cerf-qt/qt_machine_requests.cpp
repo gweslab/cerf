@@ -61,6 +61,10 @@ private:
                 reply.path      = request.recommended_path;
                 reply.cancelled = false;
                 break;
+            case cerfcore::MachineRequestKind::kText:
+                reply.text      = AskText(request);
+                reply.cancelled = reply.text.empty();
+                break;
         }
         dialogs_.erase(request.serial);
         if (!requests.Pending(request.serial)) return;
@@ -119,6 +123,27 @@ private:
                                          {QStringLiteral("fields"), QVariantList{field}}})
                 .toList();
         return values.isEmpty() ? 0u : values.front().toULongLong();
+    }
+
+    std::string AskText(const cerfcore::MachineRequest& request) {
+        QString title  = QStringLiteral("Serial port");
+        QString prompt = QStringLiteral("Value:");
+        if (request.id == "serial_tcp_listen") {
+            title  = QStringLiteral("TCP server");
+            prompt = QStringLiteral("Listen for a client on this address and port:");
+        } else if (request.id == "serial_tcp_connect") {
+            title  = QStringLiteral("TCP client");
+            prompt = QStringLiteral("Connect to the server at this address and port:");
+        } else if (request.id == "serial_pipe") {
+            title  = QStringLiteral("Pipe");
+            prompt = QStringLiteral("Pipe name or path:");
+        }
+        const QVariant result =
+            RunRequestDialog(request.serial, QStringLiteral("TextPromptDialog"),
+                             QVariantMap{{QStringLiteral("title"), title},
+                                         {QStringLiteral("prompt"), prompt},
+                                         {QStringLiteral("value"), QString::fromStdString(request.recommended_text)}});
+        return result.toString().toStdString();
     }
 
     std::map<uint64_t, QPointer<QObject>> dialogs_;

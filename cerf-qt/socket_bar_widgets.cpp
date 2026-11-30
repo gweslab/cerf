@@ -15,7 +15,7 @@ const char* PcCardIcon(const std::string& type_id) {
     if (type_id == "cf") return "pcmcia_enabled_cf";
     if (type_id == "hpvga") return "pcmcia_enabled_vga";
     if (type_id == "ne2000" || type_id == "ne2000_3v3") return "pcmcia_enabled_ethernet";
-    if (type_id == "serial_fwd") return "pcmcia_enabled_serial_com";
+    if (type_id == "serial_link") return "pcmcia_enabled_serial_com";
     if (type_id == "serial") return "pcmcia_enabled_serial_modem";
     return "pcmcia_enabled";
 }

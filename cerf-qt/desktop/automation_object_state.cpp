@@ -45,6 +45,17 @@ const char* PointerKindName(cerfcore::PointerKind kind) {
     return "";
 }
 
+const char* LinkKindName(cerfcore::SerialLinkKind kind) {
+    switch (kind) {
+        case cerfcore::SerialLinkKind::kHostPort:       return "host_port";
+        case cerfcore::SerialLinkKind::kTcpListen:      return "tcp_listen";
+        case cerfcore::SerialLinkKind::kTcpConnect:     return "tcp_connect";
+        case cerfcore::SerialLinkKind::kPipe:           return "pipe";
+        case cerfcore::SerialLinkKind::kPseudoTerminal: return "pty";
+    }
+    return "";
+}
+
 const char* MediumName(cerfcore::StorageMedium medium) {
     switch (medium) {
         case cerfcore::StorageMedium::kNorFlash:  return "nor_flash";
@@ -66,7 +77,7 @@ AutomationJson FactsJson(const cerfcore::CardFacts& facts) {
                               f.mac[3], f.mac[4], f.mac[5]);
                 return AutomationJson{{"mac", mac}};
             } else if constexpr (std::is_same_v<T, cerfcore::SerialLinkFacts>) {
-                return AutomationJson{{"host_port", f.host_port}};
+                return AutomationJson{{"link", LinkKindName(f.kind)}, {"host_port", f.host_port}};
             } else {
                 return AutomationJson();
             }

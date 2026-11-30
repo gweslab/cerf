@@ -23,6 +23,7 @@ const char* KindName(cerfcore::MachineRequestKind kind) {
         case cerfcore::MachineRequestKind::kDocuments:  return "documents";
         case cerfcore::MachineRequestKind::kSize:       return "size";
         case cerfcore::MachineRequestKind::kOutputPath: return "output_path";
+        case cerfcore::MachineRequestKind::kText:       return "text";
     }
     return "";
 }
@@ -45,6 +46,10 @@ bool FillReply(cerfcore::MachineRequestKind kind, const AutomationJson& value, c
         case cerfcore::MachineRequestKind::kSize:
             if (!value.is_number_unsigned()) return false;
             reply.size = value.get<uint64_t>();
+            return true;
+        case cerfcore::MachineRequestKind::kText:
+            if (!value.is_string()) return false;
+            reply.text = value.get<std::string>();
             return true;
     }
     return false;
@@ -87,7 +92,8 @@ void AutomationRequestAnswers::OnReady() {
                       {"cancelled", "bool", false, "true cancels the command that asked"},
                       {"path", "string", false, "for a path or output_path request"},
                       {"documents", "string[]", false, "for a documents request"},
-                      {"size", "int", false, "for a size request, inside its minimum and maximum"}},
+                      {"size", "int", false, "for a size request, inside its minimum and maximum"},
+                      {"text", "string", false, "for a text request"}},
                      "empty object", [this](const AutomationCall& call) { Reply(call); });
     auto& requests = emu_.Get<cerfcore::MachineRequests>();
     requests.Subscribe([this](const cerfcore::MachineRequest& request) { OnRequest(request); });
@@ -139,7 +145,8 @@ AutomationJson AutomationRequestAnswers::RequestJson(const cerfcore::MachineRequ
                           {"minimum", request.minimum},
                           {"maximum", request.maximum},
                           {"recommended", request.recommended},
-                          {"recommended_path", request.recommended_path}};
+                          {"recommended_path", request.recommended_path},
+                          {"recommended_text", request.recommended_text}};
 }
 
 void AutomationRequestAnswers::Reply(const AutomationCall& call) {
@@ -149,6 +156,7 @@ void AutomationRequestAnswers::Reply(const AutomationCall& call) {
     reply.cancelled = params.OptionalBoolean("cancelled").value_or(false);
     if (!reply.cancelled) {
         reply.path = params.OptionalString("path").value_or("");
+        reply.text = params.OptionalString("text").value_or("");
         if (params.Find("documents") != nullptr) reply.documents = params.Strings("documents");
         if (const std::optional<int64_t> size = params.OptionalInteger("size")) {
             if (*size < 0) throw AutomationError(AutomationServer::kInvalidParams, "size must not be negative");

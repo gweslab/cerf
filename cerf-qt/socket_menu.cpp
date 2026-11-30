@@ -18,14 +18,35 @@ namespace {
 constexpr char kActiveSyncUrl[]    = "https://cerf.cx/activesync";
 constexpr char kGettingOnlineUrl[] = "https://cerf.cx/getting-online";
 
-bool IsForward(const std::string& type_id) { return type_id == "serial_fwd" || type_id == "forward"; }
+bool IsForward(const std::string& type_id) { return type_id == "serial_link" || type_id == "forward"; }
 bool IsModem(const std::string& type_id) { return type_id == "serial" || type_id == "modem"; }
+
+bool ListsHostPorts(const cerfcore::InsertableType& type) {
+    for (const cerfcore::InsertCommand& command : type.commands)
+        if (command.id == "insert" && !command.arguments.empty()) return true;
+    return false;
+}
+
+std::string LinkDetail(const std::string& name, const cerfcore::SerialLinkFacts& link) {
+    switch (link.kind) {
+        case cerfcore::SerialLinkKind::kHostPort:       return name + " -> host " + link.host_port;
+        case cerfcore::SerialLinkKind::kTcpListen:      return name + " - listening on " + link.host_port;
+        case cerfcore::SerialLinkKind::kTcpConnect:     return name + " -> " + link.host_port;
+        case cerfcore::SerialLinkKind::kPipe:           return name + " - pipe " + link.host_port;
+        case cerfcore::SerialLinkKind::kPseudoTerminal: return name + " - terminal " + link.host_port;
+    }
+    return name;
+}
 
 }
 
 std::string SocketMenu::CommandLabel(const cerfcore::MachineSocket& socket, const cerfcore::InsertCommand& command,
                                      const cerfcore::InsertArgument* argument) const {
     if (command.id == "insert") return argument ? argument->name : "Insert";
+    if (command.id == "tcp_listen") return "TCP server...";
+    if (command.id == "tcp_connect") return "TCP client...";
+    if (command.id == "pipe") return "Pipe...";
+    if (command.id == "pty") return "Pseudo-terminal";
     if (command.id == "insert_bundled") {
         if (socket.ObjectKind() == cerfcore::MachineObjectKind::kMediaSocket) return argument->name;
         return "Insert - " + argument->name;
@@ -68,7 +89,7 @@ void SocketMenu::AppendHints(const cerfcore::InsertableType& type, std::vector<M
     std::vector<MenuItem> hints;
     if (type.id == "hpvga") hints.push_back(MenuItem::Info("Only HP devices include the driver"));
     if (IsForward(type.id)) {
-        if (type.commands.empty()) hints.push_back(MenuItem::Info("   (no host serial ports found)"));
+        if (!ListsHostPorts(type)) hints.push_back(MenuItem::Info("   (no host serial ports found)"));
         hints.push_back(MenuItem::Action("Connecting to ActiveSync tutorial",
                                          [this] { emu_.Get<LinkOpener>().Open(kActiveSyncUrl); }));
     }
@@ -138,7 +159,7 @@ std::string SocketMenu::Detail(const cerfcore::InsertedItem& item) const {
         return text;
     }
     if (const auto* serial = std::get_if<cerfcore::SerialLinkFacts>(&item.facts))
-        return item.name + " -> host " + serial->host_port;
+        return LinkDetail(item.name, *serial);
     return item.name;
 }
 

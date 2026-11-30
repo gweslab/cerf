@@ -23,22 +23,44 @@ public:
 private:
     static std::string SerialDetail(const cerfcore::MachineEvent& event) {
         const std::string code = std::to_string(event.code);
-        if (event.reason == "open_failed") return "The port could not be opened (error " + code + ").";
+        if (event.reason == "link_open_failed") return "The port could not be opened (error " + code + ").";
         if (event.reason == "read_failed") return "Reading from the port failed (error " + code + ").";
         if (event.reason == "write_failed") return "Writing to the port failed (error " + code + ").";
+        if (event.reason == "link_failed") return "The port stopped taking connections (error " + code + ").";
+        if (event.reason == "link_unsupported") return "This computer does not support this kind of port.";
         return "The port stopped accepting data (write timed out).";
     }
 
     static bool SerialReason(const std::string& reason) {
-        return reason == "open_failed" || reason == "read_failed" || reason == "write_failed" ||
-               reason == "write_timeout";
+        return reason == "read_failed" || reason == "write_failed" || reason == "write_timeout" ||
+               reason == "link_failed";
+    }
+
+    static bool SerialRefusal(const std::string& reason) {
+        return reason == "link_open_failed" || reason == "link_unsupported";
     }
 
     void Alert(const cerfcore::MachineEvent& event) {
         auto& alert = emu_.Get<cerfcore::UserAlert>();
+        if (event.reason == "link_address_invalid") {
+            alert.Post(cerfcore::AlertLevel::kWarning, "Serial port forwarder - " CERF_PRODUCT_NAME,
+                       "\"" + event.subject + "\" is not a valid address.", [] {});
+            return;
+        }
+        if (SerialRefusal(event.reason)) {
+            const std::string advice = event.reason == "link_open_failed"
+                                           ? "\n\nCheck that the port is not in use by another application, then "
+                                             "insert it again."
+                                           : "";
+            alert.Post(cerfcore::AlertLevel::kWarning, "Serial port forwarder - " CERF_PRODUCT_NAME,
+                       "The serial port forwarder could not open " + event.subject + ".\n\n" + SerialDetail(event) +
+                           advice,
+                       [] {});
+            return;
+        }
         if (SerialReason(event.reason)) {
             alert.Post(cerfcore::AlertLevel::kWarning, "Serial port forwarder - " CERF_PRODUCT_NAME,
-                       "The serial port forwarder lost host " + event.subject + ".\n\n" + SerialDetail(event) +
+                       "The serial port forwarder lost " + event.subject + ".\n\n" + SerialDetail(event) +
                            "\n\nThe port has been ejected. Check that the port exists and is not in use by another "
                            "application, then insert it again.",
                        [] {});

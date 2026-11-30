@@ -319,12 +319,38 @@ on-SoC UART and a serial PC card. The stack splits into line and personality:
   types.
 
   **A failed host port ejects its attachment through `DeferredJobs`.** The
-  failure of `HostSerialForward` can arrive under the lock of the cradle or of
-  the slot bus, so a direct eject deadlocks. `DeferredJobs::Post` runs the
+  failure of a host link can arrive under the lock of the cradle or of the slot
+  bus, so a direct eject deadlocks. `DeferredJobs::Post` runs the
   eject on a host thread, also during a pause. Such a job
   changes guest state only inside `EmulationFreeze::WorkerSection`.
 - **`SerialEndpointPort`** (`libCerfCore/src/peripherals/serial/serial_endpoint_port.{h,cpp}`) -
   the one owner of the endpoint side of a serial line.
+- **`SerialHostLinks`** (`serial_host_links.{h,cpp}`) - builds the host side of a
+  serial link for the cradle and for the serial PC card. One text names the
+  link, and `SerialLinkSpec` is the only parser of that text. A new link kind is
+  a new `HostStreamSource`, never a mode of the cradle or of the PC card.
+
+  **A host serial port copies a wire. Every other link is a stream link and
+  carries only the byte stream.** The modem lines of a stream link follow its
+  peer, because a guest starts its sync client when the carrier rises. A stream
+  link reads the peer only while `RxEmpty()` is true. The flow control of the
+  host transport then makes the peer wait, and the guest receiver never
+  overruns. A peer that stops reading keeps its link. The link drops the guest TX
+  that the peer does not take, as a wire does.
+
+  **A link whose host side does not open refuses the insert, so the guest never
+  sees it.** A PC card opens its host side in `PcmciaCard::OpenHostSide`, after
+  the old card leaves the slot and before card-detect changes.
+
+  **The host side of every link opens at insert and closes at eject,** so a host
+  port or an address stays taken while the link is plugged. **A pseudo-terminal holds
+  its own slave open in raw mode for the life of the link.** On macOS, the last
+  close of the slave resets the terminal to cooked mode with echo. The echo
+  then sends guest TX back into guest RX.
+
+  **An endpoint publishes its stop flag under the mutex of a writer that waits
+  without a timeout.** A stop between the predicate check and the wait
+  otherwise leaves the writer asleep, and the join hangs.
 - `libCerfCore/src/peripherals/serial_pccard/` holds ONLY the PC-card consumer. The
   framework named here is board-neutral and lives in
   `libCerfCore/src/peripherals/serial/`.
@@ -337,7 +363,9 @@ through `SerialEndpointPort`. Supply a
 per-board seam that names the modem pins. Take those pin numbers from the
 serial driver of the board. Never guess them.
 
-- `libCerfCore/src/peripherals/serial/`
+- `libCerfCore/src/peripherals/serial/`, `libCerfCore/src/platform/host_stream*.h`,
+  `host_tcp_sources.*`, `host_listening_stream_source.*`, `host_pipe_server*`,
+  `host_pseudo_terminal*`
 
 ## PS/2 mouse
 

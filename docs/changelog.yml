@@ -7,6 +7,9 @@
       [WIP] Lumia 800 family: Vibrator and flash LED support; fixed many GPU halts; Fixed camera halts
       Lumia 800 family: WB2 prototype hardware bare-bones support
       EM500 family: fixed more halts during audo playback
+  emulator:
+    new: |
+      TCP, pipes, and pseudo-terminal for serial forwarding (thx @Gadgetoid)
   guest_additions::
     fixed: |
       Reworked readiness gate - now all features are inacessible until guest reports they are possible

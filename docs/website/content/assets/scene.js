@@ -10,6 +10,7 @@ const REST_YAW = -0.24;
 const REST_PITCH = -0.08;
 const FOLLOW = 3.5;
 const INTRO_MS = 1800;
+const SCROLL_SETTLE_MS = 150;
 const INTRO_YAW = -0.9;
 const INTRO_PITCH = 0.2;
 const INTRO_SCALE = 0.84;
@@ -35,6 +36,9 @@ class HeroScene {
     this.pointer = null;
     this.yaw = REST_YAW;
     this.pitch = REST_PITCH;
+    this.idle = null;
+    this.idleClock = 0;
+    this.turning = false;
     this.start = performance.now();
     this.last = 0;
     this.dirty = true;
@@ -43,7 +47,11 @@ class HeroScene {
     this.observer = new MutationObserver(() => this.measure());
     this.tick = this.tick.bind(this);
 
-    this.listen(window, 'scroll', () => { this.dirty = true; }, { passive: true });
+    this.scrolledAt = -Infinity;
+    this.listen(window, 'scroll', () => {
+      this.dirty = true;
+      this.scrolledAt = performance.now();
+    }, { passive: true });
     this.listen(window, 'resize', () => this.measure(), { passive: true });
     if (this.hover && !this.still) {
       this.listen(window, 'mousemove', e => { this.pointer = { x: e.clientX, y: e.clientY }; }, { passive: true });
@@ -62,9 +70,9 @@ class HeroScene {
 
   async load() {
     try {
-      const { Logo3d } = await import('./logo3d.js');
+      const { Logo3d } = await import('./logo3d.js?v=2');
       if (this.stopped) return;
-      this.logo = new Logo3d(this.host);
+      this.logo = new Logo3d(this.host, !this.hover);
       this.model = await this.logo.load(this.host.dataset.parts);
     } catch (error) {
       if (this.stopped) return;
@@ -154,25 +162,37 @@ class HeroScene {
       size: mix(from.size, centre.size, settle) * (1 + progress * ZOOM) * mix(INTRO_SCALE, 1, intro),
     };
 
-    const follow = 1 - settle * 0.6;
-    const yawGoal = this.pointer
-      ? clamp((this.pointer.x - pose.x) / (w * 0.5), -1, 1) * MAX_YAW * follow
-      : REST_YAW * (1 - settle);
-    const pitchGoal = this.pointer
-      ? clamp((this.pointer.y - pose.y) / (h * 0.5), -1, 1) * MAX_PITCH * follow
-      : REST_PITCH * (1 - settle);
-    const k = 1 - Math.exp(-dt * FOLLOW);
-    this.yaw += (yawGoal - this.yaw) * k;
-    this.pitch += (pitchGoal - this.pitch) * k;
-    const turning = Math.abs(yawGoal - this.yaw) > 1e-4 || Math.abs(pitchGoal - this.pitch) > 1e-4;
+    const scrolling = !this.hover && intro >= 1 && now - this.scrolledAt < SCROLL_SETTLE_MS;
+    if (!scrolling) {
+      const attention = 1 - settle * 0.6;
+      const yawGoal = this.pointer
+        ? clamp((this.pointer.x - pose.x) / (w * 0.5), -1, 1) * MAX_YAW * attention
+        : REST_YAW * (1 - settle);
+      const pitchGoal = this.pointer
+        ? clamp((this.pointer.y - pose.y) / (h * 0.5), -1, 1) * MAX_PITCH * attention
+        : REST_PITCH * (1 - settle);
+      const idleGoal = this.still ? 0 : 1 - settle;
+      if (this.idle === null) this.idle = idleGoal;
+      const k = 1 - Math.exp(-dt * FOLLOW);
+      this.yaw += (yawGoal - this.yaw) * k;
+      this.pitch += (pitchGoal - this.pitch) * k;
+      this.idle += (idleGoal - this.idle) * k;
+      this.idleClock += dt;
+      this.turning = Math.abs(yawGoal - this.yaw) > 1e-4 || Math.abs(pitchGoal - this.pitch) > 1e-4 ||
+        Math.abs(idleGoal - this.idle) > 1e-4;
+    }
 
-    const idle = this.still ? 0 : 1 - settle;
-    const t = now / 1000;
-    pose.yaw = this.yaw + idle * Math.sin(t * 0.45) * 0.08 + (1 - intro) * INTRO_YAW;
-    pose.pitch = this.pitch + idle * Math.sin(t * 0.33 + 1) * 0.05 + (1 - intro) * INTRO_PITCH;
-    pose.y += idle * Math.sin(t * 0.6) * 0.012 * pose.size;
+    const t = this.idleClock;
+    pose.yaw = this.yaw + this.idle * Math.sin(t * 0.45) * 0.08 + (1 - intro) * INTRO_YAW;
+    pose.pitch = this.pitch + this.idle * Math.sin(t * 0.33 + 1) * 0.05 + (1 - intro) * INTRO_PITCH;
+    pose.y += this.idle * Math.sin(t * 0.6) * 0.012 * pose.size;
 
-    if (!(this.dirty || turning || idle > 0 || intro < 1)) return;
+    if (scrolling && this.logo.follows(pose)) {
+      this.logo.follow(pose);
+      this.dirty = true;
+      return;
+    }
+    if (!(this.dirty || this.turning || this.idle > 1e-4 || intro < 1)) return;
     this.dirty = false;
     this.logo.render(pose);
   }

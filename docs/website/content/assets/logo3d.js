@@ -22,6 +22,8 @@ const BLOOM = 0.05;
 const BLOOM_RADIUS = 0;
 const BLOOM_THRESHOLD = 0.9;
 const ABERRATION = 0.0035;
+const OVERSCAN = 0.08;
+const FOLLOW_SCALE_LIMIT = Math.log(1.15);
 
 const FULL_SCREEN_VERTEX = `
   varying vec2 vUv;
@@ -306,7 +308,7 @@ function buildModel(sources, renderer) {
 }
 
 export class Logo3d {
-  constructor(host) {
+  constructor(host, followsScroll) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setClearColor(0x000000, 0);
@@ -319,6 +321,8 @@ export class Logo3d {
     this.renderer = renderer;
     this.width = 0;
     this.height = 0;
+    this.margin = { x: 0, y: 0 };
+    this.overscan = followsScroll ? OVERSCAN : 0;
 
     const scene = new THREE.Scene();
     try {
@@ -345,6 +349,7 @@ export class Logo3d {
     this.pivot = new THREE.Group();
     scene.add(this.pivot);
     this.model = null;
+    this.drawn = null;
 
     this.backdrop = new THREE.Scene();
     this.backdropPivot = new THREE.Group();
@@ -390,19 +395,27 @@ export class Logo3d {
   render(pose) {
     const width = this.host.clientWidth;
     const height = this.host.clientHeight;
+    const margin = { x: Math.round(width * this.overscan), y: Math.round(height * this.overscan) };
+    const fullWidth = width + 2 * margin.x;
+    const fullHeight = height + 2 * margin.y;
     if (width !== this.width || height !== this.height) {
       this.width = width;
       this.height = height;
-      this.renderer.setSize(width, height, false);
-      this.composer.setSize(width, height);
+      this.margin = margin;
+      this.renderer.setSize(fullWidth, fullHeight, false);
+      this.composer.setSize(fullWidth, fullHeight);
       const ratio = this.renderer.getPixelRatio();
-      this.fxaa.material.uniforms.resolution.value.set(1 / (width * ratio), 1 / (height * ratio));
+      this.fxaa.material.uniforms.resolution.value.set(1 / (fullWidth * ratio), 1 / (fullHeight * ratio));
+      Object.assign(this.renderer.domElement.style, {
+        left: -margin.x + 'px', top: -margin.y + 'px', width: fullWidth + 'px', height: fullHeight + 'px',
+      });
     }
     const camera = this.camera;
-    const unit = height / (2 * DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
-    camera.aspect = width / height;
+    const unit = fullHeight / (2 * DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+    camera.aspect = fullWidth / fullHeight;
     camera.zoom = pose.size / this.model.diameter / unit;
-    camera.setViewOffset(width, height, width / 2 - pose.x, height / 2 - pose.y, width, height);
+    camera.setViewOffset(fullWidth, fullHeight, fullWidth / 2 - (pose.x + margin.x),
+      fullHeight / 2 - (pose.y + margin.y), fullWidth, fullHeight);
     camera.updateProjectionMatrix();
     this.pivot.rotation.set(pose.pitch, pose.yaw, 0);
     this.backdropPivot.rotation.copy(this.pivot.rotation);
@@ -410,6 +423,27 @@ export class Logo3d {
     this.renderer.clear();
     this.renderer.render(this.backdrop, camera);
     this.composer.render();
+    this.renderer.domElement.style.transform = '';
+    this.drawn = { x: pose.x, y: pose.y, size: pose.size };
+  }
+
+  follows(pose) {
+    const drawn = this.drawn;
+    if (!drawn || this.host.clientWidth !== this.width || this.host.clientHeight !== this.height) return false;
+    const scale = pose.size / drawn.size;
+    if (Math.abs(Math.log(scale)) >= FOLLOW_SCALE_LIMIT) return false;
+    const covers = (at, shift, extent, margin) =>
+      at + scale * (-margin - at) + shift <= 0 && at + scale * (extent + margin - at) + shift >= extent;
+    return covers(drawn.x, pose.x - drawn.x, this.width, this.margin.x) &&
+      covers(drawn.y, pose.y - drawn.y, this.height, this.margin.y);
+  }
+
+  follow(pose) {
+    const drawn = this.drawn;
+    const canvas = this.renderer.domElement;
+    canvas.style.transformOrigin = `${drawn.x + this.margin.x}px ${drawn.y + this.margin.y}px`;
+    canvas.style.transform = `translate(${(pose.x - drawn.x).toFixed(1)}px, ${(pose.y - drawn.y).toFixed(1)}px) ` +
+      `scale(${(pose.size / drawn.size).toFixed(4)})`;
   }
 
   dispose() {

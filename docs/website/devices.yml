@@ -19,11 +19,15 @@ devices:
     os: Windows CE 1.0, CE 2.0
 
   - dir: jornada820
-    device: Jornada 820
+    device: HP Jornada 820
     os: Handheld PC 3.0 Professional
 
+  - dir: lumia800
+    device: Nokia Lumia 800
+    os: Windows Phone 7
+
   - dir: jornada720
-    device: Jornada 720
+    device: HP Jornada 720
     os: Handheld PC 2000
 
   - dir: simpad_sl4
@@ -31,7 +35,7 @@ devices:
     os: Handheld PC 2000, CE .NET
 
   - dir: omap3530_ce7
-    device: OMAP 3530 EVM
+    device: TI OMAP 3530 EVM
     os: Windows CE 7, Compact 2013
 
   - dir: nino300

@@ -63,6 +63,8 @@ Install the Xcode Command Line Tools (`xcode-select --install`) and [Homebrew](h
 python3 tools/homebrew_packages.py
 ```
 
+Clone vcpkg and run `bootstrap-vcpkg.sh` in the clone. Set `VCPKG_ROOT` to the clone.
+
 ### All hosts
 
 > [!CAUTION]

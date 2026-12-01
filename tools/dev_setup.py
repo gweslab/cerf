@@ -212,14 +212,7 @@ def check_linux_toolchain(c: Checks) -> None:
     for tool in tools:
         path = shutil.which(tool)
         c.report("OK" if path else "FAIL", tool, path or "absent from PATH")
-    import vcpkg_install
-    try:
-        vcpkg = vcpkg_install.executable(vcpkg_install.vcpkg_root(branch.name))
-    except vcpkg_install.VcpkgError as exc:
-        c.report("FAIL", "vcpkg", str(exc))
-    else:
-        c.report("OK" if vcpkg.is_file() else "FAIL", "vcpkg",
-                 str(vcpkg) if vcpkg.is_file() else "{} absent -- run bootstrap-vcpkg.sh".format(vcpkg))
+    check_vcpkg_checkout(c, branch.name)
     if shutil.which("pkg-config"):
         for module, what in LINUX_PKGCONFIG:
             found = subprocess.run(["pkg-config", "--modversion", module], capture_output=True,
@@ -230,12 +223,25 @@ def check_linux_toolchain(c: Checks) -> None:
                 c.report("FAIL", module, "absent -- install the {}".format(what))
 
 
+def check_vcpkg_checkout(c: Checks, branch_name: str) -> None:
+    import vcpkg_install
+    try:
+        vcpkg = vcpkg_install.executable(vcpkg_install.vcpkg_root(branch_name))
+    except vcpkg_install.VcpkgError as exc:
+        c.report("FAIL", "vcpkg", str(exc))
+    else:
+        c.report("OK" if vcpkg.is_file() else "FAIL", "vcpkg",
+                 str(vcpkg) if vcpkg.is_file() else "{} absent -- run bootstrap-vcpkg.sh".format(vcpkg))
+
+
 def check_macos_toolchain(c: Checks) -> None:
     import build_posix
     import homebrew_packages
+    import host_branch
     for tool in build_posix.BUILD_TOOLS + ("brew",):
         path = shutil.which(tool)
         c.report("OK" if path else "FAIL", tool, path or "absent from PATH")
+    check_vcpkg_checkout(c, host_branch.current().name)
     brew = shutil.which("brew")
     if brew is None:
         return

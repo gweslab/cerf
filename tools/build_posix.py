@@ -37,6 +37,7 @@ class PosixBuild(FrontendBuild):
     compiler = CXX_COMPILER
     cmake: Optional[str] = None
     prefix_path: Optional[str] = None
+    homebrew_prefix: Optional[str] = None
 
     def discover(self) -> None:
         missing = [tool for tool in BUILD_TOOLS if shutil.which(tool) is None]
@@ -45,21 +46,26 @@ class PosixBuild(FrontendBuild):
                              "compiler.".format(", ".join(missing)))
         self.cmake = shutil.which("cmake")
         if sys.platform == "darwin":
-            self.prefix_path = _homebrew_prefix()
+            self.homebrew_prefix = _homebrew_prefix()
         ccache = self.compiler_cache()
         print("[BUILD] cmake {}, ninja {}, {} {}{}{}".format(
             self.cmake, shutil.which("ninja"), self.compiler, shutil.which(self.compiler),
             ", ccache {}".format(ccache) if ccache else "",
-            ", prefix {}".format(self.prefix_path) if self.prefix_path else ""), flush=True)
+            ", Homebrew {}".format(self.homebrew_prefix) if self.homebrew_prefix else ""), flush=True)
 
-    def _linux_prefix_path(self) -> str:
+    def _vcpkg_prefix(self) -> Path:
         try:
-            deps = vcpkg_install.install(self.root, vcpkg_install.vcpkg_root(self.branch.name),
+            return vcpkg_install.install(self.root, vcpkg_install.vcpkg_root(self.branch.name),
                                          vcpkg_install.TRIPLETS[self.branch.name], dict(os.environ, **COMPILER_ENV),
                                          self.heartbeat)
+        except (vcpkg_install.VcpkgError, OSError) as exc:
+            raise BuildAbort(exc)
+
+    def _linux_prefix_path(self) -> str:
+        deps = self._vcpkg_prefix()
+        try:
             qt = qt_online_repository.ensure_linux_desktop(self.root, self.branch.name, Path(self.cmake), self.heartbeat)
-        except (vcpkg_install.VcpkgError, qt_online_repository.QtFetchError, verified_download.DownloadError,
-                OSError) as exc:
+        except (qt_online_repository.QtFetchError, verified_download.DownloadError, OSError) as exc:
             raise BuildAbort(exc)
         return "{};{}".format(qt, deps)
 
@@ -78,6 +84,8 @@ class PosixBuild(FrontendBuild):
         self.clear_for_rebuild(cmake_dir)
         if sys.platform.startswith("linux"):
             self.prefix_path = self._linux_prefix_path()
+        elif sys.platform == "darwin":
+            self.prefix_path = "{};{}".format(self._vcpkg_prefix(), self.homebrew_prefix)
         rust_libraries = self.rust_library_options(dict(os.environ))
         configure: List = [self.cmake, "-S", self.root, "-B", cmake_dir, "-G", "Ninja",
                            "-DCMAKE_BUILD_TYPE=" + self.config, "-DCMAKE_CXX_COMPILER=" + self.compiler,
@@ -105,7 +113,7 @@ class PosixBuild(FrontendBuild):
         if sys.platform == "darwin":
             print("[DEPLOY] {}".format(frontend.parts[0]), flush=True)
             try:
-                macos_deploy.deploy(out / frontend.parts[0], self.prefix_path, self.root / QML_SOURCE_DIR)
+                macos_deploy.deploy(out / frontend.parts[0], self.homebrew_prefix, self.root / QML_SOURCE_DIR)
             except (macos_deploy.DeployError, OSError) as exc:
                 build_report.deploy_failed(exc)
                 return False

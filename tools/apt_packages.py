@@ -2,7 +2,7 @@ import sys
 
 from tool_process import exit_code
 
-COMPILE_TOOLS = ("cmake", "ninja-build", "g++", "pkg-config", "ccache")
+COMPILE_TOOLS = ("cmake", "ninja-build", "nasm", "g++", "pkg-config", "ccache")
 CE_APPS_PACKAGES = ("wine",)
 BUILD_PACKAGES = ("git",) + COMPILE_TOOLS + CE_APPS_PACKAGES + (
     "clang", "patchelf", "curl", "zip", "unzip", "tar", "make", "perl", "bison", "flex", "libgl-dev", "libasound2-dev", "libxcb1-dev",

@@ -7,6 +7,11 @@
     {
       "name": "libzip",
       "default-features": false
+    },
+    {
+      "name": "ffmpeg",
+      "default-features": false,
+      "features": ["avcodec", "swresample"]
     }
   ]
 }

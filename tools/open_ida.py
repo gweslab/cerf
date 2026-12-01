@@ -12,6 +12,7 @@ EXTRACTED_ROMS = (PROJECT_DIR / "references" / "extracted-roms").resolve()
 IDA_EXE = Path(r"C:\Program Files\IDA Professional 9.0\ida.exe")
 IDAT_EXE = Path(r"C:\Program Files\IDA Professional 9.0\idat.exe")
 IDA_INIT_SCRIPT = SCRIPT_DIR / "ida_init_and_serve.py"
+IDA_RAW_THUMB_INIT_SCRIPT = SCRIPT_DIR / "ida_raw_thumb_init.py"
 REGISTRY_DIR = Path.home() / ".ida-mcp" / "instances"
 
 PE_EXTENSIONS = {".dll", ".exe"}
@@ -68,19 +69,20 @@ def is_already_open(pe_path):
     return None
 
 
-def open_in_ida(pe_path, gui):
+def open_in_ida(pe_path, gui, raw_thumb=False):
     pe_path = Path(pe_path).resolve()
     port = is_already_open(pe_path)
     if port:
         print(f"  ERROR: {pe_path.name} is already open in IDA (port {port})")
         sys.exit(1)
     print(f"  Opening: {pe_path.name}")
-    args = [
-        str(IDA_EXE if gui else IDAT_EXE),
-        "-A",
-        f"-S{IDA_INIT_SCRIPT}",
-        str(pe_path),
-    ]
+    first_raw_load = raw_thumb and not (pe_path.parent / (pe_path.name + ".i64")).exists()
+    args = [str(IDA_EXE if gui else IDAT_EXE), "-A"]
+    if first_raw_load:
+        args += ["-parm", "-b0", f"-S{IDA_RAW_THUMB_INIT_SCRIPT}"]
+    else:
+        args.append(f"-S{IDA_INIT_SCRIPT}")
+    args.append(str(pe_path))
     if gui:
         subprocess.Popen(args)
     else:
@@ -121,6 +123,9 @@ def main():
                         help="Seconds between launching IDA instances (default: 3)")
     parser.add_argument("--gui", action="store_true",
                         help="Open the IDA window (default: headless idat.exe, no window)")
+    parser.add_argument("--raw-thumb", action="store_true",
+                        help="Load a raw ARM Thumb firmware image at address 0 "
+                             "(functions from the vector table and the PUSH LR prologues)")
     args = parser.parse_args()
 
     exe = IDA_EXE if args.gui else IDAT_EXE
@@ -144,7 +149,7 @@ def main():
 
     print(f"Opening {len(files)} file(s) in IDA (autonomous mode)...")
     for i, f in enumerate(files):
-        open_in_ida(f, args.gui)
+        open_in_ida(f, args.gui, args.raw_thumb)
         if i < len(files) - 1:
             time.sleep(args.stagger)
 

@@ -12,6 +12,7 @@ jobs:
     runs-on: macos-latest
     env:
       HOST_BRANCH: macos-arm64
+      VCPKG_ROOT: ${{ github.workspace }}/ci/vcpkg
 
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +26,16 @@ jobs:
 
       - name: Install the build dependencies
         run: python3 tools/homebrew_packages.py
+
+      - name: Install vcpkg
+        run: |
+          git clone --quiet https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+
+      - uses: ./.github/actions/vcpkg-cache
+        with:
+          stage: restore
+          host-branch: ${{ env.HOST_BRANCH }}
 
       - name: Stamp version.h with CI build info
         id: version
@@ -55,6 +66,12 @@ jobs:
 
       - name: Build
         run: python3 build.py --config Release --mode production ${{ inputs.unstable && '--unstable' || '' }} --ce-apps-from=ci/ce_apps
+
+      - uses: ./.github/actions/vcpkg-cache
+        if: ${{ !cancelled() }}
+        with:
+          stage: save
+          host-branch: ${{ env.HOST_BRANCH }}
 
       - uses: ./.github/actions/rust-library-cache
         if: ${{ !cancelled() }}

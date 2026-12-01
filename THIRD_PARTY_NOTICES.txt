@@ -39,6 +39,11 @@ GNU gettext (libintl) 0.22.5 - https://www.gnu.org/software/gettext/
     Copyright: (c) Free Software Foundation
     Text:      licenses/LGPL-3.0.txt, licenses/GPL-3.0.txt
 
+FFmpeg 8.1 (libavcodec, libavutil, libswresample) - https://ffmpeg.org/
+    License:   LGPL-2.1-or-later, used under LGPL-3.0
+    Copyright: (c) the FFmpeg developers
+    Text:      licenses/LGPL-3.0.txt, licenses/GPL-3.0.txt
+
 Material Symbols - https://github.com/google/material-design-icons
     License:   Apache-2.0
     Copyright: (c) Google LLC

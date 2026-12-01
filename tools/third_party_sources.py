@@ -36,16 +36,18 @@ QT_MODULES = {
     host_branch.ANDROID_ARM64: ANDROID_QT_MODULES,
     host_branch.ANDROID_AMD64: ANDROID_QT_MODULES,
 }
-GLIBC_VCPKG_PORTS = ("glib",)
-BIONIC_VCPKG_PORTS = ("glib", "gettext-libintl")
+GLIBC_VCPKG_PORTS = ("glib", "ffmpeg")
+BIONIC_VCPKG_PORTS = ("glib", "gettext-libintl", "ffmpeg")
 VCPKG_PORTS = {
-    host_branch.WIN32_X86: ("glib", "libiconv", "gettext-libintl"),
+    host_branch.WIN32_X86: ("glib", "libiconv", "gettext-libintl", "ffmpeg"),
     host_branch.LINUX_AMD64: GLIBC_VCPKG_PORTS,
     host_branch.LINUX_ARM64: GLIBC_VCPKG_PORTS,
     host_branch.ANDROID_ARM64: BIONIC_VCPKG_PORTS,
     host_branch.ANDROID_AMD64: BIONIC_VCPKG_PORTS,
+    host_branch.MACOS_ARM64: ("glib", "gettext-libintl", "ffmpeg"),
 }
 VCPKG_PORT_ID = "SPDXRef-port"
+VCPKG_GITHUB_SOURCE = re.compile(r"git\+(https://github\.com/[^/@]+/[^/@]+)@(.+)")
 VCPKG_REGISTRY_RAW = "https://raw.githubusercontent.com/microsoft/vcpkg/{}/ports/{}/{}"
 LIBCERFCORE = "libCerfCore"
 OVERLAY_PORTS = "vcpkg-ports"
@@ -138,6 +140,11 @@ def _sums(record: dict) -> Dict[str, str]:
     return {c["algorithm"]: c["checksumValue"] for c in record.get("checksums", [])}
 
 
+def _vcpkg_download_url(location: str) -> str:
+    github = VCPKG_GITHUB_SOURCE.fullmatch(location)
+    return "{}/archive/{}.tar.gz".format(github.group(1), github.group(2)) if github else location
+
+
 def vcpkg_components(root: Path, branch: str) -> List[Component]:
     share = vcpkg_install.installed_prefix(root, vcpkg_install.TRIPLETS[branch]) / "share"
     baseline = _registry_baseline(root)
@@ -150,7 +157,7 @@ def vcpkg_components(root: Path, branch: str) -> List[Component]:
         version = next(p["versionInfo"] for p in spdx["packages"] if p["SPDXID"] == VCPKG_PORT_ID)
         component = Component("vcpkg-" + port, version)
         for package in spdx["packages"]:
-            url = package.get("downloadLocation", "")
+            url = _vcpkg_download_url(package.get("downloadLocation", ""))
             if url.startswith("http") and "SHA512" in _sums(package):
                 component.downloads.append(Download(url, _sums(package)["SHA512"]))
         if not component.downloads:
@@ -241,7 +248,7 @@ def librashader_components(root: Path, branch: str) -> List[Component]:
 
 def branch_components(root: Path, branch: host_branch.HostBranch, release: Path) -> List[Component]:
     if branch.name == host_branch.MACOS_ARM64:
-        return homebrew_components() + librashader_components(root, branch.name)
+        return homebrew_components() + vcpkg_components(root, branch.name) + librashader_components(root, branch.name)
     components = qt_win7_components() if branch.name == host_branch.WIN32_X86 else qt_components(branch.name)
     components += vcpkg_components(root, branch.name)
     if branch.name in (host_branch.LINUX_AMD64, host_branch.LINUX_ARM64):

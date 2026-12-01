@@ -151,11 +151,16 @@ three generic parts with one icon. A PC Card socket and a CompactFlash slot are
 two generic parts, also when CERF models both with the same socket code.
 
 CPU suspend, guest additions and the RTC host sync are features of the emulator, not
-hardware.
-The `device_specs` of a family or a board hold them. Every family carries one
-item for each of them, with `"supported": false` where CERF does not provide the
-feature. The item is absent only when the feature is impossible on the device.
-An example is guest additions on a device that cannot run them at all.
+hardware. The `device_specs` of a family or a board hold them.
+
+For each feature, a family has one of three states, and a user reads each state as
+a fact about the device. `"supported": true` says that the feature works.
+`"supported": false` says that the device can have the feature and CERF does not
+give it yet. A missing item says that the device cannot have the feature.
+
+One example of a missing item is guest additions on a device that cannot run them.
+Another is an RTC host sync on a device whose guest keeps its date in RAM. Before
+you write a state, find out whether the device can have the feature at all.
 
 ## Parts
 

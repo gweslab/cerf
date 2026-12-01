@@ -1,12 +1,10 @@
 #include "zip_create.h"
 
 #include "host_error_text.h"
-#include "zip_create_host.h"
+#include "zip_open_host.h"
 
 #include <cerfcore/platform/host_error.h>
 #include <cerfcore/platform/host_file.h>
-
-#include <QDir>
 
 #include <algorithm>
 #include <cstdint>
@@ -33,7 +31,7 @@ struct CloseContext {
 };
 
 zip_int64_t Fail(HostFileSource& source, int code) {
-    *source.failure = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(source.path), HostErrorText(hp::LastErrorCode()));
+    *source.failure = HostPathErrorText(source.path, hp::LastErrorCode());
     zip_error_set(&source.error, code, 0);
     return -1;
 }
@@ -90,18 +88,18 @@ ZipCreator::~ZipCreator() {
 }
 
 QString ZipCreator::ArchiveFailure() const {
-    return QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path_), QString::fromUtf8(zip_strerror(archive_)));
+    return PathErrorText(path_, QString::fromUtf8(zip_strerror(archive_)));
 }
 
 bool ZipCreator::Open(QString& error) {
-    archive_ = CreateZipArchive(path_, error);
+    archive_ = OpenZipPath(path_, ZIP_CREATE | ZIP_TRUNCATE, error);
     return archive_ != nullptr;
 }
 
 bool ZipCreator::AddFile(const QString& entry, const QString& source, QString& error) {
     uint64_t size = 0;
     if (!hp::HostRegularFileSize(source.toStdString(), size)) {
-        error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(source), HostErrorText(hp::LastErrorCode()));
+        error = HostPathErrorText(source, hp::LastErrorCode());
         return false;
     }
     auto* state    = new HostFileSource();

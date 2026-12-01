@@ -53,7 +53,7 @@ std::optional<Json> ParseJsonObject(const QByteArray& bytes, const QString& sour
 bool WriteJsonFile(const QString& path, const Json& value, QString& error) {
     uint32_t code = 0;
     if (cerfcore::CfgWriteJsonFile(path.toStdString(), value, code)) return true;
-    error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path), HostErrorText(code));
+    error = HostPathErrorText(path, code);
     return false;
 }
 

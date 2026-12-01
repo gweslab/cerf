@@ -21,7 +21,7 @@ QString ErrorCodeText(const std::error_code& ec) {
 bool RemoveEntry(const fs::path& path, QString& error) {
     const std::error_code ec = RemovePathTree(path);
     if (!ec) return true;
-    error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(PathText(path)), ErrorCodeText(ec));
+    error = PathErrorText(PathText(path), ErrorCodeText(ec));
     return false;
 }
 
@@ -51,7 +51,7 @@ bool CopyFileTo(const fs::path& from, const fs::path& to, QString& error) {
     std::error_code ec;
     fs::copy_file(from, to, fs::copy_options::overwrite_existing, ec);
     if (!ec) return true;
-    error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(PathText(to)), ErrorCodeText(ec));
+    error = PathErrorText(PathText(to), ErrorCodeText(ec));
     return false;
 }
 
@@ -59,6 +59,6 @@ bool MoveEntry(const QString& from, const QString& to, QString& error) {
     std::error_code ec;
     fs::rename(PathOf(from), PathOf(to), ec);
     if (!ec) return true;
-    error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(from), ErrorCodeText(ec));
+    error = PathErrorText(from, ErrorCodeText(ec));
     return false;
 }

@@ -1,8 +1,7 @@
 #include "process_matching.h"
 
+#include "host_error_text.h"
 #include "process_watch.h"
-
-#include <cerfcore/platform/host_error.h>
 
 #include <libproc.h>
 #include <unistd.h>
@@ -15,14 +14,14 @@ bool ProcessesMatching(const std::function<bool(const QString& image)>& match, s
     const int count = proc_listallpids(nullptr, 0);
     if (count <= 0) {
         error = QStringLiteral("cannot enumerate running processes (%1)")
-                    .arg(QString::fromStdString(cerfcore::host_platform::ErrorText(uint32_t(errno))));
+                    .arg(HostErrorText(uint32_t(errno)));
         return false;
     }
     std::vector<pid_t> all(size_t(count) + 64);
     const int          listed = proc_listallpids(all.data(), int(all.size() * sizeof(pid_t)));
     if (listed <= 0) {
         error = QStringLiteral("cannot enumerate running processes (%1)")
-                    .arg(QString::fromStdString(cerfcore::host_platform::ErrorText(uint32_t(errno))));
+                    .arg(HostErrorText(uint32_t(errno)));
         return false;
     }
     for (int i = 0; i < listed; ++i) {

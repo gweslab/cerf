@@ -1,12 +1,11 @@
 #include "install_copier.h"
 
 #include "filesystem_path.h"
+#include "host_error_text.h"
 #include "installed_files.h"
 #include "json_file.h"
 
 #include "../install_root_files.h"
-
-#include <QDir>
 
 #include <algorithm>
 #include <system_error>
@@ -23,7 +22,7 @@ bool IsBundle(const fs::directory_entry& entry) {
 }
 
 bool Fail(const fs::path& path, const std::error_code& ec, QString& error) {
-    error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(PathText(path)), ErrorCodeText(ec));
+    error = PathErrorText(PathText(path), ErrorCodeText(ec));
     return false;
 }
 

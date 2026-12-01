@@ -3,9 +3,11 @@
 #include "device_file_value.h"
 #include "file_writer.h"
 #include "filesystem_path.h"
+#include "host_error_text.h"
 #include "host_file_copy.h"
 #include "path_containment.h"
 #include "zip_extract_host.h"
+#include "zip_open_host.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -77,13 +79,12 @@ bool ExtractFile(zip_t* archive, const Entry& entry, QString& error) {
 }
 
 bool SafeExtract(const QString& zip_path, const QString& destination, QString& error) {
-    std::unique_ptr<zip_t, ArchiveCloser> archive(OpenZipArchive(zip_path, error));
+    std::unique_ptr<zip_t, ArchiveCloser> archive(OpenZipPath(zip_path, ZIP_RDONLY, error));
     if (!archive) return false;
     const QString     root  = QDir::cleanPath(QDir(destination).absolutePath());
     const zip_int64_t count = zip_get_num_entries(archive.get(), 0);
     if (count < 0) {
-        error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(zip_path),
-                                             QString::fromUtf8(zip_strerror(archive.get())));
+        error = PathErrorText(zip_path, QString::fromUtf8(zip_strerror(archive.get())));
         return false;
     }
 
@@ -92,8 +93,7 @@ bool SafeExtract(const QString& zip_path, const QString& destination, QString& e
         Entry       entry;
         const char* name = zip_get_name(archive.get(), zip_uint64_t(i), ZIP_FL_ENC_GUESS);
         if (name == nullptr) {
-            error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(zip_path),
-                                                 QString::fromUtf8(zip_strerror(archive.get())));
+            error = PathErrorText(zip_path, QString::fromUtf8(zip_strerror(archive.get())));
             return false;
         }
         entry.index     = zip_uint64_t(i);

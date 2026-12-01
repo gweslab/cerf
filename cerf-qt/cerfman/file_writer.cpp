@@ -1,17 +1,24 @@
 #include "file_writer.h"
 
-#include <QDir>
+#include "host_error_text.h"
 
 bool FileWriter::Open(QString& error) {
-    if (file_.open(QIODevice::WriteOnly | QIODevice::Truncate)) return true;
+    if (file_.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Unbuffered)) return true;
     error = Failure();
     return false;
 }
 
 bool FileWriter::Write(const char* data, qint64 size, QString& error) {
-    if (file_.write(data, size) == size) return true;
-    error = Failure();
-    return false;
+    while (size > 0) {
+        const qint64 written = file_.write(data, size);
+        if (written <= 0) {
+            error = Failure();
+            return false;
+        }
+        data += written;
+        size -= written;
+    }
+    return true;
 }
 
 bool FileWriter::Close(QString& error) {
@@ -21,6 +28,4 @@ bool FileWriter::Close(QString& error) {
     return false;
 }
 
-QString FileWriter::Failure() const {
-    return QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(file_.fileName()), file_.errorString());
-}
+QString FileWriter::Failure() const { return PathErrorText(file_.fileName(), file_.errorString()); }

@@ -1,10 +1,9 @@
 #include "installed_files.h"
 
 #include "filesystem_path.h"
+#include "host_error_text.h"
 
 #include "../install_root_files.h"
-
-#include <QDir>
 
 #include <system_error>
 
@@ -49,7 +48,7 @@ std::optional<fs::file_type> EntryType(const fs::path& path, QString& error) {
     const fs::file_status status = fs::symlink_status(path, ec);
     if (status.type() == fs::file_type::not_found) return fs::file_type::not_found;
     if (ec) {
-        error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(PathText(path)), ErrorCodeText(ec));
+        error = PathErrorText(PathText(path), ErrorCodeText(ec));
         return std::nullopt;
     }
     return status.type();
@@ -76,7 +75,7 @@ bool AdoptInstalledName(const fs::path& root, const fs::path& entry, QString& er
         if (variant.empty()) return true;
         fs::rename(variant, exact, ec);
         if (ec) {
-            error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(PathText(variant)), ErrorCodeText(ec));
+            error = PathErrorText(PathText(variant), ErrorCodeText(ec));
             return false;
         }
     }

@@ -2,6 +2,7 @@
 
 #include "file_access.h"
 #include "filesystem_path.h"
+#include "host_error_text.h"
 #include "manager_operations.h"
 #include "path_containment.h"
 #include "shader_catalog.h"
@@ -62,7 +63,7 @@ OperationResult CopyFolder(const QString& source, const QString& name, const QSt
     const bool      existed = EntryExists(PathOf(target));
     std::error_code ec;
     fs::copy(PathOf(source), PathOf(target), fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
-    if (ec) error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(target), ErrorCodeText(ec));
+    if (ec) error = PathErrorText(target, ErrorCodeText(ec));
     return Finish(!ec, existed, name, target, error);
 }
 

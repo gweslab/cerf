@@ -7,19 +7,9 @@
 #include <cerfcore/platform/host_error.h>
 #include <cerfcore/platform/host_file.h>
 
-#include <QDir>
-
 #include <vector>
 
 namespace hp = cerfcore::host_platform;
-
-namespace {
-
-QString HostFailure(const QString& path) {
-    return QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path), HostErrorText(hp::LastErrorCode()));
-}
-
-}
 
 OperationResult CopyHostFile(const QString& source, const QString& destination, const OperationProgress& progress,
                              QString& error) {
@@ -27,11 +17,11 @@ OperationResult CopyHostFile(const QString& source, const QString& destination, 
     hp::HostFile out;
     uint64_t     total = 0;
     if (!in.Open(source.toStdString(), hp::FileMode::kReadExisting) || !in.Size(total)) {
-        error = HostFailure(source);
+        error = HostPathErrorText(source, hp::LastErrorCode());
         return OperationResult::kFailed;
     }
     if (!out.Open(destination.toStdString(), hp::FileMode::kWriteNew)) {
-        error = HostFailure(destination);
+        error = HostPathErrorText(destination, hp::LastErrorCode());
         return OperationResult::kFailed;
     }
     const QString     name  = PathDisplayName(source);
@@ -46,20 +36,19 @@ OperationResult CopyHostFile(const QString& source, const QString& destination, 
         }
         uint32_t got = 0;
         if (!in.Read(buffer.data(), uint32_t(buffer.size()), got)) {
-            error = HostFailure(source);
+            error = HostPathErrorText(source, hp::LastErrorCode());
             return OperationResult::kFailed;
         }
         if (got == 0) break;
-        uint32_t written = 0;
-        if (!out.Write(buffer.data(), got, written) || written != got) {
-            error = HostFailure(destination);
+        if (!out.WriteAll(buffer.data(), got)) {
+            error = HostPathErrorText(destination, hp::LastErrorCode());
             return OperationResult::kFailed;
         }
         done += got;
         progress.Report(label, done, qint64(total));
     }
     if (!out.Close()) {
-        error = HostFailure(destination);
+        error = HostPathErrorText(destination, hp::LastErrorCode());
         return OperationResult::kFailed;
     }
     return OperationResult::kDone;

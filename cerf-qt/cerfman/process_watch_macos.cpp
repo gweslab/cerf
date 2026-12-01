@@ -1,6 +1,6 @@
 #include "process_watch.h"
 
-#include <cerfcore/platform/host_error.h>
+#include "host_error_text.h"
 
 #include <QFileInfo>
 
@@ -29,7 +29,7 @@ bool WaitForProcessExit(uint32_t pid, int timeout_ms, QString& error) {
     if (queue < 0) {
         error = QStringLiteral("cannot watch process %1 (%2)")
                     .arg(pid)
-                    .arg(QString::fromStdString(cerfcore::host_platform::ErrorText(uint32_t(errno))));
+                    .arg(HostErrorText(uint32_t(errno)));
         return false;
     }
     struct kevent change {};
@@ -40,7 +40,7 @@ bool WaitForProcessExit(uint32_t pid, int timeout_ms, QString& error) {
         if (code == ESRCH) return true;
         error = QStringLiteral("cannot watch process %1 (%2)")
                     .arg(pid)
-                    .arg(QString::fromStdString(cerfcore::host_platform::ErrorText(uint32_t(code))));
+                    .arg(HostErrorText(uint32_t(code)));
         return false;
     }
     if (!ProcessAlive(pid)) {
@@ -59,7 +59,7 @@ bool WaitForProcessExit(uint32_t pid, int timeout_ms, QString& error) {
     if (ready < 0)
         error = QStringLiteral("cannot wait for process %1 (%2)")
                     .arg(pid)
-                    .arg(QString::fromStdString(cerfcore::host_platform::ErrorText(uint32_t(code))));
+                    .arg(HostErrorText(uint32_t(code)));
     return false;
 }
 

@@ -1,5 +1,7 @@
 #include "process_end.h"
 
+#include "host_error_text.h"
+
 #include <cerfcore/platform/host_error.h>
 
 #define NOMINMAX
@@ -10,7 +12,7 @@ namespace {
 QString EndFailure(uint32_t pid) {
     return QStringLiteral("cannot end process %1 (%2)")
         .arg(pid)
-        .arg(QString::fromStdString(cerfcore::host_platform::ErrorText(cerfcore::host_platform::LastErrorCode())));
+        .arg(HostErrorText(cerfcore::host_platform::LastErrorCode()));
 }
 
 }

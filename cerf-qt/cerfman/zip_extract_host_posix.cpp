@@ -61,24 +61,13 @@ bool ResolvesInside(const QString& real_root, const QString& path) {
 void RemoveLinks(const std::vector<ZipLinkEntry>& links, size_t count, QString& error) {
     for (size_t i = 0; i < count; ++i)
         if (unlink(QFile::encodeName(links[i].path).constData()) != 0)
-            error += QStringLiteral("\n%1: %2").arg(links[i].path, HostErrorText(uint32_t(errno)));
+            error += QStringLiteral("\n") + HostPathErrorText(links[i].path, uint32_t(errno));
 }
 
 QString LinkEscapeError(const ZipLinkEntry& link) {
     return QStringLiteral("link in archive leaves the destination: %1").arg(link.path);
 }
 
-}
-
-zip_t* OpenZipArchive(const QString& path, QString& error) {
-    int          code    = 0;
-    zip_t*       archive = zip_open(QFile::encodeName(path).constData(), ZIP_RDONLY, &code);
-    if (archive != nullptr) return archive;
-    zip_error_t failure;
-    zip_error_init_with_code(&failure, code);
-    error = QStringLiteral("%1: %2").arg(path, QString::fromUtf8(zip_error_strerror(&failure)));
-    zip_error_fini(&failure);
-    return nullptr;
 }
 
 QString HostEntryName(const QString& name) { return name; }
@@ -89,7 +78,7 @@ bool FinishUnixEntries(const QString& destination, const std::vector<ZipModeEntr
                        const std::vector<ZipLinkEntry>& links, QString& error) {
     for (const ZipModeEntry& entry : modes) {
         if (chmod(QFile::encodeName(entry.path).constData(), mode_t(entry.mode)) != 0) {
-            error = QStringLiteral("%1: %2").arg(entry.path, HostErrorText(uint32_t(errno)));
+            error = HostPathErrorText(entry.path, uint32_t(errno));
             return false;
         }
     }
@@ -107,7 +96,7 @@ bool FinishUnixEntries(const QString& destination, const std::vector<ZipModeEntr
             return false;
         }
         if (symlink(QFile::encodeName(link.target).constData(), QFile::encodeName(link.path).constData()) != 0) {
-            error = QStringLiteral("%1: %2").arg(link.path, HostErrorText(uint32_t(errno)));
+            error = HostPathErrorText(link.path, uint32_t(errno));
             RemoveLinks(links, i, error);
             return false;
         }

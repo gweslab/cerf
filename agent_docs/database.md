@@ -302,9 +302,11 @@ part picker. Examples are a PC card and an expansion pack. A machine socket take
 at runtime. The socket is a part of the board, also when it sits on an accessory
 that CERF keeps attached.
 
-A change to the meaning or to the values of a parameter gives it a new id with
-`_v2`, for example `ram_v2`. The old key in a user file then names no parameter.
-CERF ignores it.
+A stored value is a value that a released build can write to a user file. A change
+that gives a stored value another effect, or no effect, gives the parameter a new id
+with `_v2`, for example `ram_v2`. The old key in a user file then names no parameter,
+and CERF ignores it. A new value, a new name or description, and any change to a
+parameter that no released build carried keep the id.
 
 A parameter with `"live": true` takes effect while the device runs. The core reads it only
 through `BoardConfig::LiveEnum`. Every other parameter takes effect at the next start.

@@ -33,11 +33,11 @@ GridLayout {
             wrapMode: Text.Wrap
             onAnchorActivated: link => row.anchorActivated(link)
         }
-        Item {
+        ColumnLayout {
             id: detailSlot
             Layout.fillWidth: true
-            visible: childrenRect.height > 0
-            implicitHeight: childrenRect.height
+            spacing: 0
+            visible: implicitHeight > 0
         }
     }
 

@@ -52,15 +52,17 @@ void LivePropertySheet::Show(const char* page, bool force_reboot, Done done) {
 }
 
 void LivePropertySheet::Finish(bool accepted, GuestReset reset, const Waiters& waiters) {
-    if (accepted) {
-        const auto& cfg      = emu_.Get<cerfcore::DeviceConfig>();
-        const auto  previous = cfg.Live();
-        emu_.Get<cerfcore::DeviceConfigRefresh>().Refresh();
-        if (cfg.guest_additions)
-            emu_.Get<cerfcore::CerfVirtConfigApply>().Apply(reset, previous->board_configurable_screen_width,
-                                                            previous->board_configurable_screen_height);
-    }
+    if (accepted) ApplyFiles(reset);
     for (const Done& done : waiters) done(accepted);
+}
+
+void LivePropertySheet::ApplyFiles(GuestReset reset) {
+    const auto& cfg      = emu_.Get<cerfcore::DeviceConfig>();
+    const auto  previous = cfg.Live();
+    emu_.Get<cerfcore::DeviceConfigRefresh>().Refresh();
+    if (cfg.guest_additions)
+        emu_.Get<cerfcore::CerfVirtConfigApply>().Apply(reset, previous->board_configurable_screen_width,
+                                                        previous->board_configurable_screen_height);
 }
 
 }

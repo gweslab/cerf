@@ -13,15 +13,16 @@ constexpr std::array<const char*, 3> kExplicitKeys = {persist_field::kWidth, per
 
 namespace pf = persist_field;
 
-constexpr std::array<std::array<const char*, 3>, 9> kLiveSettings = {{{pf::kShareFolder},
-                                                                      {pf::kMountPoint},
-                                                                      {pf::kWidth, pf::kHeight},
-                                                                      {pf::kBpp, pf::kPalette},
-                                                                      {pf::kDpi, pf::kFontSize, pf::kClearType},
-                                                                      {pf::kColorScheme},
-                                                                      {pf::kAllowUntrustedApps},
-                                                                      {pf::kHud},
-                                                                      {pf::kShaders}}};
+constexpr std::array<std::array<const char*, 3>, 10> kLiveSettings = {{{pf::kShareFolder},
+                                                                       {pf::kMountPoint},
+                                                                       {pf::kWidth, pf::kHeight},
+                                                                       {pf::kBpp, pf::kPalette},
+                                                                       {pf::kDpi, pf::kFontSize, pf::kClearType},
+                                                                       {pf::kColorScheme},
+                                                                       {pf::kAllowUntrustedApps},
+                                                                       {pf::kHud},
+                                                                       {pf::kShaders},
+                                                                       {pf::kBoardConfig}}};
 
 Json ValueOr(const Json& object, const char* key, const Json& fallback) {
     const auto it = object.find(key);

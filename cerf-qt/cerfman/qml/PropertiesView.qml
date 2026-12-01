@@ -168,6 +168,7 @@ Page {
                     Layout.fillWidth: true
                     sheet: view.sheet
                     editable: view.editable
+                    liveEditable: !view.sheet.locked
                     onPickBoard: currentBoard => view.pickBoard(currentBoard)
                 }
             }

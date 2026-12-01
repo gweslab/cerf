@@ -20,6 +20,7 @@ public:
 
     void OnReady() override;
     void Open(const char* page, bool force_reboot, Done done = {});
+    void ApplyFiles(GuestReset reset);
 
 private:
     using Waiters = std::vector<Done>;

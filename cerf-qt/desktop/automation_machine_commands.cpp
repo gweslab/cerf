@@ -3,6 +3,7 @@
 
 #include "../automation_option.h"
 #include "../frontend_window.h"
+#include "../live_property_sheet.h"
 #include "../shutdown_execution.h"
 #include "../shutdown_policy.h"
 #include "../version.h"
@@ -74,6 +75,10 @@ public:
                           {"ram_only", "bool", false, "true loads the memory only, as a warm boot"}},
                          "{outcome: refused|resumed|memory_only|memory_after_refusal, reason}",
                          [this](const AutomationCall& call) { Load(call); });
+        server.AddMethod("config.reload",
+                         "Reads the configuration files of the device again and applies them, as OK in the "
+                         "property sheet does.",
+                         {}, "empty object", [this](const AutomationCall& call) { ReloadConfig(call); });
     }
 
 private:
@@ -162,6 +167,11 @@ private:
                 call.Reply(AutomationJson{{"outcome", OutcomeName(result.outcome)}, {"reason", result.reason}});
             });
         if (!started) throw AutomationError(AutomationServer::kRefused, kStateBusyText);
+    }
+
+    void ReloadConfig(const AutomationCall& call) {
+        emu_.Get<LivePropertySheet>().ApplyFiles(cerfcore::GuestReset::kNone);
+        call.Reply(AutomationJson::object());
     }
 };
 

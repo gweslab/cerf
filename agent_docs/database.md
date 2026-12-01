@@ -150,7 +150,8 @@ and an LCD controller are three generic parts. Wi-Fi, cellular and IrDA are
 three generic parts with one icon. A PC Card socket and a CompactFlash slot are
 two generic parts, also when CERF models both with the same socket code.
 
-CPU suspend and guest additions are features of the emulator, not hardware.
+CPU suspend, guest additions and the RTC host sync are features of the emulator, not
+hardware.
 The `device_specs` of a family or a board hold them. Every family carries one
 item for each of them, with `"supported": false` where CERF does not provide the
 feature. The item is absent only when the feature is impossible on the device.
@@ -289,6 +290,9 @@ that CERF keeps attached.
 A change to the meaning or to the values of a parameter gives it a new id with
 `_v2`, for example `ram_v2`. The old key in a user file then names no parameter.
 CERF ignores it.
+
+A parameter with `"live": true` takes effect while the device runs. The core reads it only
+through `BoardConfig::LiveEnum`. Every other parameter takes effect at the next start.
 
 The values of one parameter can depend on another part of the board, for example
 the panels that a graphics controller can drive. Such a dependency needs a

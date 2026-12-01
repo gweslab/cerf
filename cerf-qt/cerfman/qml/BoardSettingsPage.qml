@@ -4,6 +4,7 @@ import CerfStyle
 
 SheetPage {
     id: page
+    property bool liveEditable: false
     signal pickBoard(string current)
 
     function setBoard(id) {
@@ -22,6 +23,7 @@ SheetPage {
         id: fields
         Layout.fillWidth: true
         editable: page.editable
+        liveEditable: page.liveEditable
         baseDir: page.sheet.deviceDirectory
         boardConfig: page.sheet.boardConfig
         onPickBoard: page.pickBoard(fields.boardId)

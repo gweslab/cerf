@@ -5,6 +5,7 @@ typedef void (WINAPI *PFN_PowerOffSystem)(void);
 typedef LPVOID (WINAPI *PFN_VirtualAlloc)(LPVOID, DWORD, DWORD, DWORD);
 typedef BOOL (WINAPI *PFN_VirtualCopy)(LPVOID, LPVOID, DWORD, DWORD);
 typedef BOOL (WINAPI *PFN_KernelIoControl)(DWORD, LPVOID, DWORD, LPVOID, DWORD, LPDWORD);
+typedef BOOL (WINAPI *PFN_SetKMode)(BOOL);
 
 #define CERF_PAGE_PHYSICAL 0x400u
 #define CERF_IOCTL_HAL_REBOOT 0x0101003Cu
@@ -113,6 +114,31 @@ static void ArmVr41xxAlarm(HMODULE core, DWORD secs)
     Say(L"vr41xx alarm ecmp", cmp_low);
 }
 
+static void ArmSh77xxAlarm(HMODULE core, DWORD secs)
+{
+    PFN_SetKMode            kmode = (PFN_SetKMode)GetProcAddressW(core, L"SetKMode");
+    volatile unsigned char* rtc   = (volatile unsigned char*)0xFFFFFEC0u;
+    DWORD                   sec;
+    unsigned char           rcr1;
+    if (kmode == NULL) {
+        Say(L"no SetKMode", 0);
+        return;
+    }
+    kmode(TRUE);
+    sec       = FromBcd(rtc[0x02] & 0x7Fu);
+    rtc[0x10] = (unsigned char)(ToBcd((sec + secs) % 60u) | 0x80u);
+    rtc[0x12] = 0;
+    rtc[0x14] = 0;
+    rtc[0x16] = 0;
+    rtc[0x18] = 0;
+    rtc[0x1A] = 0;
+    rcr1      = rtc[0x1C];
+    rtc[0x1C] = (unsigned char)((rcr1 & 0xF6u) | 0x08u);
+    Say(L"sh77xx alarm rseccnt", ToBcd(sec));
+    Say(L"sh77xx alarm rsecar", rtc[0x10]);
+    Say(L"sh77xx alarm rcr1", rtc[0x1C]);
+}
+
 static DWORD ParseNumber(const WCHAR** pp)
 {
     DWORD        v = 0;
@@ -193,6 +219,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrev, LPWSTR lpCmdLine, int n
         if (soc == 2u) ArmS3c2410Alarm(core, alarm);
         if (soc == 3u) ArmPxa255Alarm(core, alarm);
         if (soc == 4u) ArmVr41xxAlarm(core, alarm);
+        if (soc == 5u) ArmSh77xxAlarm(core, alarm);
     }
     if (off == NULL) {
         Say(L"no PowerOffSystem", 0);

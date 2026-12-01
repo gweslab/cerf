@@ -421,6 +421,52 @@ time after the last pulse, or it flickers with each pulse.
 - `libCerfCore/include/cerfcore/host/vibration_outputs.h`, `machine_indicators.h`,
   `cerf-qt/vibration_notice.cpp`
 
+## RTC host sync
+
+`RtcHostSync` sets each RTC of the device to the host local date and time while the
+`rtc_host_sync` board configuration parameter is on. A family whose RTC can take host time
+carries the parameter, with the default on. A family whose RTC cannot take host time does
+not carry it.
+
+**The sync applies at fixed moments, never continuously.** Guest time stays the time base
+of the RTC.
+
+**An RTC joins the sync with a target that it registers in `OnReady`.** The target sets the
+time that the chip counts, never through the register writes of the guest. Registers that
+the guest froze for a read stay frozen. An alarm time between the old and the new time does
+not fire.
+
+**A time that the guest sets is a sync moment.** While the sync is on, a guest time does not
+stay. The chip calls `RtcHostSync::GuestSetTime` at the point where the time that the guest
+wrote takes effect. A chip that the guest stops to set the time makes the call when its count
+starts again.
+
+**Host time lands one second of guest time after the last time write of the guest.** Some
+guests write the time and read it back until it matches. A sync at the write itself keeps
+such a guest in that loop forever.
+
+**The sync happens only where it is correct.** An RTC takes host time only where the OS
+clock of the guest follows the RTC after a restore. Such a guest reads the RTC on each time
+query, or copies it each second. A guest that keeps its date in RAM and reads the RTC more
+rarely does not see the restore. Its RTC does not take host time. A guest that derives its
+tick count from the RTC count through a base in RAM does not take host time either. A sync
+moves that tick count by the size of the sync step.
+
+A chip with a 2-digit year holds the number of years since the year from which the guest
+OAL counts. When that OAL counts from a fixed year, `rtc_year_base` in the family or board
+row gives that year. Without `rtc_year_base`, the OAL keeps the century itself, and the chip
+takes the last two digits of the host year.
+
+A chip that holds a count takes the host date through the date that the guest OAL gives to
+count 0. Each OAL sets that date, and two ROMs of one board can differ. The `rtc_start_year`
+board configuration parameter holds the year whose 1 January is count 0. A family whose
+OAL keeps that date in RAM has no `rtc_start_year`, and its RTC does not take host time. The
+`rtc_host_sync` item in the `device_specs` of each family records whether its RTC takes
+host time.
+
+- `libCerfCore/src/peripherals/rtc/rtc_host_sync.{h,cpp}`,
+  `libCerfCore/db/board_config_params/rtc_host_sync.json`, `rtc_start_year.json`
+
 ## CPU reset & cold boot
 
 **`GuestCpuReset`** is the funnel for every CERF-initiated CPU reset

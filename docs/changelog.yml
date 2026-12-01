@@ -4,15 +4,19 @@
     new: |
       Philips Nino 300 family: Modeled 8MB RAM variant
     fixed: |
-      [WIP] Lumia 800 family: Vibrator and flash LED support; fixed many GPU halts; Fixed camera halts
+      [WIP] Lumia 800 family: Vibrator and flash LED support; fixed many GPU halts; Fixed camera halts; Added WiFi and sound support
       Lumia 800 family: WB2 prototype hardware bare-bones support
       EM500 family: fixed more halts during audo playback
   emulator:
     new: |
       TCP, pipes, and pseudo-terminal for serial forwarding (thx @Gadgetoid)
+      Added guest clock sync with host
   guest_additions::
     fixed: |
       Reworked readiness gate - now all features are inacessible until guest reports they are possible
+  cerfman:
+    fixed: |
+      Cleaner error messages on download failures
 
 - version: v10.1
   date: 27 Nov 2026

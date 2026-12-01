@@ -11,6 +11,7 @@ ColumnLayout {
     property string baseDir: ""
     property bool nameFollowsBoard: false
     property bool editable: true
+    property bool liveEditable: false
     property string prefilled: ""
     property var boardConfig: ({})
     readonly property var fileRows: DeviceFormRules.FileTypes(boardId)
@@ -160,6 +161,7 @@ ColumnLayout {
                 id: configRow
                 required property var modelData
                 title: modelData.name
+                description: modelData.description
                 detail: WarningLabel {
                     visible: !configRow.modelData.defaultSupported
                              && fields.configValues[configRow.modelData.id] === null
@@ -167,7 +169,7 @@ ColumnLayout {
                     text: qsTr("Not supported")
                 }
                 ChoiceBox {
-                    enabled: fields.editable
+                    enabled: fields.editable || (fields.liveEditable && configRow.modelData.live)
                     values: configRow.modelData.values
                     current: fields.configValues[configRow.modelData.id]
                     labelOf: v => BoardConfigCatalog.ValueLabel(configRow.modelData.board, configRow.modelData.id, v)

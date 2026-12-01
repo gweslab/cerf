@@ -35,10 +35,13 @@ QVariantList BoardConfigCatalog::Params(const QString& board_id) const {
     for (const cerfcore::DbBoardConfigSetting& s : SettingsFor(board_id)) {
         QVariantList values{NullVariant()};
         for (const std::string& v : s.values) values.append(QString::fromStdString(v));
-        const cerfcore::DbPart* picked = db.FindPart(s.default_value);
+        const cerfcore::DbPart*             picked = db.FindPart(s.default_value);
+        const cerfcore::DbBoardConfigParam* param  = db.FindBoardConfigParam(s.param_id);
         out.append(QVariantMap{{QStringLiteral("board"), board_id},
                                {QStringLiteral("id"), QString::fromStdString(s.param_id)},
-                               {QStringLiteral("name"), QString::fromStdString(db.FindBoardConfigParam(s.param_id)->name)},
+                               {QStringLiteral("name"), QString::fromStdString(param->name)},
+                               {QStringLiteral("live"), param->live},
+                               {QStringLiteral("description"), QString::fromStdString(param->description)},
                                {QStringLiteral("values"), values},
                                {QStringLiteral("defaultSupported"), picked ? picked->supported : s.Accepts(s.default_value)}});
     }

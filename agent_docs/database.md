@@ -165,7 +165,10 @@ you write a state, find out whether the device can have the feature at all.
 ## Parts
 
 `parts/` is the table of parts. A part is one identity: one chip, one panel,
-one keyboard.
+one keyboard. A chip or a connector that serves several generic parts has one
+row in each of them. Each row names the part and the function that it serves in
+that generic part, for example `Qualcomm MSM8255 GPS`. Two rows of one board
+never show the same name, because a person reads two equal names as two parts.
 
 **A part is supported only when a person gets its function.** A part whose use
 halts CERF or has no effect has `"supported": false`. A part that answers the
@@ -196,12 +199,19 @@ A part that nobody can describe has `"unknown_name": true`:
 - When it is the only such part of its generic part in a family, it has no
   name. Its id is `<family>_<generic part>`. It shows as the name of its generic
   part.
-- When a family has several such parts of one generic part, and no parameter
-  that shows tells them apart, they take the names `A`, `B`, `C`. The id ends in
-  the letter: `hp_600_lcd_panel_a`. They show as the generic part name and the
-  letter: `LCD panel A`.
+- When a family has several different such parts of one generic part, and no
+  shown parameter tells them apart, they take the names `A`, `B`, `C`. The id
+  ends in the letter: `hp_600_lcd_panel_a`. They show as the generic part name
+  and the letter: `LCD panel A`.
 - When such a part is in several families, its id names the vendor, for example
   `hp_lcd_controller_1`.
+
+**Copies of one part are one row.** One module with several LEDs or chips inside
+it is one row too, for example a flash with two LEDs. Two different parts on one
+board are two rows, each with its own name. Letters never name copies. They name
+alternatives that different members of a family carry. A count of copies is a
+part fact only where the generic part has a parameter for it, for example
+`chip_count` of a RAM part.
 
 ### Parameters
 

@@ -295,8 +295,9 @@ void PropertySheet::SetBpp(const QVariant& value) {
 }
 
 bool PropertySheet::ShareFolderReady() const {
+    if (!Live()) return true;
     const auto* folder = emu_.TryGet<cerfcore::FolderShareConfig>();
-    return !Live() || folder == nullptr || folder->GuestReady();
+    return folder == nullptr || folder->GuestReady();
 }
 
 bool PropertySheet::RebootRequired() const {

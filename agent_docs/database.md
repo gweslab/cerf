@@ -159,7 +159,7 @@ a fact about the device. `"supported": true` says that the feature works.
 give it yet. A missing item says that the device cannot have the feature.
 
 One example of a missing item is guest additions on a device that cannot run them.
-Another is an RTC host sync on a device whose guest keeps its date in RAM. Before
+Another is an RTC host sync on a device that has no RTC. Before
 you write a state, find out whether the device can have the feature at all.
 
 ## Parts

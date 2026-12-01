@@ -431,10 +431,10 @@ not carry it.
 **The sync applies at fixed moments, never continuously.** Guest time stays the time base
 of the RTC.
 
-**An RTC joins the sync with a target that it registers in `OnReady`.** The target sets the
-time that the chip counts, never through the register writes of the guest. Registers that
-the guest froze for a read stay frozen. An alarm time between the old and the new time does
-not fire.
+**An RTC takes host time only through a target that it registers with `RtcHostSync`.**
+The target sets the time that the chip counts, never through the register writes of the
+guest. Registers that the guest froze for a read stay frozen. An alarm time between the old
+and the new time does not fire.
 
 **A time that the guest sets is a sync moment.** While the sync is on, a guest time does not
 stay. The chip calls `RtcHostSync::GuestSetTime` at the point where the time that the guest
@@ -447,10 +447,11 @@ such a guest in that loop forever.
 
 **The sync happens only where it is correct.** An RTC takes host time only where the OS
 clock of the guest follows the RTC after a restore. Such a guest reads the RTC on each time
-query, or copies it each second. A guest that keeps its date in RAM and reads the RTC more
-rarely does not see the restore. Its RTC does not take host time. A guest that derives its
-tick count from the RTC count through a base in RAM does not take host time either. A sync
-moves that tick count by the size of the sync step.
+query, or copies it each second. A guest that reads the RTC more rarely does not see the
+restore. Its RTC does not take host time.
+
+A guest that derives its tick count from the RTC count through a base in RAM does not take
+host time either. A sync moves that tick count by the size of the sync step.
 
 A chip with a 2-digit year holds the number of years since the year from which the guest
 OAL counts. When that OAL counts from a fixed year, `rtc_year_base` in the family or board
@@ -459,10 +460,12 @@ takes the last two digits of the host year.
 
 A chip that holds a count takes the host date through the date that the guest OAL gives to
 count 0. Each OAL sets that date, and two ROMs of one board can differ. The `rtc_start_year`
-board configuration parameter holds the year whose 1 January is count 0. A family whose
-OAL keeps that date in RAM has no `rtc_start_year`, and its RTC does not take host time. The
-`rtc_host_sync` item in the `device_specs` of each family records whether its RTC takes
-host time.
+board configuration parameter holds that date as a year and the day number that the OAL
+gives to 1 January of that year.
+
+An OAL can keep the date in RAM and count only the seconds since its midnight. Its
+`rtc_start_year` value is `rom_day`, and the sync then sets only the time of day. An OAL that
+keeps the date in RAM and counts from any other point does not take host time.
 
 - `libCerfCore/src/peripherals/rtc/rtc_host_sync.{h,cpp}`,
   `libCerfCore/db/board_config_params/rtc_host_sync.json`, `rtc_start_year.json`

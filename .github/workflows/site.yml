@@ -6,7 +6,7 @@ on:
     paths:
       - "docs/website/**"
       - "docs/changelog.yml"
-      - "docs/github_band.svg"
+      - "assets/icons_sources/about_band.svg"
       - "libCerfCore"
       - "assets/cerf.ico"
       - "assets/icons_sources/**"

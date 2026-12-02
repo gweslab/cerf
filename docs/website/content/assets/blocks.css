@@ -48,14 +48,14 @@
 }
 
 .md-typeset .cerf-pill--support {
-  border-color: rgba(233, 102, 160, 0.35);
-  background: rgba(233, 102, 160, 0.1);
+  border-color: color-mix(in srgb, var(--cerf-primary) 35%, transparent);
+  background: color-mix(in srgb, var(--cerf-primary) 10%, transparent);
 }
 
 .md-typeset .cerf-pill--support:hover {
   border-color: var(--cerf-secondary);
-  background: rgba(233, 102, 160, 0.2);
-  box-shadow: 0 4px 20px rgba(233, 102, 160, 0.2);
+  background: color-mix(in srgb, var(--cerf-secondary) 20%, transparent);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--cerf-secondary) 20%, transparent);
 }
 
 /* Glass surfaces */

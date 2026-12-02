@@ -1,7 +1,7 @@
 /* Design tokens shared with yaroslavkibysh.com (src/scss/styles.scss). */
 :root {
-  --cerf-primary: #6554af;
-  --cerf-secondary: #e966a0;
+  --cerf-primary: #2f909f;
+  --cerf-secondary: #1cad78;
   --cerf-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   --cerf-bg: #f3f1f7;
@@ -26,7 +26,7 @@
   --cerf-footer-bg-dark: rgba(27, 25, 34, 0.95);
 
   --cerf-scene-overlay: #fff;
-  --cerf-scene-opacity: 0.42;
+  --cerf-scene-opacity: 0.8;
   --cerf-scene-glow: 0.3;
   --cerf-hero-shadow: 0 2px 24px rgba(255, 255, 255, 0.75);
   --cerf-hero-accent: linear-gradient(90deg, var(--cerf-primary), var(--cerf-secondary));
@@ -41,7 +41,7 @@
 [data-md-color-scheme="slate"] {
   --cerf-tone-caution: #ffb900;
   --cerf-tone-bad: #f48771;
-  --cerf-bg: #19171c;
+  --cerf-bg: #081b28;
   --cerf-text: #e1e0ff;
   --cerf-text-muted: rgba(225, 224, 255, 0.65);
   --cerf-text-faint: rgba(225, 224, 255, 0.3);
@@ -63,10 +63,10 @@
   --cerf-footer-bg-dark: rgba(0, 0, 0, 0.45);
 
   --cerf-scene-overlay: #000;
-  --cerf-scene-opacity: 0.5;
+  --cerf-scene-opacity: 0.8;
   --cerf-scene-glow: 0.55;
   --cerf-hero-shadow: 0 2px 24px rgba(0, 0, 0, 0.5);
-  --cerf-hero-accent: linear-gradient(90deg, #8b7fd4, var(--cerf-secondary));
+  --cerf-hero-accent: linear-gradient(90deg, color-mix(in srgb, var(--cerf-primary) 75%, white), var(--cerf-secondary));
   --cerf-media-bg: rgba(0, 0, 0, 0.25);
 }
 
@@ -80,7 +80,7 @@
   --md-primary-fg-color: var(--cerf-bg);
   --md-primary-bg-color: var(--cerf-text);
   --md-accent-fg-color: var(--cerf-secondary);
-  --md-typeset-a-color: var(--cerf-secondary);
+  --md-typeset-a-color: var(--cerf-primary);
 
   --md-code-bg-color: var(--cerf-code-bg);
   --md-footer-bg-color: var(--cerf-footer-bg);
@@ -282,15 +282,15 @@ body[data-md-color-scheme="default"] .md-nav__source {
    that colour rather than the glass edge. */
 .md-typeset .md-button--primary {
   background: var(--cerf-primary);
-  border-color: rgba(146, 132, 214, 0.9);
+  border-color: color-mix(in srgb, var(--cerf-primary) 70%, white);
   color: #fff;
 }
 
 .md-typeset .md-button--primary:hover {
   background: var(--cerf-secondary);
-  border-color: rgba(243, 152, 195, 0.9);
+  border-color: color-mix(in srgb, var(--cerf-secondary) 65%, white);
   color: #fff;
-  box-shadow: 0 4px 20px rgba(233, 102, 160, 0.25);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--cerf-secondary) 25%, transparent);
 }
 
 /* Early-stage notice */

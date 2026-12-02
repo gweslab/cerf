@@ -63,7 +63,7 @@ Rectangle {
 
     function glowAt(position) {
         const t = 1 - position
-        return Qt.rgba(Theme.bootGlow.r, Theme.bootGlow.g, Theme.bootGlow.b, t * t * (3 - 2 * t))
+        return Qt.rgba(Theme.bootGlow.r, Theme.bootGlow.g, Theme.bootGlow.b, Theme.bootGlow.a * t * t * (3 - 2 * t))
     }
 
     function eachPart(action) {

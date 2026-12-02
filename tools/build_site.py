@@ -21,7 +21,7 @@ LOGO_SVG  = os.path.join(ICONS_SVG, LOGO_ASSET + '.svg')
 LOGO_PARTS = os.path.join(ICONS_SVG, 'boot_logo')
 PART_FILES = ('frame.svg', 'plate_*.svg', 'box_*.svg')
 PARTS_JSON = IMG_DIR + '/logo_parts.json'
-BAND_SVG  = os.path.join(ROOT, 'docs', 'github_band.svg')
+BAND_SVG  = os.path.join(ROOT, 'assets', 'icons_sources', 'about_band.svg')
 BAND_ZOOM = 2
 COPIES    = {
     'main':      ('mkdocs.yml', os.path.join(ROOT, 'build', 'site')),

@@ -2,7 +2,7 @@
 > **This document covers development and contribution aspects**. Visit [cerf.cx](https://cerf.cx)
 > for user-oriented documentation. This repository includes emulator frontends, website and other tools.
 
-<img src="docs/github_band.svg" width="100%"/>
+<img src="assets/icons_sources/about_band.svg" width="100%"/>
 <div align="center">
   <b>Root repository - UIs and build tools</b><br/> 
   <a href="https://github.com/gweslab/libCerfEngine">libCerfEngine</a> - JIT repository;

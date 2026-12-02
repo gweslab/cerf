@@ -1,12 +1,11 @@
 pragma Singleton
 import QtQuick
-import QtQuick.Controls.Material
 
 QtObject {
     readonly property bool dark: Application.styleHints.colorScheme === Qt.ColorScheme.Dark
     readonly property bool touchPlatform: TouchFrontend.active
-    readonly property int fallbackAccent: Material.Blue
-    readonly property var controlAccent: SystemAccent.known ? SystemAccent.color : fallbackAccent
+    readonly property color brandPrimary: "#2f909f"
+    readonly property color controlAccent: SystemAccent.known ? SystemAccent.color : brandPrimary
 
     readonly property color pageBg: dark ? "#141414" : "#f0f0f0"
     readonly property color barBg: dark ? "#1c1c1c" : "#fafafa"
@@ -32,7 +31,7 @@ QtObject {
     readonly property color overlayStrip: "#e0202020"
     readonly property color overlayIcon: "#ffffff"
     readonly property color overlayHandle: "#bbbbbb"
-    readonly property color overlayActive: SystemAccent.darkKnown ? SystemAccent.darkColor : Material.color(fallbackAccent, Material.Shade200)
+    readonly property color overlayActive: SystemAccent.darkKnown ? SystemAccent.darkColor : brandPrimary
     readonly property color overlayLatched: "#3fb950"
     readonly property color tapBubble: "#40ffffff"
     readonly property color tapBubbleRing: "#ffffff"
@@ -68,7 +67,7 @@ QtObject {
     readonly property color cardMoreText: "#e6e6e6"
     readonly property color cardShadow: "#46000000"
 
-    readonly property color bootGlow: dark ? "#192028" : "#dcdfe3"
+    readonly property color bootGlow: Qt.rgba(brandPrimary.r, brandPrimary.g, brandPrimary.b, dark ? 0.25 : 0.172)
     readonly property color bootLabel: dark ? "#ffffff" : "#1e1e1e"
     readonly property color bootStatus: dark ? "#969696" : "#6b6b6b"
     readonly property color consoleText: dark ? "#cdcdcd" : "#2b2b2b"
@@ -121,8 +120,7 @@ QtObject {
     readonly property real chipAlpha: 0.9
     readonly property color success: "#3fb950"
     readonly property color successMark: "#ffffff"
-    readonly property color accentFill: SystemAccent.known ? SystemAccent.color
-                                                           : Material.color(fallbackAccent, dark ? Material.Shade200 : Material.Shade500)
+    readonly property color accentFill: SystemAccent.known ? SystemAccent.color : brandPrimary
     readonly property color accentTextDark: "#000000"
     readonly property color accentTextLight: "#ffffff"
     readonly property color onAccent: SystemAccent.TextOn(accentFill, accentTextDark, accentTextLight)

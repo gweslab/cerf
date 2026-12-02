@@ -146,7 +146,7 @@
   left: 0;
   height: 10px;
   border-radius: 5px;
-  background: var(--cerf-secondary);
+  background: var(--cerf-primary);
   opacity: 0.55;
   cursor: grab;
   touch-action: none;

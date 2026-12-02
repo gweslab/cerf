@@ -24,6 +24,7 @@ protected:
     virtual std::unique_ptr<BarWidget> Create(cerfcore::MachineObject& object) = 0;
 
 private:
+    void OfferBelow(const cerfcore::MachineObject* parent);
     void Offer(cerfcore::MachineObject* object);
 
     std::mutex                                  mtx_;

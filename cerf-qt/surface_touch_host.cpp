@@ -3,6 +3,7 @@
 #include "balloon_hint.h"
 #include "guest_surface.h"
 #include "host_haptics.h"
+#include "lock_gestures.h"
 #include "qt_emulator_window.h"
 
 #include <cerfcore/core/cerf_emulator.h>
@@ -28,6 +29,33 @@ QString LockedText(ViewMode mode) {
 
 bool SurfaceTouchHost::DirectPen() const {
     return !surface_.CursorMode() && surface_.ActiveKind() != cerfcore::PointerKind::Relative;
+}
+
+bool SurfaceTouchHost::DirectContacts() const {
+    if (!DirectPen()) return false;
+    bool locked = false;
+    surface_.Gate().Run(
+        [&locked](cerfcore::CerfEmulator& emu) { locked = emu.Get<cerffrontend::LockGestures>().Enabled(); });
+    return locked;
+}
+
+void SurfaceTouchHost::SendContact(uint8_t contact, cerffrontend::CanvasMouse::Kind kind, QPointF at) {
+    const QPointF canvas = at * Dpr();
+    surface_.Gate().Run([contact, kind, canvas](cerfcore::CerfEmulator& emu) {
+        emu.Get<cerffrontend::CanvasInput>().OnContact(contact, kind, qRound(canvas.x()), qRound(canvas.y()));
+    });
+}
+
+void SurfaceTouchHost::ContactDown(uint8_t contact, QPointF at) {
+    SendContact(contact, cerffrontend::CanvasMouse::Kind::kDown, at);
+}
+
+void SurfaceTouchHost::ContactMove(uint8_t contact, QPointF at) {
+    SendContact(contact, cerffrontend::CanvasMouse::Kind::kMove, at);
+}
+
+void SurfaceTouchHost::ContactUp(uint8_t contact, QPointF at) {
+    SendContact(contact, cerffrontend::CanvasMouse::Kind::kUp, at);
 }
 
 bool SurfaceTouchHost::DoubleTapHelper() const {

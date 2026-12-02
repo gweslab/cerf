@@ -158,6 +158,8 @@ QVariant PropertySheet::Hud() const { return values_.contains(pf::kHud) ? QVaria
 
 bool PropertySheet::AllowUntrustedApps() const { return Flag(pf::kAllowUntrustedApps); }
 
+bool PropertySheet::DeveloperUnlock() const { return Flag(pf::kDeveloperUnlock); }
+
 QString PropertySheet::Title() const {
     return QStringLiteral("%1 - Properties").arg(subject_.display_name);
 }

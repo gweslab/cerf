@@ -21,6 +21,8 @@ Item {
     property bool strip: false
     property real unit: 1
     property color backdrop: Theme.windowBarBg
+    property color ink: Material.foreground
+    property color activeInk: Theme.accentFill
     property bool chrome: false
 
     readonly property int boxWidth: 26
@@ -97,6 +99,8 @@ Item {
             required property string level
             required property bool failed
             required property bool folderOn
+            required property bool vibrating
+            required property real starts
 
             property bool rxLit: false
             property bool txLit: false
@@ -142,6 +146,10 @@ Item {
                 level: box.level
                 failed: box.failed
                 folderOn: box.folderOn
+                vibrating: box.vibrating
+                starts: box.starts
+                ink: root.ink
+                activeInk: root.activeInk
             }
 
             Rectangle {

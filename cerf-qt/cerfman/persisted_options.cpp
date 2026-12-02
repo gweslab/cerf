@@ -13,13 +13,14 @@ constexpr std::array<const char*, 3> kExplicitKeys = {persist_field::kWidth, per
 
 namespace pf = persist_field;
 
-constexpr std::array<std::array<const char*, 3>, 10> kLiveSettings = {{{pf::kShareFolder},
+constexpr std::array<std::array<const char*, 3>, 11> kLiveSettings = {{{pf::kShareFolder},
                                                                        {pf::kMountPoint},
                                                                        {pf::kWidth, pf::kHeight},
                                                                        {pf::kBpp, pf::kPalette},
                                                                        {pf::kDpi, pf::kFontSize, pf::kClearType},
                                                                        {pf::kColorScheme},
                                                                        {pf::kAllowUntrustedApps},
+                                                                       {pf::kDeveloperUnlock},
                                                                        {pf::kHud},
                                                                        {pf::kShaders},
                                                                        {pf::kBoardConfig}}};
@@ -47,6 +48,7 @@ Json ResolvePersistBaseline(const Json& base, const QString& mount_default) {
     out[cerfcore::config_key::kAutomaticCalibration] =
         ValueOr(base, cerfcore::config_key::kAutomaticCalibration, cerfcore::kDefaultAutomaticCalibration);
     out[kAllowUntrustedApps] = ValueOr(base, kAllowUntrustedApps, cerfcore::kDefaultAllowUntrustedApps);
+    out[kDeveloperUnlock]    = ValueOr(base, kDeveloperUnlock, cerfcore::kDefaultDeveloperUnlock);
     out[kMountPoint]         = EffectiveMountPoint(JsonText(base, kMountPoint), mount_default).toStdString();
     for (const char* key : kMultiplierKeys) out[key] = ValueOr(base, key, kDefaultMultiplier);
     for (const char* key : {kShareFolder, kDpi, kFontSize, kClearType, kHud, kPalette, kBoardConfig, kShaders})

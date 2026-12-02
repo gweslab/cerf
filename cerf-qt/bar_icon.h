@@ -27,6 +27,11 @@ struct FolderIcon {
     bool enabled = false;
 };
 
-using BarIcon = std::variant<ResourceIcon, PowerInputIcon, BatteryIcon, FolderIcon>;
+struct VibratorIcon {
+    bool     vibrating = false;
+    uint64_t starts    = 0;
+};
+
+using BarIcon = std::variant<ResourceIcon, PowerInputIcon, BatteryIcon, FolderIcon, VibratorIcon>;
 
 }

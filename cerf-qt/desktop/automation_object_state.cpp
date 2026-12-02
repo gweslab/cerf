@@ -78,6 +78,8 @@ AutomationJson FactsJson(const cerfcore::CardFacts& facts) {
                 return AutomationJson{{"mac", mac}};
             } else if constexpr (std::is_same_v<T, cerfcore::SerialLinkFacts>) {
                 return AutomationJson{{"link", LinkKindName(f.kind)}, {"host_port", f.host_port}};
+            } else if constexpr (std::is_same_v<T, cerfcore::UsbIpLinkFacts>) {
+                return AutomationJson{{"address", f.address}};
             } else {
                 return AutomationJson();
             }
@@ -107,13 +109,13 @@ const char* AutomationObjectState::KindName(MachineObjectKind kind) {
         case MachineObjectKind::kPointerFeature:     return "pointer_feature";
         case MachineObjectKind::kSharedFolder:       return "shared_folder";
         case MachineObjectKind::kGuestAdditions:     return "guest_additions";
-        case MachineObjectKind::kUsbFlasher:         return "usb_flasher";
         case MachineObjectKind::kMediaSocket:        return "media_socket";
         case MachineObjectKind::kCar:                return "car";
         case MachineObjectKind::kVehicleController:  return "vehicle_controller";
         case MachineObjectKind::kTemperatureSensor:  return "temperature_sensor";
         case MachineObjectKind::kDiagnosticsChannel: return "diagnostics_channel";
         case MachineObjectKind::kGuestCalibration:   return "guest_calibration";
+        case MachineObjectKind::kUsbPort:            return "usb_port";
     }
     return "";
 }

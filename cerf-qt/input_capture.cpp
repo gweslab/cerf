@@ -3,6 +3,7 @@
 #include "frontend_window.h"
 #include "host_key_binding.h"
 #include "kiosk_mode.h"
+#include "pinch_simulation.h"
 #include <cerfcore/host/virtual_keys.h>
 
 #include <cerfcore/core/cerf_emulator.h>
@@ -37,6 +38,7 @@ void InputCapture::OnFocusLost() {
     host_key_swallow_mask_ = 0;
     host_key_held_         = false;
     host_key_used_         = false;
+    emu_.Get<PinchSimulation>().End();
     SetCaptured(false);
 }
 
@@ -70,6 +72,7 @@ bool InputCapture::OnHostKey(uint32_t vk, bool key_up) {
             const bool used = host_key_used_;
             const bool held = host_key_held_;
             host_key_held_  = false;
+            if (held) emu_.Get<PinchSimulation>().End();
             if (held && !used) {
                 Toggle();
                 emu_.Get<KioskMode>().NoteHostKeyTap();

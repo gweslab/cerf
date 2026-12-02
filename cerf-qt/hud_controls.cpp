@@ -284,7 +284,7 @@ bool HudControls::Pressed(const HudNode* node) const {
     return std::any_of(pointers_.begin(), pointers_.end(), [node](const auto& p) { return p.second.node == node; });
 }
 
-bool HudControls::HudHeld::Holds() const { return !keys.empty() || (button != nullptr && !button->Momentary()); }
+bool HudControls::HudHeld::Holds() const { return !keys.empty() || button != nullptr; }
 
 HudControls::HudHeld HudControls::TargetOf(const cerfcore::HudButton& button) const {
     HudHeld held;

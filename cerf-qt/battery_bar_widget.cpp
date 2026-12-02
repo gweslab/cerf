@@ -50,12 +50,14 @@ public:
         for (int preset : {100, 80, 60, 40, 20, 5})
             levels.push_back(MenuItem::Radio(std::to_string(preset) + "%", charge == preset,
                                              [this, preset] { battery_.SetChargePercent(preset); }));
-        return {
-            MenuItem::Check("On battery power", on_battery,
-                            [this, on_battery] { battery_.SetOnBattery(!on_battery); }),
-            MenuItem{},
-            MenuItem::Submenu("Charge level", std::move(levels)),
-        };
+        std::vector<MenuItem> items;
+        if (battery_.ExternalPowerLever()) {
+            items.push_back(MenuItem::Check("On battery power", on_battery,
+                                            [this, on_battery] { battery_.SetOnBattery(!on_battery); }));
+            items.push_back(MenuItem{});
+        }
+        items.push_back(MenuItem::Submenu("Charge level", std::move(levels)));
+        return items;
     }
 
 private:

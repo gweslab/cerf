@@ -17,6 +17,7 @@ QString SheetIds::Dpi() const { return QString::fromLatin1(persist_field::kDpi);
 QString SheetIds::FontSize() const { return QString::fromLatin1(persist_field::kFontSize); }
 QString SheetIds::ClearType() const { return QString::fromLatin1(persist_field::kClearType); }
 QString SheetIds::AllowUntrustedApps() const { return QString::fromLatin1(persist_field::kAllowUntrustedApps); }
+QString SheetIds::DeveloperUnlock() const { return QString::fromLatin1(persist_field::kDeveloperUnlock); }
 QString SheetIds::Bpp() const { return QString::fromLatin1(persist_field::kBpp); }
 QString SheetIds::ShareFolder() const { return QString::fromLatin1(persist_field::kShareFolder); }
 QString SheetIds::ThrottleMultiplier() const { return QString::fromLatin1(cerfcore::config_key::kThrottleMultiplier); }

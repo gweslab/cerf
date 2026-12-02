@@ -16,6 +16,7 @@ inline constexpr char kDpi[]                = "dpi";
 inline constexpr char kFontSize[]           = "font_size";
 inline constexpr char kClearType[]          = "cleartype";
 inline constexpr const char* kAllowUntrustedApps = cerfcore::config_key::kAllowUntrustedApps;
+inline constexpr const char* kDeveloperUnlock    = cerfcore::config_key::kDeveloperUnlock;
 inline constexpr char kBpp[]                = "bpp";
 inline constexpr const char* kPalette       = cerfcore::config_key::kIndexedPalette;
 inline constexpr const char* kShareFolder   = cerfcore::config_key::kShareFolder;
@@ -47,11 +48,11 @@ inline constexpr char kEmulator[]       = "emulator";
 
 }
 
-inline constexpr std::array<const char*, 22> kPersistKeys = {
+inline constexpr std::array<const char*, 23> kPersistKeys = {
     persist_field::kNetworkEnabled, persist_field::kGuestAdditions, persist_field::kColorScheme,
     persist_field::kFullScreen,     persist_field::kWidth,          persist_field::kHeight,
     persist_field::kDpi,            persist_field::kFontSize,       persist_field::kClearType,
-    persist_field::kAllowUntrustedApps, persist_field::kBpp,        persist_field::kPalette,
+    persist_field::kAllowUntrustedApps, persist_field::kDeveloperUnlock, persist_field::kBpp, persist_field::kPalette,
     persist_field::kShareFolder,
     persist_field::kMountPoint,     persist_field::kCpuConfig,      cerfcore::config_key::kThrottleMultiplier,
     cerfcore::config_key::kCpuRateMultiplier, cerfcore::config_key::kDoubleTapHelper, persist_field::kHud,

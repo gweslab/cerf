@@ -388,8 +388,17 @@ in the same sample. Because of this, stream mode loses no host motion.
 
 ## USB device link
 
-The USB device controller of a board implements `UsbDevicePort`. `UsbHostLink` is
-the host side of that port. `UsbHostLink` runs only on the guest thread.
+The USB device controller of a board gives a `UsbDevicePort`. `UsbHostLink` is the
+host side of that port. `UsbHostLink` runs only on the guest thread.
+
+**The link starts the enumeration again with a bus reset when a request gets no
+answer.** A guest can serve a setup before it serves the bus reset that came first.
+The reset handler of the guest then discards that setup. A real host ends such a
+request after a timeout.
+
+**A device with its pull-up on suspends when its port has no cable.** The
+controller reports suspend, never a disconnect, because a device-mode port does not
+show a cable pull. A charger is a cable, so a port with a charger is not idle.
 
 **A USB connector holds one cable at a time.** A person can swap one cable for
 another, for example a charger for a host computer. `UsbConnector` then keeps the
@@ -397,9 +406,13 @@ socket empty for the replug gap of `SocketReplugGap`. Without the empty socket,
 the guest keeps the state of the old cable.
 
 **The USB/IP server enumerates the device itself.** `UsbHostLink` answers a
-SET_ADDRESS from a client and never passes it to the guest. After a restore,
-`UsbHostLink` enumerates the device again, because the client connection does not
-survive a restore.
+SET_ADDRESS from a client and never passes it to the guest.
+
+**Each host or charger that a person plugs into a `UsbConnector` is a `UsbHost`
+type of that connector.** After a restore, the link of a host whose peer runs outside CERF
+enumerates the device again. The client connection of such a host does not survive
+a restore. A host that CERF plays itself, for example the SYNC 2 factory flasher,
+keeps the state of its link and resumes its transfers.
 
 - `libCerfCore/src/peripherals/usb/`, `libCerfCore/src/peripherals/socket_replug_gap.{h,cpp}`,
   `libCerfCore/src/socs/chipidea_usb_device.{h,cpp}`
@@ -437,12 +450,26 @@ A `MachineVibrator` gives each change of its state to the `VibrationOutputs`
 service of the frontend. The call comes on the thread that changed the state,
 often the guest CPU thread, so it must not block.
 
-A frontend decides how the person feels or sees the vibration. A guest often
-pulses the vibrator. A frontend that shows a vibration must keep it shown for some
-time after the last pulse, or it flickers with each pulse.
+A guest often pulses the vibrator. A frontend that shows a vibration must keep it
+shown for some time after the last pulse, or it flickers with each pulse.
+
+**cerf-qt shows each vibrator as a bar widget that is always present.** A widget
+that appears only while the guest vibrates moves the other widgets on each pulse.
+The widget counts the starts of its vibrator, so a pulse between two reads of the
+bar still shows.
+
+**A host vibration motor runs only while the machine runs.** A pause, a state
+operation, a halt and the end of the instance stop it. When the machine runs again
+with a vibrator on, the motor starts again.
+
+**On Android, a motor call never goes through `runOnAndroidMainThread`.** Qt holds
+the functions that it receives while the app is in the background. A stop then
+waits until the app returns, and the phone vibrates for that whole time.
 
 - `libCerfCore/include/cerfcore/host/vibration_outputs.h`, `machine_indicators.h`,
-  `cerf-qt/vibration_notice.cpp`
+  `cerf-qt/frontend_vibration_outputs.cpp`, `cerf-qt/vibration_state.{h,cpp}`, `cerf-qt/vibrator_bar_widget.cpp`,
+  `cerf-qt/host_vibration.{h,cpp}`, `cerf-qt/host_vibration_motor*`,
+  `cerf-qt/android/package/src/cx/cerf/VibrationMotor.java`
 
 ## RTC host sync
 
@@ -648,6 +675,12 @@ the render and input plumbing that connects the host UI to the guest.
   On Android, the canvas turns touch into pen and pointer gestures. On the
   desktop, touch reaches the canvas as mouse input.
 
+  On Android, the person can lock the host gestures on a multi-touch panel. Each
+  finger then goes to the guest as one contact. On the desktop, the host key and
+  a left click start a two-finger pinch around the point of the click. **That
+  click marks the host key as used,** so the gesture never counts as a tap of the
+  host key.
+
   **A locked relative mouse takes relative motion from the host where the host
   offers it.** On Windows the canvas reads raw mouse input and keeps the cursor on one
   point of the canvas. On macOS it detaches the cursor from the mouse and reads
@@ -661,7 +694,8 @@ the render and input plumbing that connects the host UI to the guest.
   already rests at the center. Windows and macOS deliver no move outside the
   window. On these hosts, a fast move can leave the window between two events and
   escape this lock.
-  - `cerf-qt/guest_surface.{h,cpp}`, `cerf-qt/qt_pointer_lock*`
+  - `cerf-qt/guest_surface.{h,cpp}`, `cerf-qt/qt_pointer_lock*`,
+    `cerf-qt/lock_gestures.{h,cpp}`, `cerf-qt/pinch_simulation.{h,cpp}`
 
 - **The frame stage** - a Qt Quick scene graph draws the canvas. The GPU scales
   and turns the guest frame. A frame never uploads the guest frame at the size of
@@ -823,6 +857,11 @@ the render and input plumbing that connects the host UI to the guest.
 
 - **`TouchInput`** (abstract) - takes host pen events in guest-surface
   coordinates.
+
+  **A panel that tracks more than one finger takes the other fingers through
+  `TouchContacts`.** The pen is contact 0. Contact 0 uses the pen path, not
+  `TouchContacts`. A pen-up keeps the other contacts down, so one finger can lift
+  while another finger stays down.
   - `libCerfCore/include/cerfcore/host/touch_input.h`
 
 - **Off-screen bezel touch buttons are physical, never framebuffer-drawn.**
@@ -856,8 +895,9 @@ the render and input plumbing that connects the host UI to the guest.
   **A special key stays down for as long as the user presses its button.** The
   Android strip scrolls, so it sends the key-down when the press becomes a tap.
   It sends the key-up when the key was down for as long as the finger held the
-  button. A press held for one second latches the key. The key then stays down
-  until the next tap on its button, or until the strip hides the key.
+  button. A press of `ButtonRow::kHoldMs` or longer latches the key. The key
+  then stays down until the next tap on its button, or until the strip hides
+  the key.
   - `cerf-qt/button_row.h`
 
 - **The HUD** - the device buttons and d-pads that the frontend draws around the
@@ -993,6 +1033,14 @@ the render and input plumbing that connects the host UI to the guest.
   **A pen or a mouse button that is down stays with the source that received
   the press.** This holds also after the active source changes. A host mouse
   event that reports the button up releases it on that source.
+
+  **A held press or touch contact belongs to the producer that made it.** Each
+  producer, for example the canvas or one automation connection, routes with its
+  own id from `AddProducer`. As a result, a host mouse that rests over the canvas
+  cannot lift or move a press that a script holds.
+
+  **A touch contact goes down only while the stock touch panel is the active
+  source.** Its moves and its release go to the source that took its press.
 
   **Every relative motion and relative button goes through `OnRelativeMove`.**
   The router keeps the relative buttons of the last call. A frontend releases

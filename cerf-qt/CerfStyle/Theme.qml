@@ -92,6 +92,7 @@ QtObject {
     readonly property color barTx: "#4ec95a"
     readonly property color barDotRim: "#141414"
     readonly property real barDisabledOpacity: 0.588235
+    readonly property real barVibratorIdleOpacity: 0.25
 
     readonly property color cursorOutline: "#000000"
     readonly property color cursorFill: "#ffffff"

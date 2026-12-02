@@ -47,6 +47,18 @@ private:
                        "\"" + event.subject + "\" is not a valid address.", [] {});
             return;
         }
+        if (event.reason == "usbip_address_invalid") {
+            alert.Post(cerfcore::AlertLevel::kWarning, "USB/IP server - " CERF_PRODUCT_NAME,
+                       "\"" + event.subject + "\" is not a valid address.", [] {});
+            return;
+        }
+        if (event.reason == "usbip_listen_failed") {
+            alert.Post(cerfcore::AlertLevel::kWarning, "USB/IP server - " CERF_PRODUCT_NAME,
+                       "The USB/IP server could not listen on " + event.subject +
+                           ".\n\nCheck that no other program uses this address, then insert the cable again.",
+                       [] {});
+            return;
+        }
         if (SerialRefusal(event.reason)) {
             const std::string advice = event.reason == "link_open_failed"
                                            ? "\n\nCheck that the port is not in use by another application, then "
@@ -74,6 +86,11 @@ private:
         if (event.reason == "image_open_failed") {
             alert.Show(cerfcore::AlertLevel::kError, cerfcore::AlertPlacement::kOverWindow, "Media Hub",
                        "Cannot open existing media image: " + event.subject);
+            return;
+        }
+        if (event.reason == "sec_package_open_failed") {
+            alert.Post(cerfcore::AlertLevel::kWarning, "Factory Flashing Tool - " CERF_PRODUCT_NAME,
+                       "This file is not a complete SYNC 2 update package: " + event.subject, [] {});
             return;
         }
 #if !CERF_DEV_MODE

@@ -87,12 +87,15 @@ private:
         QStringList filters;
         if (request.id == "compact_flash_image") title = QStringLiteral("Choose CompactFlash image");
         if (request.id == "media_image") title = QStringLiteral("Choose existing media image");
+        if (request.id == "sec_package") title = QStringLiteral("Choose SYNC 2 update package");
         if (request.id == "compact_flash_documents")
             title = QStringLiteral("Choose files to write into the CompactFlash image");
         if (!request.extensions.empty()) {
             QStringList patterns;
             for (const std::string& ext : request.extensions) patterns << QStringLiteral("*.") + QString::fromStdString(ext);
-            const QString kind = request.id == "media_image" ? QStringLiteral("Disk images") : QStringLiteral("CF image");
+            QString kind = QStringLiteral("CF image");
+            if (request.id == "media_image") kind = QStringLiteral("Disk images");
+            if (request.id == "sec_package") kind = QStringLiteral("SYNC 2 update packages");
             filters << NameFilter(kind, patterns);
         }
         filters << AllFilesNameFilter();
@@ -134,6 +137,9 @@ private:
         } else if (request.id == "serial_tcp_connect") {
             title  = QStringLiteral("TCP client");
             prompt = QStringLiteral("Connect to the server at this address and port:");
+        } else if (request.id == "usbip_tcp_listen") {
+            title  = QStringLiteral("USB/IP server");
+            prompt = QStringLiteral("Listen for a USB/IP client on this address and port:");
         } else if (request.id == "serial_pipe") {
             title  = QStringLiteral("Pipe");
             prompt = QStringLiteral("Pipe name or path:");

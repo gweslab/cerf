@@ -35,6 +35,8 @@ namespace cerffrontend {
 
 namespace {
 
+constexpr char kBatteryNoLeverText[] = "this battery takes its external power from a socket";
+
 const char* EventName(cerfcore::MachineEventKind kind) {
     switch (kind) {
         case cerfcore::MachineEventKind::kAdded:    return "added";
@@ -237,6 +239,8 @@ private:
         const std::optional<bool>    on_battery = params.OptionalBoolean("on_battery");
         if (percent && (*percent < 0 || *percent > cerfcore::Battery::kFullPercent))
             throw AutomationError(AutomationServer::kInvalidParams, "charge_percent must be from 0 to 100");
+        if (on_battery && !battery.ExternalPowerLever())
+            throw AutomationError(AutomationServer::kRefused, kBatteryNoLeverText);
         if (percent) battery.SetChargePercent(static_cast<int>(*percent));
         if (on_battery) battery.SetOnBattery(*on_battery);
         call.Reply(AutomationJson::object());

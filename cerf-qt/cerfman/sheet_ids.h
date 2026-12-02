@@ -20,6 +20,7 @@ class SheetIds : public QObject {
     Q_PROPERTY(QString fontSize READ FontSize CONSTANT)
     Q_PROPERTY(QString clearType READ ClearType CONSTANT)
     Q_PROPERTY(QString allowUntrustedApps READ AllowUntrustedApps CONSTANT)
+    Q_PROPERTY(QString developerUnlock READ DeveloperUnlock CONSTANT)
     Q_PROPERTY(QString bpp READ Bpp CONSTANT)
     Q_PROPERTY(QString shareFolder READ ShareFolder CONSTANT)
     Q_PROPERTY(QString throttleMultiplier READ ThrottleMultiplier CONSTANT)
@@ -55,6 +56,7 @@ public:
     QString FontSize() const;
     QString ClearType() const;
     QString AllowUntrustedApps() const;
+    QString DeveloperUnlock() const;
     QString Bpp() const;
     QString ShareFolder() const;
     QString ThrottleMultiplier() const;

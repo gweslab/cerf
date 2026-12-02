@@ -6,6 +6,7 @@
 #include "host_key_binding.h"
 #include "input_capture.h"
 #include "overlay_input.h"
+#include "pinch_simulation.h"
 #include "view_presentation.h"
 #include "view_rotation.h"
 
@@ -33,6 +34,7 @@ using Tab  = cerfcore::CanvasTab;
 }
 
 void CanvasInput::OnReady() {
+    producer_ = emu_.Get<cerfcore::PointerRouter>().AddProducer();
     emu_.Get<cerfcore::HostPointerInputLock>().RegisterAcquireListener(
         [this] { emu_.Get<FrontendWindow>().RunOnUiThread([this] { ReleaseGuestInput(); }); });
 }
@@ -88,13 +90,13 @@ void CanvasInput::ShowLockHintOnce() {
 
 void CanvasInput::ReleasePenIfDown() {
     auto&      router = emu_.Get<cerfcore::PointerRouter>();
-    const bool held   = router.PressHeld();
-    router.ReleasePen();
+    const bool held   = router.PressHeldBy(producer_);
+    router.ReleasePenOf(producer_);
     FollowPress(held, false);
 }
 
 void CanvasInput::FollowPress(bool held_before, bool pressing) {
-    const bool held = emu_.Get<cerfcore::PointerRouter>().PressHeld();
+    const bool held = emu_.Get<cerfcore::PointerRouter>().PressHeldBy(producer_);
     if (held == held_before) return;
     CanvasInputHost& h = Host();
     if (held) h.SetMouseCapture(true);
@@ -125,7 +127,30 @@ cerfcore::HostPointerEvent CanvasInput::GuestEvent(const CanvasMouse& m) {
 }
 
 bool CanvasInput::RouteGuest(const CanvasMouse& m) {
-    return FocusOnPress(m, emu_.Get<cerfcore::PointerRouter>().Route(GuestEvent(m)));
+    return FocusOnPress(m, emu_.Get<cerfcore::PointerRouter>().Route(producer_, GuestEvent(m)));
+}
+
+bool CanvasInput::OnContact(uint8_t contact, CanvasMouse::Kind kind, int x, int y) {
+    CanvasMouse m;
+    m.kind = kind;
+    m.x    = x;
+    m.y    = y;
+    const cerfcore::HostPointerEvent event = GuestEvent(m);
+    if (kind == Kind::kDown && !event.inside) return false;
+    return emu_.Get<cerfcore::PointerRouter>().RouteContact(producer_, contact, kind, event.x, event.y) ==
+           cerfcore::ContactRoute::kTaken;
+}
+
+bool CanvasInput::TakesContacts() { return emu_.Get<cerfcore::PointerRouter>().ActiveTakesContacts(); }
+
+bool CanvasInput::SendPen(CanvasMouse::Kind kind, int x, int y) {
+    CanvasMouse m;
+    m.kind   = kind;
+    m.button = kind == Kind::kMove ? MouseButton::kNone : MouseButton::kLeft;
+    m.x      = x;
+    m.y      = y;
+    m.held   = kind == Kind::kUp ? 0u : kHeldLeft;
+    return RouteGuest(m);
 }
 
 bool CanvasInput::KeepOutsideFramebuffer(const CanvasMouse& m, cerfcore::PointerKind kind) {
@@ -193,15 +218,16 @@ void CanvasInput::OnRelativeMotion(int dx, int dy) {
 bool CanvasInput::GuestInputHeld() const { return emu_.Get<cerfcore::HostPointerInputLock>().Held(); }
 
 void CanvasInput::ReleaseGuestInput() {
-    ReleasePenIfDown();
-    emu_.Get<cerfcore::PointerRouter>().ReleasePointerButtons();
+    auto& router = emu_.Get<cerfcore::PointerRouter>();
+    router.ReleasePen();
+    router.ReleasePointerButtons();
     Unlock();
     CanvasInputHost& h = Host();
     if (h.HasMouseCapture()) h.SetMouseCapture(false);
 }
 
 bool CanvasInput::OnMouse(const CanvasMouse& event) {
-    const bool held    = emu_.Get<cerfcore::PointerRouter>().PressHeld();
+    const bool held    = emu_.Get<cerfcore::PointerRouter>().PressHeldBy(producer_);
     const bool handled = Dispatch(event);
     FollowPress(held, event.kind == Kind::kDown);
     return handled;
@@ -221,10 +247,13 @@ bool CanvasInput::Dispatch(const CanvasMouse& event) {
     CanvasMouse m = event;
     m.held &= ~emu_.Get<OverlayInput>().OwnedHeld(OverlayInput::Producer::kCanvasMouse, kMousePointer);
     if (!locked && (m.kind == Kind::kMove || m.kind == Kind::kDown || m.kind == Kind::kUp)) AnchorAt(m);
-    router.ReleaseLost(GuestEvent(m));
+    const cerfcore::HostPointerEvent guest = GuestEvent(m);
+    router.ReleaseLost(producer_, guest);
+    if (mouse_locked_active_) router.ReleaseLostRelative(guest);
     if ((!locked || m.kind != Kind::kDown) && RouteOverlay(event)) return true;
+    if (framebuffer && emu_.Get<PinchSimulation>().OnMouse(m)) return true;
 
-    if (router.PressHeld()) return RouteGuest(m);
+    if (router.PressHeldBy(producer_)) return RouteGuest(m);
 
     if (locked) {
         if (RouteLocked(m)) return true;

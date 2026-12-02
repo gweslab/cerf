@@ -11,6 +11,10 @@ Item {
     property string level
     property bool failed
     property bool folderOn
+    property bool vibrating
+    property real starts
+    property color ink
+    property color activeInk
     property real unit: 1
 
     readonly property real cx: Math.floor(width / unit / 2) * unit
@@ -27,6 +31,8 @@ Item {
     readonly property var powerProngs: [[-2, -9, -5], [2, -9, -5], [0, 5, 9]]
     readonly property var boltPoints: [[0, -5], [-3, 1], [0, 1], [-1, 5], [3, -1], [0, -1], [0, -5]]
     readonly property var folderPoints: [[-8, 6], [-8, -6], [-2, -6], [0, -3], [8, -3], [8, 6], [-8, 6]]
+    readonly property int vibrationHoldMs: 2000
+    readonly property real resourceSide: Math.min(width, height) - u(resourceInset)
 
     function u(value) {
         return value * unit
@@ -44,6 +50,7 @@ Item {
             case "power": return power
             case "battery": return battery
             case "folder": return folder
+            case "vibrator": return vibrator
             }
             return null
         }
@@ -53,12 +60,42 @@ Item {
         id: resource
         Item {
             Image {
-                readonly property real side: Math.min(root.width, root.height) - root.u(root.resourceInset)
                 anchors.centerIn: parent
-                width: side
-                height: side
+                width: root.resourceSide
+                height: root.resourceSide
                 source: root.source
-                sourceSize: Qt.size(side, side)
+                sourceSize: Qt.size(root.resourceSide, root.resourceSide)
+            }
+        }
+    }
+
+    Component {
+        id: vibrator
+        Item {
+            id: motor
+            readonly property bool active: root.vibrating || hold.running
+
+            Timer {
+                id: hold
+                interval: root.vibrationHoldMs
+            }
+
+            Connections {
+                target: root
+                function onStartsChanged() {
+                    hold.restart()
+                }
+                function onVibratingChanged() {
+                    hold.restart()
+                }
+            }
+
+            SymbolIcon {
+                anchors.centerIn: parent
+                name: "mobile_vibrate"
+                size: root.resourceSide
+                color: motor.active ? root.activeInk : root.ink
+                opacity: motor.active ? 1 : Theme.barVibratorIdleOpacity
             }
         }
     }

@@ -30,6 +30,7 @@ public:
         switch (socket_.ObjectKind()) {
             case cerfcore::MachineObjectKind::kSerialPort:  return BarGroup::Network;
             case cerfcore::MachineObjectKind::kMediaSocket: return BarGroup::Usb;
+            case cerfcore::MachineObjectKind::kUsbPort:     return BarGroup::Usb;
             default:                                        return BarGroup::Pcmcia;
         }
     }
@@ -46,7 +47,10 @@ public:
 
     std::vector<MenuItem> Menu() override {
         const char* insert = "Insert card";
-        if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kSerialPort) insert = "Insert cable";
+        if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kSerialPort ||
+            socket_.ObjectKind() == cerfcore::MachineObjectKind::kUsbPort) {
+            insert = "Insert cable";
+        }
         if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kMediaSocket) insert = "Insert media";
         return emu_.Get<SocketMenu>().Build(socket_, insert);
     }
@@ -63,6 +67,12 @@ private:
                 return inserted->type_id == "modem" ? "serial_modem" : "serial_com";
             case cerfcore::MachineObjectKind::kMediaSocket:
                 return socket_.Accepted().front().id == "sd_card" ? "sd_map" : "usb";
+            case cerfcore::MachineObjectKind::kUsbPort:
+                if (!inserted) return "usb";
+                if (inserted->type_id == "usbip") return "usb_tcp";
+                if (inserted->type_id == "ford_flasher") return "usb_ford_flasher";
+                if (inserted->type_id == "wall_charger") return "usb_charger";
+                return "usb";
             default:
                 return inserted ? PcCardIcon(inserted->type_id) : "pcmcia";
         }

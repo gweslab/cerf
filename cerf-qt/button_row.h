@@ -25,7 +25,7 @@ class ButtonRow : public cerfcore::Service {
 public:
     using cerfcore::Service::Service;
 
-    static constexpr int kHoldMs = 1000;
+    static constexpr int kHoldMs = 4500;
 
     void                   OnReady() override;
     void                   SetKeysShown(bool shown);

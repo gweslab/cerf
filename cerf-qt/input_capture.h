@@ -16,6 +16,8 @@ public:
     void SetCaptured(bool on);
     void OnFocusLost();
     bool OnHostKey(uint32_t vk, bool key_up);
+    bool HostKeyHeld() const { return host_key_held_; }
+    void MarkHostKeyUsed() { host_key_used_ = true; }
 
 protected:
     virtual void OnCaptureChanged(bool) {}

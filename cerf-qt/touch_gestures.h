@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cerfcore/host/touch_input.h>
+
 #include <QElapsedTimer>
 #include <QEventPoint>
 #include <QList>
@@ -7,6 +9,7 @@
 #include <QPointF>
 #include <QTimer>
 
+#include <array>
 #include <cstdint>
 #include <optional>
 
@@ -19,12 +22,16 @@ public:
     virtual ~TouchGestureHost() = default;
 
     virtual bool  DirectPen() const = 0;
+    virtual bool  DirectContacts() const = 0;
     virtual bool  DoubleTapHelper() const = 0;
     virtual qreal Dpr() const = 0;
     virtual void PenDown(QPointF at) = 0;
     virtual void PenMove(QPointF at) = 0;
     virtual void PenUp(QPointF at) = 0;
     virtual void PenCancel() = 0;
+    virtual void ContactDown(uint8_t contact, QPointF at) = 0;
+    virtual void ContactMove(uint8_t contact, QPointF at) = 0;
+    virtual void ContactUp(uint8_t contact, QPointF at) = 0;
     virtual void PenRightDown(QPointF at) = 0;
     virtual void PenRightUp() = 0;
     virtual void PointerMoveBy(QPointF delta) = 0;
@@ -44,7 +51,14 @@ public:
     void Flush();
 
 private:
-    enum class State { kIdle, kPenPending, kPen, kPointer, kPinch, kDrain };
+    enum class State { kIdle, kPenPending, kPen, kPointer, kPinch, kDrain, kDirect };
+    static constexpr int kNoFinger = -1;
+
+    void RouteDirect(const QList<QEventPoint>& points);
+    void DirectEdge(uint8_t contact, bool down, QPointF at);
+    void DirectMove(uint8_t contact, QPointF at);
+    void CancelDirect();
+    bool DirectFingersDown() const;
     enum class Release { kNone, kButton, kPen, kSecondDown, kSecondUp, kPenRight };
 
     void BeginOne(int id, QPointF at);
@@ -90,4 +104,6 @@ private:
     GestureButton     pending_up_   = GestureButton::kLeft;
     QPointF           pen_up_at_;
     qint64            pen_lag_ms_   = 0;
+    std::array<int, cerfcore::TouchContacts::kMaxContacts>     finger_ids_{};
+    std::array<QPointF, cerfcore::TouchContacts::kMaxContacts> finger_at_{};
 };

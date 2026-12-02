@@ -51,6 +51,7 @@ class PropertySheet : public QObject {
     Q_PROPERTY(bool automaticCalibration READ AutomaticCalibration NOTIFY valuesChanged)
     Q_PROPERTY(QVariant hud READ Hud NOTIFY valuesChanged)
     Q_PROPERTY(bool allowUntrustedApps READ AllowUntrustedApps NOTIFY valuesChanged)
+    Q_PROPERTY(bool developerUnlock READ DeveloperUnlock NOTIFY valuesChanged)
     Q_PROPERTY(QString boardId READ BoardId NOTIFY valuesChanged)
     Q_PROPERTY(QVariant resolution READ Resolution NOTIFY valuesChanged)
     Q_PROPERTY(QString shareFolder READ ShareFolder NOTIFY valuesChanged)
@@ -100,6 +101,7 @@ public:
     bool         AutomaticCalibration() const;
     QVariant     Hud() const;
     bool         AllowUntrustedApps() const;
+    bool         DeveloperUnlock() const;
     QString      BoardId() const;
     QVariant     Resolution() const;
     QString      ShareFolder() const;

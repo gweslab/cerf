@@ -70,4 +70,18 @@ void SurfaceOverlays::Refresh(cerfcore::CerfEmulator& emu, const cerffrontend::V
     }
     cursor_ = std::move(cursor);
     emit cursorChanged();
+    ShowPinch(emu.Get<cerffrontend::PinchSimulation>().Current(), scale);
+}
+
+void SurfaceOverlays::ShowPinch(const cerffrontend::PinchSimulation::Picture& picture, QPointF scale) {
+    const auto logical = [scale](QPointF at) { return QPointF(at.x() / scale.x(), at.y() / scale.y()); };
+    cerffrontend::PinchSimulation::Picture shown = picture;
+    shown.base   = logical(picture.base);
+    shown.first  = logical(picture.first);
+    shown.second = logical(picture.second);
+    if (shown.shown == pinch_.shown && shown.touching == pinch_.touching && shown.base == pinch_.base &&
+        shown.first == pinch_.first && shown.second == pinch_.second)
+        return;
+    pinch_ = shown;
+    emit pinchChanged();
 }

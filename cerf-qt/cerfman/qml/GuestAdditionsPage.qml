@@ -132,11 +132,21 @@ SheetPage {
             text: qsTr("Tweaks")
         }
         SettingsGroup {
+            SettingsNote {
+                divider: false
+                text: qsTr("These actions are destructive and one way. Emulator won't restore old values.")
+            }
+            SwitchRow {
+                title: qsTr("Developer unlock")
+                description: qsTr("WP: Lets you deploy apps with the Windows Phone SDK. Untrusted apps must stay off.")
+                editable: page.editable && !page.sheet.allowUntrustedApps
+                checked: page.sheet.developerUnlock
+                onToggled: page.sheet.SetValue(SheetIds.developerUnlock, checked)
+            }
             SwitchRow {
                 title: qsTr("Allow untrusted apps")
-                description: qsTr("Lets you run untrusted apps on WM. Breaks cold boot - apply only after boot!")
-                divider: false
-                editable: page.editable
+                description: qsTr("WM: Breaks cold boot - apply only after boot.<br>WP: Conflicts with developer unlock.")
+                editable: page.editable && !page.sheet.developerUnlock
                 checked: page.sheet.allowUntrustedApps
                 onToggled: page.sheet.SetValue(SheetIds.allowUntrustedApps, checked)
             }

@@ -40,9 +40,6 @@ protected:
             case cerfcore::MachineObjectKind::kAudio:
                 return std::make_unique<ActivityBarWidget>(object, BarGroup::Indicator, "speaker",
                                                            "Audio - TX: sound output, RX: microphone");
-            case cerfcore::MachineObjectKind::kUsbFlasher:
-                return std::make_unique<ActivityBarWidget>(object, BarGroup::Usb, "usb_ford_flasher",
-                                                           "USB - " + object.ObjectName());
             default:
                 return nullptr;
         }

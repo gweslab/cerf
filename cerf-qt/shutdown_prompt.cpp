@@ -125,7 +125,8 @@ std::function<void()> ShutdownPrompt::AcOffer(ShutdownTrigger trigger, std::opti
     if (!resumes && !resets) return {};
     for (cerfcore::MachineObject* object : emu_.Get<cerfcore::MachineObjectTree>().Roots()) {
         auto* battery = dynamic_cast<cerfcore::Battery*>(object);
-        if (battery != nullptr && battery->OnBattery()) return [battery] { battery->SetOnBattery(false); };
+        if (battery != nullptr && battery->ExternalPowerLever() && battery->OnBattery())
+            return [battery] { battery->SetOnBattery(false); };
     }
     return {};
 }

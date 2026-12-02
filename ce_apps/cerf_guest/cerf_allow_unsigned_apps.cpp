@@ -13,11 +13,14 @@ typedef struct {
     volatile ULONG* regs;
     BOOL            ready;
     BOOL            dead;
+    BOOL            untrusted_done;
+    BOOL            unlock_done;
 } CerfUnsignedState;
 
 #define CERF_FILE_ATTRIBUTE_INROM 0x00000040u
 
 typedef LONG (WINAPI* PFN_CerfRegFlushKey)(HKEY);
+typedef HRESULT (WINAPI* PFN_CerfSetDeveloperUnlockState)(DWORD);
 
 static const WCHAR kLoaderVerifierModule[] = L"\\Windows\\lvmod.dll";
 
@@ -57,6 +60,16 @@ static void CerfAllowUnsignedAppsWindowsPhone7(void) {
     CerfShadowLoaderVerifier();
 }
 
+static void CerfDeveloperUnlockWindowsPhone7(void) {
+    PFN_CerfSetDeveloperUnlockState set =
+        (PFN_CerfSetDeveloperUnlockState)CerfCoredllProc(L"SetDeveloperUnlockState");
+    if (!set) {
+        CERF_LOG("cerf_guest: developer unlock: coredll has no SetDeveloperUnlockState");
+        return;
+    }
+    CERF_LOG_X("cerf_guest: developer unlock hr", (ULONG)set(1));
+}
+
 static void CerfAllowUnsignedAppsWindowsMobile(void) {
     CerfSetTrustDword(L"Security\\CertMod", L"AllowUntrustedApps", 1);
     CerfSetTrustDword(L"Security\\Policies\\Policies", L"0000101a", 1);
@@ -80,10 +93,19 @@ extern "C" void CerfAllowUnsignedAppsTick(void) {
         }
     }
 
-    if (!u->regs[cerfcore::CerfVirt::kFbRegAllowUntrustedApps / 4]) return;
-    if (CerfIsWp7())
-        CerfAllowUnsignedAppsWindowsPhone7();
-    else
-        CerfAllowUnsignedAppsWindowsMobile();
-    u->dead = TRUE;
+    if (!u->untrusted_done && u->regs[cerfcore::CerfVirt::kFbRegAllowUntrustedApps / 4]) {
+        u->untrusted_done = TRUE;
+        if (CerfIsWp7())
+            CerfAllowUnsignedAppsWindowsPhone7();
+        else
+            CerfAllowUnsignedAppsWindowsMobile();
+    }
+    if (!u->unlock_done && u->regs[cerfcore::CerfVirt::kFbRegDeveloperUnlock / 4]) {
+        u->unlock_done = TRUE;
+        if (CerfIsWp7())
+            CerfDeveloperUnlockWindowsPhone7();
+        else
+            CERF_LOG("cerf_guest: developer unlock applies to Windows Phone 7 only");
+    }
+    if (u->untrusted_done && u->unlock_done) u->dead = TRUE;
 }

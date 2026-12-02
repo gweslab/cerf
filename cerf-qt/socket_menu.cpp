@@ -160,6 +160,8 @@ std::string SocketMenu::Detail(const cerfcore::InsertedItem& item) const {
     }
     if (const auto* serial = std::get_if<cerfcore::SerialLinkFacts>(&item.facts))
         return LinkDetail(item.name, *serial);
+    if (const auto* usbip = std::get_if<cerfcore::UsbIpLinkFacts>(&item.facts))
+        return item.name + " - listening on " + usbip->address;
     return item.name;
 }
 

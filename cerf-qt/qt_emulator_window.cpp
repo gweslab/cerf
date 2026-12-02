@@ -18,6 +18,7 @@
 #include "hud_selection.h"
 #include "kiosk_mode.h"
 #include "live_property_sheet.h"
+#include "lock_gestures.h"
 #include "password_gated_actions.h"
 #include "screenshots.h"
 #include "shutdown_prompt.h"
@@ -338,6 +339,9 @@ std::vector<cerffrontend::MenuItem> QtEmulatorWindow::GearMenu() {
                                     [this] { surface_->SetViewMode(ViewMode::FitSafeZone); }));
     items.push_back(MenuItem::Radio("Original scale", view == ViewMode::OriginalScale,
                                     [this] { surface_->SetViewMode(ViewMode::OriginalScale); }));
+    auto& lock_gestures = emu_.Get<cerffrontend::LockGestures>();
+    items.push_back(MenuItem::Check(cerffrontend::LockGestures::kLabel, lock_gestures.Enabled(),
+                                    [&lock_gestures] { lock_gestures.Toggle(); }));
     items.push_back(MenuItem::Action("RetroArch Shaders…", [this] {
         emu_.Get<cerffrontend::LivePropertySheet>().Open(sheet_page::kShaders, false);
     }));

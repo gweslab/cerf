@@ -10,11 +10,17 @@
 namespace cerffrontend {
 
 void BarWidgetSource::OnReady() {
-    auto& tree = emu_.Get<cerfcore::MachineObjectTree>();
-    tree.Subscribe([this](const cerfcore::MachineEvent& event) {
-        if (event.kind == cerfcore::MachineEventKind::kAdded && event.parent == nullptr) Offer(event.object);
+    emu_.Get<cerfcore::MachineObjectTree>().Subscribe([this](const cerfcore::MachineEvent& event) {
+        if (event.kind == cerfcore::MachineEventKind::kAdded) Offer(event.object);
     });
-    for (cerfcore::MachineObject* object : tree.Roots()) Offer(object);
+    OfferBelow(nullptr);
+}
+
+void BarWidgetSource::OfferBelow(const cerfcore::MachineObject* parent) {
+    for (cerfcore::MachineObject* object : emu_.Get<cerfcore::MachineObjectTree>().Children(parent)) {
+        Offer(object);
+        OfferBelow(object);
+    }
 }
 
 void BarWidgetSource::Offer(cerfcore::MachineObject* object) {

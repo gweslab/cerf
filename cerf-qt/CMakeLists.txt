@@ -323,6 +323,7 @@ if(ANDROID)
         set_target_properties(cerf-qt PROPERTIES QT_ANDROID_VERSION_CODE ${cerfqt_version_BUILD})
     endif()
     qt_add_android_permission(cerf-qt NAME android.permission.RECORD_AUDIO)
+    qt_add_android_permission(cerf-qt NAME android.permission.VIBRATE)
 else()
     string(REPLACE ";" "$<SEMICOLON>" cerfqt_config_overlay_names_arg "${CERFQT_CONFIG_OVERLAY_NAMES}")
     add_custom_target(cerf-qt-bundled ALL

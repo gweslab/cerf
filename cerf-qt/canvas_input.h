@@ -51,6 +51,9 @@ public:
     void Attach(CanvasInputHost* host) { host_ = host; }
 
     bool         OnMouse(const CanvasMouse& m);
+    bool         OnContact(uint8_t contact, CanvasMouse::Kind kind, int x, int y);
+    bool         SendPen(CanvasMouse::Kind kind, int x, int y);
+    bool         TakesContacts();
     bool         OnCaptureLost();
     void         OnPointerLost();
     void         OnPointerLeave();
@@ -82,6 +85,7 @@ private:
     void AnchorAt(const CanvasMouse& m);
 
     CanvasInputHost* host_                = nullptr;
+    uint32_t         producer_            = 0;
     bool             mouse_locked_active_ = false;
     bool             native_lock_         = false;
     bool             lock_hint_shown_     = false;

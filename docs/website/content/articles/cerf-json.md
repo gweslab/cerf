@@ -65,6 +65,11 @@ Identical conception as above but for writable persistant user storage.
 | `nand` | string | A NAND flash image, relative to the device directory. Absent, `nand.img`. |
 | `hdd` | string | A hard disk image, relative to the device directory. Absent, `hdd.img`. |
 | `emmc` | string | An eMMC image, relative to the device directory. Absent, `emmc.img`. |
+| `nor` | string | A NOR flash image, relative to the device directory. Absent, `nor.img`. |
+| `eeprom` | string | A configuration EEPROM image, relative to the device directory. Absent, `eeprom.img`. |
+| `modem_nv` | string | The store of modem NV items, relative to the device directory. Absent, `modem_nv.img`. |
+| `fuel_gauge` | string | The data flash of the battery fuel gauge, relative to the device directory. Absent, `fuel_gauge.img`. |
+| `touch_controller` | string | The non-volatile memory of the touch controller, relative to the device directory. Absent, `touch_controller.img`. |
 
 ### Network
 
@@ -84,6 +89,7 @@ Identical conception as above but for writable persistant user storage.
 | `guest_additions.override_font_size` | integer | same as `--ga-font-size`. |
 | `guest_additions.override_cleartype` | boolean | - |
 | `guest_additions.allow_untrusted_apps` | boolean | - |
+| `guest_additions.developer_unlock` | boolean | Windows Phone 7: CERF sets the developer unlock that the Windows Phone SDK needs to deploy apps. |
 | `guest_additions.indexed_palette` | array of `[r, g, b]` | Palette for 1, 2, 4 or 8 bpp. Absent: Auto. |
 | `guest_additions.share_folder` | string | The same as `--ga-share-folder`. |
 | `guest_additions.shared_folder_mount_point` | string | - |

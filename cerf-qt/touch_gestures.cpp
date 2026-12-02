@@ -25,6 +25,7 @@ TouchGestures::TouchGestures(TouchGestureHost& host)
     : host_(host),
       double_tap_min_ms_(DoubleTapMinTimeMs()),
       double_tap_timeout_ms_(DoubleTapTimeoutMs()) {
+    finger_ids_.fill(kNoFinger);
     hold_timer_.setSingleShot(true);
     release_timer_.setSingleShot(true);
     QObject::connect(&hold_timer_, &QTimer::timeout, &context_, [this] { OnHold(); });
@@ -225,8 +226,70 @@ void TouchGestures::TrackPinchPoints(const QList<QEventPoint>& points) {
         if (QLineF(points[i].pressPosition(), points[i].position()).length() >= Slop()) pinch_moved_ = true;
 }
 
+bool TouchGestures::DirectFingersDown() const {
+    return std::any_of(finger_ids_.begin(), finger_ids_.end(), [](int id) { return id != kNoFinger; });
+}
+
+void TouchGestures::DirectEdge(uint8_t contact, bool down, QPointF at) {
+    finger_at_[contact] = at;
+    if (contact == 0u) {
+        if (down) host_.PenDown(at);
+        else      host_.PenUp(at);
+    } else {
+        if (down) host_.ContactDown(contact, at);
+        else      host_.ContactUp(contact, at);
+    }
+}
+
+void TouchGestures::DirectMove(uint8_t contact, QPointF at) {
+    finger_at_[contact] = at;
+    if (contact == 0u) host_.PenMove(at);
+    else               host_.ContactMove(contact, at);
+}
+
+void TouchGestures::RouteDirect(const QList<QEventPoint>& points) {
+    for (const QEventPoint& p : points) {
+        auto finger = std::find(finger_ids_.begin(), finger_ids_.end(), p.id());
+        if (p.state() == QEventPoint::Pressed) {
+            if (finger != finger_ids_.end()) continue;
+            finger = std::find(finger_ids_.begin(), finger_ids_.end(), kNoFinger);
+            if (finger == finger_ids_.end()) continue;
+            *finger = p.id();
+            DirectEdge(static_cast<uint8_t>(finger - finger_ids_.begin()), true, p.position());
+            continue;
+        }
+        if (finger == finger_ids_.end()) continue;
+        const auto contact = static_cast<uint8_t>(finger - finger_ids_.begin());
+        if (p.state() == QEventPoint::Released) {
+            DirectEdge(contact, false, p.position());
+            *finger = kNoFinger;
+        } else {
+            DirectMove(contact, p.position());
+        }
+    }
+}
+
+void TouchGestures::CancelDirect() {
+    for (size_t contact = 0; contact < finger_ids_.size(); ++contact) {
+        if (finger_ids_[contact] == kNoFinger) continue;
+        finger_ids_[contact] = kNoFinger;
+        if (contact == 0u) host_.PenCancel();
+        else               host_.ContactUp(static_cast<uint8_t>(contact), finger_at_[contact]);
+    }
+}
+
 void TouchGestures::OnTouch(QTouchEvent* event) {
     const QList<QEventPoint>& points = event->points();
+    if (state_ == State::kIdle && host_.DirectContacts()) {
+        FlushClick();
+        state_ = State::kDirect;
+    }
+    if (state_ == State::kDirect) {
+        RouteDirect(points);
+        if (!DirectFingersDown()) state_ = State::kIdle;
+        event->accept();
+        return;
+    }
     if (state_ == State::kPinch) {
         if (points.size() < 2 || event->type() == QEvent::TouchEnd ||
             points[0].state() == QEventPoint::Released || points[1].state() == QEventPoint::Released) {
@@ -258,6 +321,7 @@ void TouchGestures::OnTouch(QTouchEvent* event) {
 
 void TouchGestures::Cancel() {
     hold_timer_.stop();
+    if (state_ == State::kDirect) CancelDirect();
     if (state_ == State::kPen) host_.PenCancel();
     if (state_ == State::kPointer && held_) ReleaseHeld();
     if (state_ == State::kPinch) host_.PinchEnd();

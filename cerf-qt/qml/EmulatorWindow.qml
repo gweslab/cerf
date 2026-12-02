@@ -17,11 +17,6 @@ ScreenWindow {
     readonly property bool touch: Theme.touchPlatform
     readonly property int stripSlideMs: 150
     readonly property int stripDismissPull: 24
-    readonly property int bubbleSize: 56
-    readonly property int bubbleRing: 3
-    readonly property int bubbleMs: 600
-    readonly property real bubbleStartScale: 0.5
-    readonly property real bubbleEndScale: 1.4
     readonly property real stripUnit: 2
 
     title: ProductLinks.productName
@@ -154,6 +149,15 @@ ScreenWindow {
         ArrowCursor {
             visible: guestSurface.overlays.arrowShown
             at: guestSurface.overlays.arrowAt
+        }
+
+        PinchFingers {
+            anchors.fill: parent
+            visible: guestSurface.overlays.pinchShown
+            base: guestSurface.overlays.pinchBase
+            first: guestSurface.overlays.pinchFirst
+            second: guestSurface.overlays.pinchSecond
+            touching: guestSurface.overlays.pinchTouching
         }
     }
 
@@ -290,6 +294,8 @@ ScreenWindow {
                         strip: true
                         unit: root.stripUnit
                         backdrop: Theme.overlayStrip
+                        ink: Theme.overlayIcon
+                        activeInk: Theme.overlayActive
                         x: widgetArea.leadingInset
                         width: implicitWidth
                         height: implicitHeight
@@ -370,25 +376,7 @@ ScreenWindow {
 
     Component {
         id: tapBubble
-        Rectangle {
-            id: bubble
-            property real cx: 0
-            property real cy: 0
-            width: root.bubbleSize
-            height: root.bubbleSize
-            radius: width / 2
-            x: cx - width / 2
-            y: cy - height / 2
-            color: Theme.tapBubble
-            border.color: Theme.tapBubbleRing
-            border.width: root.bubbleRing
-            ParallelAnimation {
-                running: true
-                NumberAnimation { target: bubble; property: "opacity"; from: 1; to: 0; duration: root.bubbleMs }
-                NumberAnimation { target: bubble; property: "scale"; from: root.bubbleStartScale; to: root.bubbleEndScale; duration: root.bubbleMs }
-                onFinished: bubble.destroy()
-            }
-        }
+        TapBubble {}
     }
 
     Component {
@@ -460,7 +448,7 @@ ScreenWindow {
     }
 
     function showTapBubble(x, y) {
-        tapBubble.createObject(root.contentItem, {"cx": x, "cy": y})
+        tapBubble.createObject(root.contentItem, {"at": Qt.point(x, y)})
     }
 
     function showHint(text, ms, gap) {

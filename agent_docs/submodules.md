@@ -23,7 +23,12 @@ Put each core library at the repository root. Put third-party code in
 - A library gives its consumers objects, levers, typed state and events, and it
   never tells a consumer how to present them. When a consumer cannot build its
   own presentation from what the library gives, the library is incomplete.
-- Each library has a CMake target, its own tests and its own CI.
+- Each library has a CMake target, its own tests and its own CI. A dependency of
+  a library is a package, a header, a library or a tool that its CMake looks
+  for, or an entry of its manifest. A change that adds a dependency to a
+  library, or makes one required, changes the CI of that library in the same
+  change. The CI must provide the dependency and pass. A build of a consumer
+  never shows that the library builds alone.
 - A library lists the third-party components that it links and the projects that the authors studied for its code in its own `THIRD_PARTY_NOTICES.md`. The root `THIRD_PARTY_NOTICES.txt` repeats every entry of every library, because the CERF binaries contain the libraries.
 - `.gitmodules` records the public HTTPS URL of each library, so a clone needs
   no SSH key.

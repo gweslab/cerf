@@ -3,13 +3,13 @@
   devices:
     new: |
       Philips Nino 300 family: Modeled 8MB RAM variant
-    fixed: |
       Lumia 800: WB2 prototype hardware bare-bones support
       Lumia 800: Vibrator, flash LED, WiFi, Sound/Recording support
       Lumia 800: H.264/H.263/MPEG-4/VC-1 playback support (welcome, FFmpeg)
-      Lumia 800: Camera, GPU, Cellular, FM and many generic use halts are now fixed
       Lumia 800: USB host link - Zune/SDK sync
-      Lumia 800: Multi-touch support
+      Lumia 800: Multi-touch support; Hot pluggable audio jack support
+    fixed: |
+      Lumia 800: Camera, GPU, Cellular, FM and many generic use halts are now fixed
       EM500 family: fixed more halts during audio playback
       Jornada 700 family: added audio buttons; audio mixer now works; added one more LED
   emulator:

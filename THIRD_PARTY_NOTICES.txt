@@ -1091,6 +1091,8 @@ jornada-72x-emu - Phil Howard - https://github.com/Gadgetoid/jornada-72x-emu
 coreboot - https://www.coreboot.org/
 FFmpeg - https://ffmpeg.org/
 mingw-w64 - https://www.mingw-w64.org/
+GStreamer - https://gstreamer.freedesktop.org/
+GPAC - https://gpac.io/
 GNU Binutils - https://www.gnu.org/software/binutils/
 GDB - https://www.sourceware.org/gdb/
 CMake - https://cmake.org/

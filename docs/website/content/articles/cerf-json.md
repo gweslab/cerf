@@ -54,6 +54,7 @@ Devices define their own keys since sources may vary accross devices. Here are s
 | `recovery` | string | alternative to `primary` but boots with `--recovery` (FIXME: wait, i thought i removed it) |
 | `eeprom` | string | Used for devices which have one EEPROM dump |
 | `lumia800_user_area_erase` | string | Lumia 800 specific firmware package file |
+| `lumia800_qcn` | string | A Lumia 800 NV baseline (QCN). CERF fills an absent or empty `storage.modem_nv` from it. |
 
 ### `storage`
 

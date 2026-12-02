@@ -4,19 +4,34 @@
     new: |
       Philips Nino 300 family: Modeled 8MB RAM variant
     fixed: |
-      [WIP] Lumia 800 family: Vibrator and flash LED support; fixed many GPU halts; Fixed camera halts; Added WiFi and sound support
-      Lumia 800 family: WB2 prototype hardware bare-bones support
-      EM500 family: fixed more halts during audo playback
+      Lumia 800: WB2 prototype hardware bare-bones support
+      Lumia 800: Vibrator, flash LED, WiFi, Sound/Recording support
+      Lumia 800: H.264/H.263/MPEG-4/VC-1 playback support (welcome, FFmpeg)
+      Lumia 800: Camera, GPU, Cellular, FM and many generic use halts are now fixed
+      Lumia 800: USB host link - Zune/SDK sync
+      Lumia 800: Multi-touch support
+      EM500 family: fixed more halts during audio playback
+      Jornada 700 family: added audio buttons; audio mixer now works; added one more LED
   emulator:
     new: |
+      Multi-touch sensor input support
       TCP, pipes, and pseudo-terminal for serial forwarding (thx @Gadgetoid)
+      USB/IP TCP forwarding support
       Added guest clock sync with host
-  guest_additions::
+    fixed: |
+      Touch bezel buttons in HUD are now actual touch interactions instead of fire and forget fixed events
+      Vibrators reworked into status bar widget + actual forwarding into host vibrator on Android
+  guest_additions:
+    new: |
+      Developer mode unlocker for Windows Phone
     fixed: |
       Reworked readiness gate - now all features are inacessible until guest reports they are possible
   cerfman:
     fixed: |
       Cleaner error messages on download failures
+  schema:
+    important: |
+      rom.qcn -> rom.lumia800_qcn
 
 - version: v10.1
   date: 27 Nov 2026

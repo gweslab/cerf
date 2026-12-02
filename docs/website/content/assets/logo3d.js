@@ -4,9 +4,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import polygonClipping from 'polygon-clipping';
+import { release, studioEnvironment } from './environment.js';
 
 const BODY = 0.8;
 const RISE = 0.3;
@@ -23,6 +23,8 @@ const BLOOM_RADIUS = 0;
 const BLOOM_THRESHOLD = 0.9;
 const ABERRATION = 0.0035;
 const OVERSCAN = 0.08;
+const MAX_PIXEL_RATIO = 2;
+const MAX_PIXELS = 8e6;
 const FOLLOW_SCALE_LIMIT = Math.log(1.15);
 
 const FULL_SCREEN_VERTEX = `
@@ -33,7 +35,7 @@ const FULL_SCREEN_VERTEX = `
   }
 `;
 
-const UnpremultiplyShader = {
+const StraightAlphaOutputShader = {
   uniforms: {
     tDiffuse: { value: null },
   },
@@ -45,6 +47,7 @@ const UnpremultiplyShader = {
       vec4 color = texture2D(tDiffuse, vUv);
       float alpha = clamp(color.a, 0.0, 1.0);
       gl_FragColor = vec4(alpha > 0.0 ? color.rgb / alpha : vec3(0.0), alpha);
+      #include <colorspace_fragment>
     }
   `,
 };
@@ -69,39 +72,6 @@ const ChromaticAberrationShader = {
     }
   `,
 };
-
-function studio(renderer) {
-  const room = new THREE.Scene();
-  room.background = new THREE.Color(0x000000);
-  const softbox = (x, y, z, w, h, power) => {
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(power), side: THREE.DoubleSide }));
-    panel.position.set(x, y, z);
-    panel.lookAt(0, 0, 0);
-    room.add(panel);
-  };
-  softbox(-4.5, 5.5, 8, 6, 1.4, 14);
-  softbox(8, -2, 7.5, 1.6, 8, 9);
-  softbox(1, 9, 6, 8, 1.2, 7);
-  softbox(-7, -6, 5, 3, 3, 4);
-  softbox(0, 0, -10, 14, 14, 0.6);
-  const generator = new THREE.PMREMGenerator(renderer);
-  const texture = generator.fromScene(room, 0).texture;
-  generator.dispose();
-  release(room);
-  return texture;
-}
-
-function release(root) {
-  root.traverse(o => {
-    if (!o.isMesh) return;
-    o.geometry.dispose();
-    for (const m of [].concat(o.material)) {
-      if (m.map) m.map.dispose();
-      m.dispose();
-    }
-  });
-}
 
 function glowTexture() {
   const size = 256;
@@ -310,7 +280,6 @@ function buildModel(sources, renderer) {
 export class Logo3d {
   constructor(host, followsScroll) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setClearColor(0x000000, 0);
     renderer.autoClear = false;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -321,17 +290,13 @@ export class Logo3d {
     this.renderer = renderer;
     this.width = 0;
     this.height = 0;
+    this.ratio = 0;
     this.margin = { x: 0, y: 0 };
     this.overscan = followsScroll ? OVERSCAN : 0;
+    this.disposed = false;
+    this.compiling = null;
 
     const scene = new THREE.Scene();
-    try {
-      scene.environment = studio(renderer);
-    } catch (error) {
-      renderer.dispose();
-      renderer.forceContextLoss();
-      throw error;
-    }
     scene.add(new THREE.AmbientLight(0xffffff, AMBIENT));
     const key = new THREE.DirectionalLight(0xffffff, KEY);
     key.position.set(-12, 15, 40);
@@ -368,8 +333,7 @@ export class Logo3d {
     this.composer.addPass(new ShaderPass(ChromaticAberrationShader));
     this.fxaa = new ShaderPass(FXAAShader);
     this.composer.addPass(this.fxaa);
-    this.composer.addPass(new ShaderPass(UnpremultiplyShader));
-    const output = new OutputPass();
+    const output = new ShaderPass(StraightAlphaOutputShader);
     Object.assign(output.material, { transparent: true, blending: THREE.NormalBlending });
     this.composer.addPass(output);
 
@@ -378,13 +342,49 @@ export class Logo3d {
   }
 
   async load(url) {
-    const response = await fetch(url);
+    const [response, environment] = await Promise.all([fetch(url), studioEnvironment(this.renderer)]);
+    if (this.disposed) {
+      environment.dispose();
+      return null;
+    }
+    this.scene.environment = environment;
     if (!response.ok) throw new Error(url + ': HTTP ' + response.status);
-    const model = buildModel(await response.json(), this.renderer);
+    const parts = await response.json();
+    if (this.disposed) return null;
+    const model = buildModel(parts, this.renderer);
     this.model = model;
     this.pivot.add(model.object);
     this.glow.scale.setScalar(model.diameter * GLOW_SPAN);
+    await this.compile();
     return model;
+  }
+
+  async compile() {
+    const renderer = this.renderer;
+    const quad = new THREE.PlaneGeometry(2, 2);
+    const sceneOf = passes => {
+      const scene = new THREE.Scene();
+      for (const pass of passes) {
+        for (const material of Object.values(pass).flat().filter(value => value?.isMaterial)) {
+          scene.add(new THREE.Mesh(quad, material));
+        }
+      }
+      return scene;
+    };
+    const passes = this.composer.passes;
+    renderer.setRenderTarget(this.composer.readBuffer);
+    const offscreen = [
+      renderer.compileAsync(this.scene, this.camera),
+      renderer.compileAsync(sceneOf(passes.slice(0, -1)), this.camera),
+    ];
+    renderer.setRenderTarget(null);
+    this.compiling = Promise.all([
+      ...offscreen,
+      renderer.compileAsync(this.backdrop, this.camera),
+      renderer.compileAsync(sceneOf(passes.slice(-1)), this.camera),
+    ]);
+    await this.compiling;
+    quad.dispose();
   }
 
   setGlow(color, opacity) {
@@ -398,13 +398,16 @@ export class Logo3d {
     const margin = { x: Math.round(width * this.overscan), y: Math.round(height * this.overscan) };
     const fullWidth = width + 2 * margin.x;
     const fullHeight = height + 2 * margin.y;
-    if (width !== this.width || height !== this.height) {
+    const ratio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO, Math.sqrt(MAX_PIXELS / (fullWidth * fullHeight)));
+    if (width !== this.width || height !== this.height || ratio !== this.ratio) {
       this.width = width;
       this.height = height;
+      this.ratio = ratio;
       this.margin = margin;
+      this.renderer.setPixelRatio(ratio);
+      this.composer.setPixelRatio(ratio);
       this.renderer.setSize(fullWidth, fullHeight, false);
       this.composer.setSize(fullWidth, fullHeight);
-      const ratio = this.renderer.getPixelRatio();
       this.fxaa.material.uniforms.resolution.value.set(1 / (fullWidth * ratio), 1 / (fullHeight * ratio));
       Object.assign(this.renderer.domElement.style, {
         left: -margin.x + 'px', top: -margin.y + 'px', width: fullWidth + 'px', height: fullHeight + 'px',
@@ -447,13 +450,16 @@ export class Logo3d {
   }
 
   dispose() {
-    this.bloom.dispose();
-    this.composer.dispose();
-    release(this.pivot);
-    release(this.backdrop);
-    this.scene.environment.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    this.disposed = true;
     this.renderer.domElement.remove();
+    Promise.resolve(this.compiling).then(() => {
+      this.bloom.dispose();
+      this.composer.dispose();
+      release(this.pivot);
+      release(this.backdrop);
+      this.scene.environment?.dispose();
+      this.renderer.dispose();
+      this.renderer.forceContextLoss();
+    });
   }
 }

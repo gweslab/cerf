@@ -65,6 +65,7 @@ public:
     bool Latched(const cerfcore::HudNode* node) const { return latched_.count(node) != 0; }
     bool Holds(HudPointer pointer) const { return pointers_.count(pointer) != 0; }
     bool Pressed(const cerfcore::HudNode* node) const;
+    bool Hidden(const cerfcore::HudNode* node) const;
 
     std::vector<uint8_t> DpadKeys(const HudShown& shown, FramePoint device) const;
 
@@ -106,6 +107,7 @@ private:
     HudHeld         TargetOf(const cerfcore::HudButton& button) const;
     void            Engage(const HudHeld& held);
     void            Disengage(const HudHeld& held);
+    void            ReleaseHidden();
 
     const cerfcore::DbHud*                         hud_ = nullptr;
     ViewportLayout::Layout                         frame_;

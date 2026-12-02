@@ -10,9 +10,10 @@ Item {
     property bool unplugged
     property string level
     property bool failed
-    property bool folderOn
     property bool vibrating
     property real starts
+    property string symbol
+    property bool symbolActive
     property color ink
     property color activeInk
     property real unit: 1
@@ -30,7 +31,6 @@ Item {
     readonly property int prongWidth: 2
     readonly property var powerProngs: [[-2, -9, -5], [2, -9, -5], [0, 5, 9]]
     readonly property var boltPoints: [[0, -5], [-3, 1], [0, 1], [-1, 5], [3, -1], [0, -1], [0, -5]]
-    readonly property var folderPoints: [[-8, 6], [-8, -6], [-2, -6], [0, -3], [8, -3], [8, 6], [-8, 6]]
     readonly property int vibrationHoldMs: 2000
     readonly property real resourceSide: Math.min(width, height) - u(resourceInset)
 
@@ -49,8 +49,8 @@ Item {
             case "resource": return resource
             case "power": return power
             case "battery": return battery
-            case "folder": return folder
-            case "vibrator": return vibrator
+            case "vibrator": return symbolIcon
+            case "symbol": return symbolIcon
             }
             return null
         }
@@ -70,10 +70,11 @@ Item {
     }
 
     Component {
-        id: vibrator
+        id: symbolIcon
         Item {
-            id: motor
-            readonly property bool active: root.vibrating || hold.running
+            id: lamp
+            readonly property bool motor: root.kind === "vibrator"
+            readonly property bool active: motor ? root.vibrating || hold.running : root.symbolActive
 
             Timer {
                 id: hold
@@ -82,6 +83,7 @@ Item {
 
             Connections {
                 target: root
+                enabled: lamp.motor
                 function onStartsChanged() {
                     hold.restart()
                 }
@@ -92,10 +94,10 @@ Item {
 
             SymbolIcon {
                 anchors.centerIn: parent
-                name: "mobile_vibrate"
+                name: lamp.motor ? "mobile_vibrate" : root.symbol
                 size: root.resourceSide
-                color: motor.active ? root.activeInk : root.ink
-                opacity: motor.active ? 1 : Theme.barVibratorIdleOpacity
+                color: lamp.active ? root.activeInk : root.ink
+                opacity: lamp.active ? 1 : Theme.barSymbolIdleOpacity
             }
         }
     }
@@ -171,20 +173,6 @@ Item {
                     startY: root.cy + root.u(root.boltPoints[0][1])
                     PathPolyline { path: root.polyline(root.boltPoints) }
                 }
-            }
-        }
-    }
-
-    Component {
-        id: folder
-        Shape {
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeColor: Theme.noFill
-                fillColor: root.folderOn ? Theme.barFolderOn : Theme.barFolderOff
-                startX: root.cx + root.u(root.folderPoints[0][0])
-                startY: root.cy + root.u(root.folderPoints[0][1])
-                PathPolyline { path: root.polyline(root.folderPoints) }
             }
         }
     }

@@ -16,8 +16,9 @@ constexpr int      kTickMs     = 100;
 constexpr uint32_t kHintHoldMs = 3000;
 constexpr int      kHintGap    = 96;
 
-const QList<QByteArray> kRoles = {"kind",    "name",      "tooltip", "usable", "rxCount",  "txCount",  "source",
-                                  "percent", "unplugged", "level",   "failed", "folderOn", "vibrating", "starts"};
+const QList<QByteArray> kRoles = {"kind",    "name",      "tooltip", "usable",    "rxCount", "txCount", "source",
+                                  "percent", "unplugged", "level",   "failed",    "vibrating", "starts", "symbol",
+                                  "symbolActive"};
 
 QString Level(cerffrontend::BatteryLevel level) {
     switch (level) {
@@ -45,14 +46,15 @@ struct IconRow {
         row[QStringLiteral("unplugged")] = icon.on_battery;
         row[QStringLiteral("level")]     = Level(icon.level);
     }
-    void operator()(const cerffrontend::FolderIcon& icon) const {
-        row[QStringLiteral("kind")]     = QStringLiteral("folder");
-        row[QStringLiteral("folderOn")] = icon.enabled;
-    }
     void operator()(const cerffrontend::VibratorIcon& icon) const {
         row[QStringLiteral("kind")]      = QStringLiteral("vibrator");
         row[QStringLiteral("vibrating")] = icon.vibrating;
         row[QStringLiteral("starts")]    = static_cast<double>(icon.starts);
+    }
+    void operator()(const cerffrontend::SymbolBarIcon& icon) const {
+        row[QStringLiteral("kind")]   = QStringLiteral("symbol");
+        row[QStringLiteral("symbol")]       = QString::fromStdString(icon.name);
+        row[QStringLiteral("symbolActive")] = icon.active;
     }
 };
 

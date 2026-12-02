@@ -375,6 +375,10 @@ button has `keys` or an `action`. An action is the object path of a
 cell, and it takes no press. An example is the icon that the device prints above a
 key.
 
+An action button shows only while its `MachineButton` is available, for example the
+button of a headset while a headset is plugged in. Its empty cell keeps its place in the
+layout.
+
 A `lamp` cell shows the lamp at its `object` path. The `shape` of a lamp is `circle`, a
 round LED, or `disc`, a widened oval LED whose whole face lights. A lamp with no
 `shape` is a `circle`. A button with a `lamp` is an LED button, and that lamp is its

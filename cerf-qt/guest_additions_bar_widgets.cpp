@@ -79,7 +79,7 @@ public:
 
     std::string Name() const override { return Folder().ObjectName(); }
     BarGroup    Group() const override { return BarGroup::Storage; }
-    BarIcon     Icon() const override { return FolderIcon{Folder().GuestReady() && Folder().Enabled()}; }
+    BarIcon     Icon() const override { return SymbolBarIcon{"folder_fill", Folder().GuestReady() && Folder().Enabled()}; }
 
     std::string Tooltip() const override {
         if (!Folder().GuestReady()) return Name() + ": waiting for the guest";

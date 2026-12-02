@@ -31,11 +31,16 @@ public:
             case cerfcore::MachineObjectKind::kSerialPort:  return BarGroup::Network;
             case cerfcore::MachineObjectKind::kMediaSocket: return BarGroup::Usb;
             case cerfcore::MachineObjectKind::kUsbPort:     return BarGroup::Usb;
+            case cerfcore::MachineObjectKind::kAudioJack:   return BarGroup::Indicator;
             default:                                        return BarGroup::Pcmcia;
         }
     }
 
-    BarIcon Icon() const override { return ResourceIcon{IconName()}; }
+    BarIcon Icon() const override {
+        if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kAudioJack)
+            return SymbolBarIcon{"headset_mic", socket_.Inserted().has_value()};
+        return ResourceIcon{IconName()};
+    }
 
     std::string Tooltip() const override {
         const auto inserted = socket_.Inserted();
@@ -52,6 +57,7 @@ public:
             insert = "Insert cable";
         }
         if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kMediaSocket) insert = "Insert media";
+        if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kAudioJack) insert = "Plug in";
         return emu_.Get<SocketMenu>().Build(socket_, insert);
     }
 

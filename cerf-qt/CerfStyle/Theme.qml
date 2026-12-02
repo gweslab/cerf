@@ -85,13 +85,11 @@ QtObject {
     readonly property color barBatteryBody: "#1e2026"
     readonly property color barBolt: "#78dcff"
     readonly property color barBoltRim: "#283c50"
-    readonly property color barFolderOn: "#e8c45c"
-    readonly property color barFolderOff: "#e0e0e0"
     readonly property color barRx: "#e55050"
     readonly property color barTx: "#4ec95a"
     readonly property color barDotRim: "#141414"
     readonly property real barDisabledOpacity: 0.588235
-    readonly property real barVibratorIdleOpacity: 0.25
+    readonly property real barSymbolIdleOpacity: 0.75
 
     readonly property color cursorOutline: "#000000"
     readonly property color cursorFill: "#ffffff"

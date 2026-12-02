@@ -115,6 +115,7 @@ QList<QVariantMap> HudNodes::Build(const ViewportLayout::Layout& frame, QPointF 
     const double                 keycap = HudSmallest(controls.Shown(), HudIsKeycap, side);
     const double                 unit   = keycap > 0.0 ? keycap : HudSmallest(controls.Shown(), HudIsControl, side);
     for (const HudShown& shown : controls.Shown()) {
+        if (controls.Hidden(shown.node)) continue;
         if (shown.node->kind == HudNode::Kind::kButton)
             out.append(Button(shown, Face(shown.node->button, map, layer), Renamed(shown.node->button.keys, map),
                               scale, unit));

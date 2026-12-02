@@ -1,6 +1,7 @@
 #include "hud_controls.h"
 
 #include "button_row.h"
+#include "frontend_window.h"
 #include "host_holds_release.h"
 
 #include <cerfcore/core/cerf_emulator.h>
@@ -99,7 +100,34 @@ double FarDistance(const FrameRect& from, const FrameRect& to) {
 
 }
 
-void HudControls::OnReady() { emu_.Get<HostHoldsRelease>().Add([this] { CancelAll(); }); }
+void HudControls::OnReady() {
+    emu_.Get<HostHoldsRelease>().Add([this] { CancelAll(); });
+    emu_.Get<cerfcore::MachineObjectTree>().Subscribe([this](const cerfcore::MachineEvent& event) {
+        if (event.kind != cerfcore::MachineEventKind::kChanged ||
+            dynamic_cast<const cerfcore::MachineButton*>(event.object) == nullptr)
+            return;
+        emu_.Get<FrontendWindow>().RunOnUiThread([this] { ReleaseHidden(); });
+    });
+}
+
+void HudControls::ReleaseHidden() {
+    for (auto it = pointers_.begin(); it != pointers_.end();) {
+        if (!Hidden(it->second.node)) {
+            ++it;
+            continue;
+        }
+        Disengage(it->second.held);
+        it = pointers_.erase(it);
+    }
+    for (auto it = latched_.begin(); it != latched_.end();) {
+        if (!Hidden(it->first)) {
+            ++it;
+            continue;
+        }
+        Disengage(it->second);
+        it = latched_.erase(it);
+    }
+}
 
 void HudControls::Place(const cerfcore::DbHud& hud, const ViewportLayout::Layout& frame) {
     if (&hud == hud_ && SameFrame(frame, frame_) && canvas_area_ == placed_area_) return;
@@ -162,7 +190,7 @@ const HudShown* HudControls::At(int x, int y) const {
     const double py = y + 0.5;
     for (const HudShown& s : shown_) {
         if (s.node->kind == HudNode::Kind::kSticker || s.node->kind == HudNode::Kind::kIndicator ||
-            !Contains(s.canvas, px, py))
+            !Contains(s.canvas, px, py) || Hidden(s.node))
             continue;
         if (s.node->kind == HudNode::Kind::kDpad && s.node->dpad.shape == HudDpadShape::kCircle) {
             const double r  = std::min(s.canvas.w, s.canvas.h) / 2.0;
@@ -282,6 +310,13 @@ bool HudControls::KeyDown(uint8_t vk) const {
 
 bool HudControls::Pressed(const HudNode* node) const {
     return std::any_of(pointers_.begin(), pointers_.end(), [node](const auto& p) { return p.second.node == node; });
+}
+
+bool HudControls::Hidden(const HudNode* node) const {
+    if (node->kind != HudNode::Kind::kButton || node->button.action.empty()) return false;
+    const auto* button =
+        dynamic_cast<const cerfcore::MachineButton*>(emu_.Get<cerfcore::MachineObjectTree>().Find(node->button.action));
+    return button != nullptr && !button->Available();
 }
 
 bool HudControls::HudHeld::Holds() const { return !keys.empty() || button != nullptr; }

@@ -98,9 +98,10 @@ Item {
             required property bool unplugged
             required property string level
             required property bool failed
-            required property bool folderOn
             required property bool vibrating
             required property real starts
+            required property string symbol
+            required property bool symbolActive
 
             property bool rxLit: false
             property bool txLit: false
@@ -145,9 +146,10 @@ Item {
                 unplugged: box.unplugged
                 level: box.level
                 failed: box.failed
-                folderOn: box.folderOn
                 vibrating: box.vibrating
                 starts: box.starts
+                symbol: box.symbol
+                symbolActive: box.symbolActive
                 ink: root.ink
                 activeInk: root.activeInk
             }

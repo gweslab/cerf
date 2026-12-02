@@ -23,15 +23,16 @@ struct BatteryIcon {
     BatteryLevel level        = BatteryLevel::kHigh;
 };
 
-struct FolderIcon {
-    bool enabled = false;
-};
-
 struct VibratorIcon {
     bool     vibrating = false;
     uint64_t starts    = 0;
 };
 
-using BarIcon = std::variant<ResourceIcon, PowerInputIcon, BatteryIcon, FolderIcon, VibratorIcon>;
+struct SymbolBarIcon {
+    std::string name;
+    bool        active = false;
+};
+
+using BarIcon = std::variant<ResourceIcon, PowerInputIcon, BatteryIcon, VibratorIcon, SymbolBarIcon>;
 
 }

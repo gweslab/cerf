@@ -53,6 +53,11 @@ folder that holds the global `cerf.json`.
 `docs/website/content/articles/cerf-json.md` is the schema. It owns what each of these
 files can contain.
 
+**A `cerf.json` key that a release reads is permanent.** Other people host bundle
+repositories that write the keys of every released build. As a result, a released key
+keeps its name and its meaning. A change of meaning takes a new key. A rename breaks every
+bundle and every user file that still writes the old key.
+
 A global object merges key by key between the two files. An array in `cerf.json`
 replaces the whole array.
 

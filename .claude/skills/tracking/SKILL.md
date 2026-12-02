@@ -348,8 +348,6 @@ The archive is **read-only to you, always.** Every rule in this skill against ed
 
 **The documents of other tasks under `docs/ai_checklists/` hold facts that their investigations already established.** A fact that the current task needs often lives in the document of a different task. That document can cover the same board, ROM, display depth, driver or peripheral. The restored document and its archive do not carry it, because that work was never part of this task.
 
-**Before you decompile, hook, probe or run a test to establish a fact, grep the whole `docs/ai_checklists/` folder for its tokens.** This is the mandatory prior step of § The obligation, applied to every document and not to one archive. The rules of § How to grep it apply unchanged.
-
 **Every other tracking document is read-only to you.** § The boundary applies to it exactly as to the archive.
 
 ---

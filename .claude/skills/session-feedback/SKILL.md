@@ -28,6 +28,8 @@ Propose an entry only when all of these are true:
 
 Project knowledge never goes into user memory. CLAUDE.md § Documentation Targets names this skill and redirects such an entry to the matching `agent_docs/` page.
 
+`agent_docs` and `CLAUDE.md` bind every agent. An entry that binds only one kind of agent, for example the `/verify` reviewer or another subagent, does not exist. Do not propose it.
+
 ## The highest-value category: subsystem map gaps
 
 Ask this first: did `agent_docs/subsystems.md` mislead you, omit something, or cost you time to find a subsystem that is basic project knowledge? More agent hours die here than anywhere else. Two triggers, and both usually qualify:

@@ -129,6 +129,11 @@ A storage file is optional by default, because CERF can create or seed it. A
 `storage_types` row with `"required": true` names a storage that CERF cannot
 create, for example a flash that holds the bootloader of the board.
 
+**A new `cerf.json` key takes the names of its neighbors.** Before you add a key, read
+every key of its block on the schema page and in the database. A key that only one board
+or family reads carries the prefix of the other keys of that board or family. Only a key
+that several boards share has no prefix.
+
 Settle the member list from platform evidence first, then name the family. An
 argument for a name never decides which models are members.
 

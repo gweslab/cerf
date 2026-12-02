@@ -23,6 +23,14 @@ replaces a hook - write the hook anyway.
 emulator.** Disable the parts of the trigger one at a time. Each run
 narrows the search before you write an instrument.
 
+**Grep every tracking document before you establish a fact.** Before a
+decompile, a hook, a run or a reference search, grep all of
+`docs/ai_checklists/`, with `pre-compact/` and `done/`. Do this also for a
+board that is not the board of your task. Grep for the tokens of the
+question: the symbol, the address, the register, the module and the board.
+The documents of other tasks record facts about the same boards, drivers
+and parts.
+
 ### New session? Compaction? Lost context?
 
 Then read the trace hooks you created in previous session(s). Read all
@@ -39,8 +47,7 @@ This entire section exists to keep you off the rediscovery and
 destruction path. If you work more than 1 session on the problem, the
 problem most likely already has tons of debugging details stored. Never
 rediscover. Never destroy the wallet to repeat an entire debug setup
-session. Look for a tracking document of the current bug in
-`docs/ai_checklists/` and its `pre-compact/` archive.
+session.
 Always verify the pre-existing tracing setup, so that you do not
 accidentally spend huge money to create tracing hooks which already
 exist.

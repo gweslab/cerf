@@ -238,6 +238,11 @@ key.
 event.** A restore refuses a saved state whose objects differ from the live
 tree.
 
+**A device that a person plugs into a connector of the machine is an insertable
+type of the socket of that connector.** A host that CERF plays itself is such a
+device too. Such a device is never a machine object that the board attaches at
+setup.
+
 **A command that needs input from a person asks for it through
 `MachineRequests`.**
 
@@ -380,6 +385,24 @@ CERF sends a report with more motion than one packet carries as several packets
 in the same sample. Because of this, stream mode loses no host motion.
 
 - `libCerfCore/src/peripherals/ps2_mouse/`
+
+## USB device link
+
+The USB device controller of a board implements `UsbDevicePort`. `UsbHostLink` is
+the host side of that port. `UsbHostLink` runs only on the guest thread.
+
+**A USB connector holds one cable at a time.** A person can swap one cable for
+another, for example a charger for a host computer. `UsbConnector` then keeps the
+socket empty for the replug gap of `SocketReplugGap`. Without the empty socket,
+the guest keeps the state of the old cable.
+
+**The USB/IP server enumerates the device itself.** `UsbHostLink` answers a
+SET_ADDRESS from a client and never passes it to the guest. After a restore,
+`UsbHostLink` enumerates the device again, because the client connection does not
+survive a restore.
+
+- `libCerfCore/src/peripherals/usb/`, `libCerfCore/src/peripherals/socket_replug_gap.{h,cpp}`,
+  `libCerfCore/src/socs/chipidea_usb_device.{h,cpp}`
 
 ## Audio
 
@@ -808,12 +831,18 @@ the render and input plumbing that connects the host UI to the guest.
   guest does not render them. They are extra areas of the same touch panel,
   in a raw-ADC band past the screen's active range. The board maps its screen
   to a raw sub-range (a per-board seam) and reserves the rest of the range for
-  the buttons. Each of these buttons is an action of the `DeviceButtons` service
-  of the board. The HUD of the board shows it. The action sends a synthetic pen
-  tap with a hold at the raw position of its zone, because no on-screen pixel
-  maps to the zone. The guest driver resolves the zone-to-key mapping and its own
-  calibration. CERF models only the panel geometry, never the guest's button
-  table.
+  the buttons. CERF models only the panel geometry, because the guest driver
+  keeps the button table and its own calibration.
+
+  Each of these buttons is a machine button of the `DeviceButtons` service of
+  the board. The HUD of the board shows it. Its press puts the pen down at the
+  raw position of its zone, and its release lifts the pen. No on-screen pixel
+  maps to the zone. The person decides how long the zone stays pressed.
+
+  **An input from a button goes through the model of the host input of the same
+  part.** A HUD control or a device button that touches a panel uses the same
+  press and release path as the host pointer on that panel. The part then has one
+  touch model, never a second one with its own timing.
 
 - **`ButtonRow`** - the special keys of the active keyboard source on the
   Android strip. The desktop status bar shows no keys. The HUD carries the keys
@@ -849,9 +878,10 @@ the render and input plumbing that connects the host UI to the guest.
   key in a tooltip.
 
   **A HUD action button holds its `MachineButton` down for as long as the HUD holds
-  the press.** A latch holds it like a key. A `DeviceButtons` action is momentary:
-  the whole action runs on the press, its release has no effect, and the HUD never
-  latches it.
+  the press.** A latch holds it like a key. A button that stands for a control of
+  the device passes both edges. Its press holds the input of that control down,
+  and its release lets it go. Only a command that no control of the device has is
+  momentary. The HUD never latches such a command.
 
   **A full restore ends every hold of the host.** The restore releases every input
   of the machine, so a hold that stays on the host side no longer matches the

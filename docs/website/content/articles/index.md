@@ -16,6 +16,7 @@
 - [**Running your own ROM**](own-rom.md) - boot a dump of a board CERF already supports.
 - [**Connecting to ActiveSync**](activesync.md) - connect a guest handheld to a desktop ActiveSync
   and move files both ways.
+- [**Zune and XAP sideload tutorial**](wp-sync.md) - connect Windows Phone to your host
 - [**ROM bundle repositories**](bundle-repositories.md) - where to get ROMs
 
 ## Advanced users and developers

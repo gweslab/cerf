@@ -68,6 +68,7 @@ nav:
       - The configuration files: articles/cerf-json.md
       - ROM bundle repositories: articles/bundle-repositories.md
       - Connecting to ActiveSync: articles/activesync.md
+      - Zune and XAP sideload tutorial: articles/wp-sync.md
       - Windows CE ROM containers: articles/rom-containers.md
       - Principles: articles/principles.md
       - Send feedback: /feedback

@@ -62,8 +62,7 @@ M.Menu {
             background.border.width = Theme.hairline
             background.border.color = Qt.binding(() => Theme.windowBarLine)
         }
-        if (Qt.platform.pluginName.startsWith("wayland"))
-            exit = null
+        exit = null
     }
 
     contentWidth: {

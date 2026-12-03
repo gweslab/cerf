@@ -1,7 +1,7 @@
 #pragma once
 
 #define CERF_VERSION_MAJOR 10
-#define CERF_VERSION_MINOR 2
+#define CERF_VERSION_MINOR 3
 #define CERF_VERSION_PATCH 0
 
 #define CERF_VERSION_BUILD      0

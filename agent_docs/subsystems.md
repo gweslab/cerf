@@ -1058,8 +1058,7 @@ the render and input plumbing that connects the host UI to the guest.
 - **Menus and dialogs** - on the desktop, every menu and every dialog is a
   top-level window. The CerfStyle style draws them, except the file dialogs and
   the macOS menu bar, which are native to the host. CERF never shows a Win32
-  menu, and never shows a desktop menu or dialog inside the emulator window.
-  Many guests are QCIF or QVGA sized, so a popup inside the window does not
+  menu. Many guests are QCIF or QVGA sized, so a popup inside the window does not
   fit. On Android, menus and dialogs stay inside the window. The menu bar that
   CerfStyle draws has the look of the status bar.
 
@@ -1082,9 +1081,8 @@ the render and input plumbing that connects the host UI to the guest.
   **On macOS, CERF builds the menus of the menu bar in AppKit.** A menu row is
   one menu item with a view that holds the buttons of the row. A native menu
   item of Qt Quick cannot hold a view. Qt replaces the main menu while a Qt menu
-  bar exists, so no window on macOS has a Qt menu bar. When a window with menus
-  becomes active, its menus replace the menus of the other window. The About
-  and Settings items go to the application menu, where macOS has them.
+  bar exists, so no window on macOS has a Qt menu bar. The About and Settings
+  items go to the application menu, where macOS has them.
 
   **An item of the application menu gets its action after it enters the
   menu.** Qt keeps a hidden Preferences item with the Command-comma key in the
@@ -1096,10 +1094,11 @@ the render and input plumbing that connects the host UI to the guest.
   `WM_ERASEBKGND` paints opaque windows only. A fill under a translucent window
   shows as black corners and a black fade.
 
-  **On Wayland, a menu has no exit transition.** The menu bar opens the next
-  menu before the old menu closes. Wayland closes a new popup together with the
-  old popup that still holds the grab. As a result, a fading old menu closes the
-  next menu.
+  **A menu has no exit transition.** Qt ignores a request to open a menu while
+  that menu fades out. The menu bar then counts the menu as open, so a hover
+  opens a menu and a click closes it. On Wayland, a fading old menu also closes
+  the next menu. Wayland closes a new popup together with the old popup that
+  still holds the grab.
 
   **The press that closes a menu never reaches the guest.** On the desktop, Qt
   forwards a press outside a popup window to the window under it.

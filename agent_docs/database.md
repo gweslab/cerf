@@ -184,6 +184,12 @@ answers the guest.
 does not support it. A user reads a missing row as hardware that the device
 does not have.
 
+**A part row is for hardware that a person asks about on its own.** A camera flash,
+a vibration motor, a keyboard and a SIM slot each get a row, because a person
+asks whether each one works. A key, a status LED, a button and a switch get no
+row and no generic part. The part that they belong to covers them: the keyboard
+row covers its keys.
+
 **Identity decides what a part is, never the code.** Two chips from two vendors
 are two parts, also when they behave the same and CERF runs the same code for
 both. That code exists once. Each part carries the parameters that the code

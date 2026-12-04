@@ -67,7 +67,8 @@ QtObject {
     readonly property color cardMoreText: "#e6e6e6"
     readonly property color cardShadow: "#46000000"
 
-    readonly property color bootGlow: Qt.rgba(brandPrimary.r, brandPrimary.g, brandPrimary.b, dark ? 0.25 : 0.172)
+    readonly property bool bootGlowShown: dark
+    readonly property color bootGlow: Qt.rgba(brandPrimary.r, brandPrimary.g, brandPrimary.b, 0.25)
     readonly property color bootLabel: dark ? "#ffffff" : "#1e1e1e"
     readonly property color bootStatus: dark ? "#969696" : "#6b6b6b"
     readonly property color consoleText: dark ? "#cdcdcd" : "#2b2b2b"

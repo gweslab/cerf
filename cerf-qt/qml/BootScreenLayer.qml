@@ -255,7 +255,7 @@ Rectangle {
         readonly property real radius: root.logoSize * root.glowRadiusPart
         readonly property real centerX: logo.x + logo.width / 2
         readonly property real centerY: logo.y + logo.height / 2
-        visible: radius > 1 && root.textOpacity > 0
+        visible: Theme.bootGlowShown && radius > 1 && root.textOpacity > 0
         opacity: root.textOpacity
         preferredRendererType: Shape.CurveRenderer
         ShapePath {

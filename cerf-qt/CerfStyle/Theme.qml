@@ -47,10 +47,10 @@ QtObject {
     readonly property color hudInk: "#ececec"
     readonly property color hudArrow: "#a0a0a0"
     readonly property color hudHint: "#969696"
-    readonly property color lampDark: "#2a342c"
+    readonly property color lampDark: "#313131"
     readonly property color lampCutoutShade: "#e0000000"
     readonly property color lampCutoutLight: "#50ffffff"
-    readonly property color lampFloor: "#0a0c0a"
+    readonly property color lampFloor: "#0b0b0b"
     readonly property color lampHighlight: "#ffffff"
 
     readonly property color cardWarning: "#f2c94c"

@@ -70,7 +70,7 @@ class HeroScene {
 
   async load() {
     try {
-      const { Logo3d } = await import('./logo3d.js?v=2');
+      const { Logo3d } = await import('./logo3d.js?v=3');
       if (this.stopped) return;
       this.logo = new Logo3d(this.host, !this.hover);
       this.model = await this.logo.load(this.host.dataset.parts);

@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import polygonClipping from 'polygon-clipping';
 import { release, studioEnvironment } from './environment.js';
+import { MultisampledRenderPass } from './multisampled_render_pass.js';
 
 const BODY = 0.8;
 const RISE = 0.3;
@@ -24,6 +24,7 @@ const BLOOM_THRESHOLD = 0.9;
 const ABERRATION = 0.0035;
 const OVERSCAN = 0.08;
 const MAX_PIXEL_RATIO = 2;
+const SCENE_SAMPLES = 4;
 const MAX_PIXELS = 8e6;
 const FOLLOW_SCALE_LIMIT = Math.log(1.15);
 
@@ -279,7 +280,7 @@ function buildModel(sources, renderer) {
 
 export class Logo3d {
   constructor(host, followsScroll) {
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
     renderer.setClearColor(0x000000, 0);
     renderer.autoClear = false;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -324,9 +325,10 @@ export class Logo3d {
     this.glow.position.z = -BODY - 1.5;
     this.backdropPivot.add(this.glow);
 
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
     this.composer = new EffectComposer(renderer, target);
-    this.composer.addPass(new RenderPass(scene, this.camera));
+    this.scenePass = new MultisampledRenderPass(scene, this.camera, SCENE_SAMPLES);
+    this.composer.addPass(this.scenePass);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), BLOOM, BLOOM_RADIUS, BLOOM_THRESHOLD);
     this.bloom.compositeMaterial.uniforms.bloomFactors.value = BLOOM_LEVELS;
     this.composer.addPass(this.bloom);
@@ -453,6 +455,7 @@ export class Logo3d {
     this.disposed = true;
     this.renderer.domElement.remove();
     Promise.resolve(this.compiling).then(() => {
+      this.scenePass.dispose();
       this.bloom.dispose();
       this.composer.dispose();
       release(this.pivot);

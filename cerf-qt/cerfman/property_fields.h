@@ -8,7 +8,7 @@ namespace persist_field {
 
 inline constexpr char kNetworkEnabled[]     = "network_enabled";
 inline constexpr char kGuestAdditions[]     = "guest_additions";
-inline constexpr char kColorScheme[]        = "color_scheme";
+inline constexpr const char* kColorScheme   = cerfcore::config_key::kColorScheme;
 inline constexpr const char* kFullScreen    = cerfcore::config_key::kFullScreen;
 inline constexpr char kWidth[]              = "width";
 inline constexpr char kHeight[]             = "height";

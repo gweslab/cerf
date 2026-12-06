@@ -52,8 +52,7 @@ Json ExtractPersistFields(const Json& object) {
     }
     if (auto ga = object.find(cfg::kGuestAdditions); ga != object.end() && ga->is_object()) {
         if (auto v = ga->find(cfg::kEnabled); v != ga->end() && v->is_boolean()) out[pf::kGuestAdditions] = *v;
-        if (auto v = ga->find(cfg::kColorScheme);
-            v != ga->end() && v->is_string() && !v->get<std::string>().empty())
+        if (auto v = ga->find(cfg::kColorScheme); v != ga->end() && v->is_array())
             out[pf::kColorScheme] = *v;
         if (auto v = ga->find(cfg::kFontSize); v != ga->end() && v->is_number_integer())
             out[pf::kFontSize] = *v;
@@ -240,8 +239,7 @@ bool DeviceDirectory::WritePersistOverrides(const Json& fields, QString& error) 
                                      cfg::kShareFolder, cfg::kShareFolderMountPoint})
                 ga.erase(name);
             if (fields.contains(pf::kGuestAdditions)) ga[cfg::kEnabled] = fields[pf::kGuestAdditions];
-            if (auto cs = fields.find(pf::kColorScheme); cs != fields.end() && !cs->get<std::string>().empty())
-                ga[cfg::kColorScheme] = *cs;
+            if (fields.contains(pf::kColorScheme)) ga[cfg::kColorScheme] = fields[pf::kColorScheme];
             if (fields.contains(pf::kFontSize)) ga[cfg::kFontSize] = fields[pf::kFontSize];
             if (fields.contains(pf::kClearType)) ga[cfg::kClearType] = fields[pf::kClearType];
             if (auto v = fields.find(pf::kAllowUntrustedApps); v != fields.end() && v->get<bool>())

@@ -11,7 +11,6 @@
 #include <cerfcore/core/device_config_keys.h>
 #include <cerfcore/core/hud_database.h>
 #include <cerfcore/core/share_folder_mount_name.h>
-#include <cerfcore/peripherals/cerf_virt/guest_color_schemes.h>
 
 #include <QStringList>
 
@@ -170,19 +169,6 @@ QVariantList PropertyOptions::CleartypeChoices() const { return {NullVariant(), 
 QString PropertyOptions::CleartypeLabel(const QVariant& value) const {
     if (value.typeId() != QMetaType::Bool) return QStringLiteral("Default");
     return value.toBool() ? QStringLiteral("Enabled") : QStringLiteral("Disabled");
-}
-
-QVariantList PropertyOptions::ColorSchemeKeys() const {
-    QVariantList out{QString()};
-    for (const auto& scheme : cerfcore::GuestColorSchemes()) out.append(Utf8(scheme.key));
-    return out;
-}
-
-QString PropertyOptions::ColorSchemeLabel(const QString& key) const {
-    if (key.isEmpty()) return QStringLiteral("Default");
-    for (const auto& scheme : cerfcore::GuestColorSchemes())
-        if (Utf8(scheme.key) == key) return Utf8(scheme.label);
-    return key;
 }
 
 QVariantList PropertyOptions::HudChoices() const {

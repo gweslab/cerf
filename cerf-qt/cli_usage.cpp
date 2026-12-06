@@ -35,7 +35,6 @@ void CliUsage::Print(const char* prog) {
     printf("  --screen-refresh-rate=N  Force guest refresh rate in Hz (default: host monitor max)\n");
     printf("  --guest-additions        Inject CERF guest-additions DLL into the ROM\n");
     printf("                           (replaces matching modules with CERF-built equivalents)\n");
-    printf("  --ga-color-scheme=KEY    Override the guest system colors (needs --guest-additions)\n");
     printf("  --ga-font-size=N         Override the guest system font height in logical units\n");
     printf("                           (needs --guest-additions)\n");
     printf("  --ga-autorun=PATH        Start PATH in the guest once its shell is up (repeatable;\n");

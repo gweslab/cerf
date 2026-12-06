@@ -12,8 +12,6 @@
 
 class GaPaletteCatalog : public cerfcore::Service {
 public:
-    static constexpr char kCustomChoice[] = "custom";
-
     explicit GaPaletteCatalog(cerfcore::CerfEmulator& emu) : cerfcore::Service(emu) {}
 
     QVariantList Choices(uint32_t bpp) const;

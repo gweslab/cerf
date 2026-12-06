@@ -41,7 +41,6 @@ Json ResolvePersistBaseline(const Json& base, const QString& mount_default) {
     Json out                 = Json::object();
     out[kNetworkEnabled]     = ValueOr(base, kNetworkEnabled, cerfcore::kDefaultNetworkEnabled);
     out[kGuestAdditions]     = ValueOr(base, kGuestAdditions, cerfcore::kDefaultGuestAdditions);
-    out[kColorScheme]        = ValueOr(base, kColorScheme, "");
     out[kFullScreen]         = ValueOr(base, kFullScreen, cerfcore::kDefaultStartFullscreen);
     out[cerfcore::config_key::kDoubleTapHelper] =
         ValueOr(base, cerfcore::config_key::kDoubleTapHelper, cerfcore::kDefaultDoubleTapHelper);
@@ -51,7 +50,8 @@ Json ResolvePersistBaseline(const Json& base, const QString& mount_default) {
     out[kDeveloperUnlock]    = ValueOr(base, kDeveloperUnlock, cerfcore::kDefaultDeveloperUnlock);
     out[kMountPoint]         = EffectiveMountPoint(JsonText(base, kMountPoint), mount_default).toStdString();
     for (const char* key : kMultiplierKeys) out[key] = ValueOr(base, key, kDefaultMultiplier);
-    for (const char* key : {kShareFolder, kDpi, kFontSize, kClearType, kHud, kPalette, kBoardConfig, kShaders})
+    for (const char* key :
+         {kShareFolder, kDpi, kFontSize, kClearType, kHud, kPalette, kColorScheme, kBoardConfig, kShaders})
         if (base.contains(key)) out[key] = base[key];
     return out;
 }

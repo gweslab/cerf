@@ -53,10 +53,11 @@ folder that holds the global `cerf.json`.
 `docs/website/content/articles/cerf-json.md` is the schema. It owns what each of these
 files can contain.
 
-**A `cerf.json` key that a release reads is permanent.** Other people host bundle
-repositories that write the keys of every released build. As a result, a released key
-keeps its name and its meaning. A change of meaning takes a new key. A rename breaks every
-bundle and every user file that still writes the old key.
+**CERF does not migrate a `cerf.json` key and does not read two forms of one key.** A
+change of meaning takes a new key. A file that still holds the old key then loads, and the
+old value has no effect. The changelog lists that change in its `schema` section. CERF
+keeps reading an old form only when the loss of the old value is heavy. A setting that a
+user sets again with one click is not a heavy loss.
 
 A global object merges key by key between the two files. An array in `cerf.json`
 replaces the whole array.

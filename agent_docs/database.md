@@ -366,6 +366,13 @@ colors. The first palette for a depth is the default of that depth. A device
 configuration stores a chosen palette as its colors, never as its `id`. The
 manager names such a palette by its colors.
 
+## Guest-additions color schemes - `guest_additions/color_schemes/`
+
+A color scheme row is one set of Win32 system colors for the guest additions.
+`values` holds `[red, green, blue]` colors in the order of the system color
+indexes. A device configuration stores a chosen scheme as its colors, never as
+its `id`.
+
 ## HUD presets - `huds/`
 
 `huds/devices/` holds the on-screen HUDs of the frontend. `huds/elements/` holds

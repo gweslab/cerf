@@ -120,10 +120,10 @@ SheetPage {
                 description: qsTr("Colorize a grayscale device with a Windows color scheme.")
                 ChoiceBox {
                     enabled: page.editable
-                    values: PropertyOptions.ColorSchemeKeys()
-                    current: page.colorScheme
-                    labelOf: key => PropertyOptions.ColorSchemeLabel(key)
-                    onPicked: value => page.sheet.SetValue(SheetIds.colorScheme, value)
+                    values: GaColorSchemeCatalog.Choices()
+                    current: GaColorSchemeCatalog.ChoiceOf(page.colorScheme)
+                    labelOf: v => GaColorSchemeCatalog.Label(v)
+                    onPicked: value => page.sheet.SetOrClear(SheetIds.colorScheme, GaColorSchemeCatalog.ColorsOf(value))
                 }
             }
         }

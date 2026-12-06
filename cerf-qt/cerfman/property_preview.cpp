@@ -5,6 +5,7 @@
 #include "cpu_config_catalog.h"
 #include "device_form_rules.h"
 #include "filesystem_path.h"
+#include "ga_color_scheme_catalog.h"
 #include "property_fields.h"
 #include "property_options.h"
 #include "property_sheet.h"
@@ -101,8 +102,10 @@ QVariantList PropertyPreview::GuestAdditionsRows(const PropertySheet& sheet) con
         rows.append(Row(QStringLiteral("Font size"), options.FontSizeLabel(ValueAt(data, pf::kFontSize))));
     if (data.contains(pf::kClearType))
         rows.append(Row(QStringLiteral("ClearType"), options.CleartypeLabel(ValueAt(data, pf::kClearType))));
-    if (const QString scheme = JsonText(data, pf::kColorScheme); !scheme.isEmpty())
-        rows.append(Row(QStringLiteral("Color scheme"), options.ColorSchemeLabel(scheme)));
+    if (data.contains(pf::kColorScheme)) {
+        auto& schemes = emu_.Get<GaColorSchemeCatalog>();
+        rows.append(Row(QStringLiteral("Color scheme"), schemes.Label(schemes.ChoiceOf(ValueAt(data, pf::kColorScheme)))));
+    }
     return rows;
 }
 

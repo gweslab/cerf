@@ -299,7 +299,8 @@ A parameter is one of two kinds:
 - A configuration sets something on the board that is not a part, for
   example the MIPS16EN pin. It never shows as a part. A configuration also
   carries a level that the board wires, for example a strap or a hardware
-  revision.
+  revision. A configuration offers all of its `enum_values`, so its row gives only
+  its `default`.
 
 A part picker offers a part that a user can change on the real device while it is
 off. The user solders it, plugs it in or connects it. The `values` list of the row

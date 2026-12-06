@@ -1,7 +1,11 @@
 - version: v10.3
   date: TBA
-  changes: |
-    No user affecting changes yet
+  devices: 
+    new: |
+      Casio Cassiopeia E-100 support
+  guest_additions:
+    new: |
+      Win32 color schemes now live as raw values in your configuration, so now you can edit it directly if you want your scheme
 
 - version: v10.2
   date: 03 December 2026

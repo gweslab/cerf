@@ -40,10 +40,18 @@ Don't update changelog or generate READMEs - keep that for maintainers.
 
 A low-quality contribution might be one of these:
 
+### (developers)
+
 - It damages the code quality or the emulator quality, suggesting that the author doesn't understand programming principles or doesn't want to respect those and the project rules
 - It leads to unhealthy communication patterns with a reviewer (e.g., psychological manipulation, persuading to merge shitty code into the tree, etc.) and endless review cycles.
 - The author doesn't understand the code he wrote, doesn't know what a code editor is (e.g., VS Code) or doesn't use one, and doesn't know how to use GitHub or Git itself. A general understanding is absent.
 - You want other contributors/reviewer to give you lessons and teach you how to code, or your failures form a shape where a reviewer has to teach you step by step. Programming lessons are paid.
+
+### (creating tickets?)
+
+- You violate the ticket template enough (by not providing additional details, steps to reproduce, turning it into a guess work) so working with your ticket or just reading it turns into a pain.
+- Unhealthy communications in any way/pattern.
+- Any other unhealthy patterns. For example, you invent crashes by tweaking dangerous options in the emulator. You invent crashes by using shady software for guest that most likely was never supported to work there. Emulator is a software for advanced users. You should not use it if you don't get it.
 
 Of course, this is all subjective - you may have a worse level of understanding or even a better one than the author of the project. We are talking specifically about unhealthy attempts to contribute to the project. It's fine when you make a mistake due to a lower level of experience. It's bad when you vibe code and can't explain the output.
 

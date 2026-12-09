@@ -252,6 +252,12 @@ type of the socket of that connector.** A host that CERF plays itself is such a
 device too. Such a device is never a machine object that the board attaches at
 setup.
 
+The connector of a device is the bus that it uses. A device that uses the serial
+or USB wires of a connector is an insertable type of the socket of those wires.
+This holds on every board that has such a socket. A dock, a cradle or a cable that
+only brings out those wires is that socket, never a second home of the device. A
+socket class offers the same insertable types wherever it is mounted.
+
 **A command that needs input from a person asks for it through
 `MachineRequests`.**
 

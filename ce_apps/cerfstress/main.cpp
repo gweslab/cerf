@@ -186,6 +186,85 @@ static DWORD WINAPI TimerChurnThread(LPVOID) {
     }
 }
 
+typedef BOOL (WINAPI *PFN_CeSetThreadPriority)(HANDLE, int);
+typedef MMRESULT (WINAPI *PFN_waveInOpen)(LPHWAVEIN, UINT, LPCWAVEFORMATEX, DWORD, DWORD, DWORD);
+typedef MMRESULT (WINAPI *PFN_waveInPrepareHeader)(HWAVEIN, LPWAVEHDR, UINT);
+typedef MMRESULT (WINAPI *PFN_waveInAddBuffer)(HWAVEIN, LPWAVEHDR, UINT);
+typedef MMRESULT (WINAPI *PFN_waveInStart)(HWAVEIN);
+typedef MMRESULT (WINAPI *PFN_waveInReset)(HWAVEIN);
+
+static DWORD WINAPI SpinThread(LPVOID) {
+    PFN_CeSetThreadPriority csp =
+        (PFN_CeSetThreadPriority)Sym(L"CeSetThreadPriority");
+    DWORD n = 0;
+    if (!csp) { Say(L"spin no-api", 0, 0); return 0; }
+    csp(GetCurrentThread(), 248);
+    for (;;) {
+        DWORD start;
+        Sleep(2000);
+        start = GetTickCount();
+        while (GetTickCount() - start < 150u) {}
+        Say(L"spin done", ++n, GetTickCount());
+    }
+}
+
+static DWORD WINAPI RecordThread(LPVOID) {
+    PFN_waveInOpen          iopen = (PFN_waveInOpen)Sym(L"waveInOpen");
+    PFN_waveInPrepareHeader iprep = (PFN_waveInPrepareHeader)Sym(L"waveInPrepareHeader");
+    PFN_waveInAddBuffer     iadd  = (PFN_waveInAddBuffer)Sym(L"waveInAddBuffer");
+    PFN_waveInStart         istart = (PFN_waveInStart)Sym(L"waveInStart");
+    PFN_waveInReset         ireset = (PFN_waveInReset)Sym(L"waveInReset");
+    const DWORD  kCount = 2205u;
+    HWAVEIN      hwi = NULL;
+    WAVEFORMATEX wf;
+    WAVEHDR      hdrs[CERF_AUDIO_HDRS];
+    short*       buf;
+    DWORD        i, blk = 0, round = 0;
+    MMRESULT     rc;
+
+    if (!iopen || !iprep || !iadd || !istart || !ireset) { Say(L"record no-api", 0, 0); return 0; }
+    buf = (short*)VirtualAlloc(NULL, kCount * sizeof(short) * CERF_AUDIO_HDRS, MEM_COMMIT,
+                               PAGE_READWRITE);
+    if (buf == NULL) { Say(L"record no-alloc", 0, 0); return 0; }
+    ZeroBytes((BYTE*)&wf, sizeof(wf));
+    wf.wFormatTag      = WAVE_FORMAT_PCM;
+    wf.nChannels       = 1;
+    wf.nSamplesPerSec  = 11025u;
+    wf.wBitsPerSample  = 16;
+    wf.nBlockAlign     = 2;
+    wf.nAvgBytesPerSec = 11025u * 2u;
+    rc = iopen(&hwi, WAVE_MAPPER, &wf, 0, 0, CALLBACK_NULL);
+    Say(L"record open rc", rc, 0);
+    if (rc != MMSYSERR_NOERROR) return 0;
+    for (i = 0; i < CERF_AUDIO_HDRS; ++i) {
+        ZeroBytes((BYTE*)&hdrs[i], sizeof(WAVEHDR));
+        hdrs[i].lpData         = (LPSTR)(buf + i * kCount);
+        hdrs[i].dwBufferLength = kCount * sizeof(short);
+        iprep(hwi, &hdrs[i], sizeof(WAVEHDR));
+    }
+    for (;;) {
+        DWORD start = GetTickCount();
+        for (i = 0; i < CERF_AUDIO_HDRS; ++i) {
+            hdrs[i].dwFlags &= ~WHDR_DONE;
+            iadd(hwi, &hdrs[i], sizeof(WAVEHDR));
+        }
+        rc = istart(hwi);
+        Say(L"record start rc", rc, ++round);
+        while (GetTickCount() - start < 3000u) {
+            for (i = 0; i < CERF_AUDIO_HDRS; ++i) {
+                if (!(hdrs[i].dwFlags & WHDR_DONE)) continue;
+                Say(L"record block bytes", hdrs[i].dwBytesRecorded, ++blk);
+                hdrs[i].dwFlags &= ~WHDR_DONE;
+                iadd(hwi, &hdrs[i], sizeof(WAVEHDR));
+            }
+            Sleep(20);
+        }
+        rc = ireset(hwi);
+        Say(L"record reset rc", rc, round);
+        Sleep(500);
+    }
+}
+
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPWSTR lpCmdLine, int) {
     DWORD  level = 2;
     HANDLE t;
@@ -211,6 +290,16 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPWSTR lpCmdLine, int) {
     if (level >= 2u) {
         t = CreateThread(NULL, 0, AudioThread, NULL, 0, NULL);
         Say(L"audio thread", (DWORD)t, 0);
+        if (t != NULL) CloseHandle(t);
+    }
+    if (level >= 3u) {
+        t = CreateThread(NULL, 0, SpinThread, NULL, 0, NULL);
+        Say(L"spin thread", (DWORD)t, 0);
+        if (t != NULL) CloseHandle(t);
+    }
+    if (level >= 4u) {
+        t = CreateThread(NULL, 0, RecordThread, NULL, 0, NULL);
+        Say(L"record thread", (DWORD)t, 0);
         if (t != NULL) CloseHandle(t);
     }
     for (;;) Sleep(1000);

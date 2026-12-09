@@ -51,7 +51,7 @@ This is the core operating method for each task. It is not only for debugging. T
 
 ## Scaffolding Lifecycle
 
-Scaffolding is debugging code that you write outside `libCerfCore/src/tracing/<bundle>/`. A file in that directory is a locally stored debugging file, and this section does not apply to it.
+Scaffolding is debugging code that you write in the emulator libraries or the frontend, outside `libCerfCore/src/tracing/<bundle>/`. A file in that directory is a locally stored debugging file, and this section does not apply to it.
 
 - **Scaffolding is a debt the next session inherits, not a tool it finds.** Temporary instrumentation outlives the session that wrote it. Record it where a later session receives it as an obligation to remove, never only as an asset to reuse. A durable record that lists it under what was built, and nowhere under what must be deleted, reads to the next session as inventory. The cleanup then never happens, and the scaffolding collects across sessions inside the fragile trees it targets.
 - **The set of your scaffolding is the working diff, never what you remember writing.** A cleanup scoped to the edits of the current context window leaves every older one in place. Anything past that boundary reads as part of the environment. Reconcile the whole diff against the investigation record before you call any cleanup done.

@@ -170,6 +170,20 @@ def joined(lines, start, end):
     return "\n".join(lines[start - 1:end])
 
 
+def anchors(blob, text):
+    found = set()
+    at = blob.find(text)
+    while at >= 0:
+        rest = blob[at + len(text):].split("\n")[1:]
+        found.add(next((ln.strip() for ln in rest if ln.strip()), None))
+        at = blob.find(text, at + 1)
+    return found
+
+
+def untouched(text, blob, old_blob):
+    return bool(anchors(blob, text) & anchors(old_blob, text))
+
+
 def comment_blocks(lower, lines, src):
     spans = []
     if lower.endswith(PY_EXTS):
@@ -268,8 +282,9 @@ def main() -> int:
         blob = tool_input.get("new_string")
     if not isinstance(blob, str) or not blob:
         return 0
+    blob = blob.replace("\r\n", "\n")
     old_blob = tool_input.get("old_string")
-    old_blob = old_blob if isinstance(old_blob, str) else ""
+    old_blob = old_blob.replace("\r\n", "\n") if isinstance(old_blob, str) else ""
 
     try:
         with open(file_path, encoding="utf-8", newline="") as fh:
@@ -291,7 +306,7 @@ def main() -> int:
         text = joined(lines, start, end)
         if text not in blob:
             continue
-        if old_blob and text in old_blob:
+        if old_blob and untouched(text, blob, old_blob):
             continue
         if end - start + 1 > MAX_LINES:
             too_long.append((start, end, keep))

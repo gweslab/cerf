@@ -35,9 +35,6 @@ stock driver and the stock behavior, these routes do not apply.
 
 Delete such temporary code when you no longer need it.
 
-If you need to perform a repeating routine for your testing - save the configured save state to prevent
-redoing full device setup.
-
 ## Emulator Features
 
 - On CE 3 and older, insert an NE2000 card after the welcome wizard. The card opens a configuration

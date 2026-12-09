@@ -239,6 +239,11 @@ and a part never carries a parameter that its generic part does not have:
   `data_bits`, the width of its data bus, only when a source gives the width.
 - `dram_card` - `size_mb`.
 - `battery` - `chemistry`.
+- `mic` - `host_level_gain_db`, the sensitivity of the microphone. It is the
+  total codec input gain, in dB, that brings the speech signal of the microphone
+  to the level of a host microphone sample. The source of the value is the
+  highest default input gain among the audio drivers of the board. A part has it
+  when the codec of the board applies its input gain to host samples.
 
 The first part of a board with a width and a height gives the panel size of the
 board.

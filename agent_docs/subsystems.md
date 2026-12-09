@@ -1408,6 +1408,10 @@ directory of the host. This tree hosts the `cerf_guest`
 guest-additions display driver next to sample binaries. It is the home
 for any CERF-built CE binary.
 
+**Code that enters `ce_apps` has a chance to stay.** A probe that you add to a
+CE app for a test can stay in the tree after the test. A test change to
+`cerf_guest` is the exception.
+
 On x86-64 Linux the build runs the same toolchain through Wine. macOS and ARM64 Linux cannot
 run it, so a build there copies the CE apps of a Windows or x86-64 Linux build
 (`build.py --ce-apps-from`).

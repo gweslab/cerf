@@ -23,7 +23,7 @@ Use the automation endpoint for every run that needs input to the guest, a look 
    cerf.close()
    ```
 
-3. Before the timeout, end the session with a shutdown action through the endpoint.
+3. Close the instance with `shutdown.run action=exit` as soon as no planned step needs it. If later work can start from that moment, save a state with `state.save` before the shutdown. Call the shutdown in a `finally` block of the script that takes the last step. Do not keep an instance open while you read a result, write code or build. You can run several instances at once when each one has a step to take.
 
 To run one method from the shell, run `python -m cerf_automation --endpoint <name> call <method> key=value ...` in the `tools` folder. `python -m cerf_automation --endpoint <name> describe` lists the methods, their parameters and the event topics of the instance. Read the list there, not from memory. Scripts for common tasks are in `bundled/tools/cerf_automation/examples/`, and `docs/website/content/articles/automation.md` shows how to do each task.
 
@@ -31,8 +31,9 @@ To run one method from the shell, run `python -m cerf_automation --endpoint <nam
 
 - Never start a run with a bare `--automation`.
 - Never connect by device. Never connect to an instance that `running` lists. Other sessions run the same devices at the same time, so such a connection can reach the instance of another session.
-- Decide from the screen or from an event rather than from a fixed sleep.
-- Subscribe before the action whose event you wait for. An event that fires before the subscription is lost.
+- After each step, read the screen from `Cerf.frame()`, and choose the next step from what it shows. Wait on the screen, an event or a log line, never on a fixed sleep. A fixed time in a script is only a part of an input, for example the hold time of a press.
+- Subscribe to the event, or note the log size, before the action whose result you wait for. A wait that starts after the action misses an event or a log line that the action causes at once.
+- When the guest reaches the screen where a test starts, save a state with `state.save`. Start each later attempt from that state. Do not start it from a cold boot that repeats the setup.
 - A press or a key ends when its connection closes, and when a state load restores the machine.
 - The `save_state_*` actions write the default state image of the device. That image can belong to the user. For a test save, use `state.save` with a path of its own.
 - Do not run `save_state_suspend_host`, `save_state_poweroff_host` or `save_state_restart_host`. They act on the host computer.

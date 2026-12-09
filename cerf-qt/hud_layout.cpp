@@ -44,6 +44,35 @@ FramePoint Turned(double u, double v, HudTurn turn) {
     }
 }
 
+struct Grid {
+    double across = 1.0;
+    double down   = 1.0;
+};
+
+Grid GridOf(const HudNode& node) {
+    if (node.kind != HudNode::Kind::kRow && node.kind != HudNode::Kind::kColumn) return {};
+    const bool row = node.kind == HudNode::Kind::kRow;
+    Grid       grid{0.0, 0.0};
+    for (const HudNode& child : node.children) {
+        const Grid inner = GridOf(child);
+        if (row) {
+            grid.across += child.grow;
+            grid.down = std::max(grid.down, inner.down);
+        } else {
+            grid.down += child.grow;
+            grid.across = std::max(grid.across, inner.across);
+        }
+    }
+    return grid;
+}
+
+bool IsDevicePanel(const HudPanel& panel) { return !panel.device.empty(); }
+
+HudExtent BoardExtent(const HudPanel& panel, double base, double cross) {
+    const bool x_edge = HudAlongX(panel.side);
+    return {(x_edge ? panel.width : panel.height) * (base + cross), (x_edge ? panel.height : panel.width) * base};
+}
+
 void PlaceIndicators(const HudPanel& panel, const HudPanelPlace& place, HudArrangement& out) {
     const FrameRect& r    = place.rect;
     const double     side = std::min(r.w, r.h);
@@ -92,23 +121,45 @@ double HudOnSide(const HudInsets& insets, HudSide side) {
     }
 }
 
-HudInsets HudEdgeDepths(const std::vector<HudPanel>& panels) {
-    HudInsets depths;
-    for (const HudPanel& panel : panels)
-        HudAddToSide(depths, panel.side, HudAlongX(panel.side) ? panel.height : panel.width);
+double HudBoardKey(const DbHud& hud, const cerfcore::DbLcdPanelSize& units) {
+    if (std::none_of(hud.panels.begin(), hud.panels.end(), IsDevicePanel)) return 0.0;
+    DbHud board = hud;
+    std::erase_if(board.panels, IsDevicePanel);
+    const HudFrame frame = HudOutside(board, units.width, units.height, units);
+    return HudSmallest(HudArrange(frame).elements, HudIsControl,
+                       [](const HudPlaced& placed) { return std::min(placed.rect.w, placed.rect.h); });
+}
+
+HudExtent HudDeviceExtent(const HudPanel& panel, double key) {
+    const Grid grid   = GridOf(panel.root);
+    const bool x_edge = HudAlongX(panel.side);
+    return {(x_edge ? grid.across : grid.down) * key, (x_edge ? grid.down : grid.across) * key};
+}
+
+HudInsets HudEdgeDepths(const DbHud& hud, const cerfcore::DbLcdPanelSize& units) {
+    const double key = HudBoardKey(hud, units);
+    HudInsets    depths;
+    for (const HudPanel& panel : hud.panels) {
+        const bool   x_edge = HudAlongX(panel.side);
+        const double base   = x_edge ? units.width : units.height;
+        const double depth  = IsDevicePanel(panel) ? HudDeviceExtent(panel, key).depth : BoardExtent(panel, base, 0.0).depth;
+        HudAddToSide(depths, panel.side, depth / base);
+    }
     return depths;
 }
 
 HudFrame HudOutside(const DbHud& hud, double fb_w, double fb_h, const cerfcore::DbLcdPanelSize& units) {
-    HudFrame  frame{fb_w, fb_h, false, &hud.panels, {}};
-    HudInsets grown;
+    const double key = HudBoardKey(hud, units);
+    HudFrame     frame{fb_w, fb_h, false, &hud.panels, {}};
+    HudInsets    grown;
     for (const HudPanel& panel : hud.panels) {
-        const bool    x_edge = HudAlongX(panel.side);
-        const double  base   = x_edge ? units.width : units.height;
-        const double  cross  = x_edge ? grown.left + grown.right : grown.top + grown.bottom;
-        const double  depth  = (x_edge ? panel.height : panel.width) * base;
-        const double  along  = (x_edge ? panel.width : panel.height) * (base + cross);
-        const double  span   = (x_edge ? fb_w : fb_h) + cross;
+        const bool      x_edge = HudAlongX(panel.side);
+        const double    base   = x_edge ? units.width : units.height;
+        const double    cross  = x_edge ? grown.left + grown.right : grown.top + grown.bottom;
+        const HudExtent extent = IsDevicePanel(panel) ? HudDeviceExtent(panel, key) : BoardExtent(panel, base, cross);
+        const double    depth  = extent.depth;
+        const double    along  = extent.along;
+        const double    span   = (x_edge ? fb_w : fb_h) + cross;
         const double  lo     = -(x_edge ? grown.left : grown.top);
         const double  at     = lo + HudAligned(panel.align, span, along);
         HudPanelPlace place{{}, lo, lo + span, panel.side, HudTurn::kNone};
@@ -138,8 +189,8 @@ ContentBox HudBox(const DbHud& hud, double fb_w, double fb_h) {
 }
 
 void HudSurfaceFor(const DbHud& hud, double content_w, double content_h, double& fb_w, double& fb_h) {
-    const HudInsets depths = HudEdgeDepths(hud.panels);
-    const auto      fits   = [&](const cerfcore::DbLcdPanelSize& units, double& w, double& h) {
+    const auto fits = [&](const cerfcore::DbLcdPanelSize& units, double& w, double& h) {
+        const HudInsets depths = HudEdgeDepths(hud, units);
         w = content_w - (depths.left + depths.right) * units.height;
         h = content_h - (depths.top + depths.bottom) * units.width;
         const cerfcore::DbLcdPanelSize& chosen = hud.ScreenFor(w, h);

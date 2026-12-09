@@ -234,9 +234,18 @@ it.** It has no primary click, no grayed state, no order on a bar and no group.
 saved state of the object uses the ids of the object and of its parents as its
 key.
 
-**A machine object enters `MachineObjectTree` at setup, never on a guest
-event.** A restore refuses a saved state whose objects differ from the live
-tree.
+**A machine object is in the tree while its real object is present.** A part of
+the machine enters at setup. A device enters when it is plugged in or
+connected. A person, the host or the guest can cause that. The sockets that the
+device carries enter and leave with it.
+
+**An object that leaves the tree while CERF runs stays alive.** Its owner keeps it
+for its whole life, because jobs that a frontend posted before the removal still
+hold its pointer.
+
+A restore refuses a saved state whose machine parts differ from the live tree.
+It brings back the devices that the saved state holds, with their sockets,
+before it applies the state of each object.
 
 **A device that a person plugs into a connector of the machine is an insertable
 type of the socket of that connector.** A host that CERF plays itself is such a
@@ -252,8 +261,9 @@ notification.**
 **A machine object publishes `kChanged` when its state changes.** The code that
 changes the state publishes the event.
 
-**The owner of a device is its machine object.** A wrapper class that only
-forwards to the owner is a middle man.
+**One real-world object is one machine object.** An object that takes the
+identity, inserts, events or counters of another machine object is a middle
+man. This holds also when the object adds behavior of its own.
 
 **A card that drives a display gives a frame source to `ExternalDisplays` and
 opens no window.**
@@ -356,6 +366,13 @@ on-SoC UART and a serial PC card. The stack splits into line and personality:
   **An endpoint publishes its stop flag under the mutex of a writer that waits
   without a timeout.** A stop between the predicate check and the wait
   otherwise leaves the writer asleep, and the join hangs.
+
+  **A cradle restore changes no guest state.** An endpoint drives its modem
+  lines again in its `PostRestore`.
+
+  **A device that plugs an endpoint into a line saves its plug state in the
+  frame of the UART, ahead of the cradle state.** The UART restores the state
+  of the endpoint on the line. That endpoint must exist before this step.
 - `libCerfCore/src/peripherals/serial_pccard/` holds ONLY the PC-card consumer. The
   framework named here is board-neutral and lives in
   `libCerfCore/src/peripherals/serial/`.
@@ -390,6 +407,17 @@ in the same sample. Because of this, stream mode loses no host motion.
 
 The USB device controller of a board gives a `UsbDevicePort`. `UsbHostLink` is the
 host side of that port. `UsbHostLink` runs only on the guest thread.
+
+**The link resets a device 100 ms after the device attaches.** USB 2.0 § 7.1.7.3
+makes a host wait at least 100 ms (TATTDB) after a device attaches and before the
+reset. A guest driver can enable its pull-up before it loads its descriptors.
+Without the wait, the enumeration can read the descriptors before the driver
+loads them.
+
+**A device port calls its change listeners when a change in its state can let a
+waiting transfer move.** The link retries a transfer that got a NAK only after
+such a call. Examples of such a change are an IN endpoint that the guest fills and
+a status stage that the guest validates.
 
 **The link starts the enumeration again with a bus reset when a request gets no
 answer.** A guest can serve a setup before it serves the bus reset that came first.
@@ -542,6 +570,11 @@ boots, but it hangs on guest reboot. A startup that reads the reset cause
 takes the sleep-resume path, and warm peripheral state fails driver
 re-probes.
 
+**A soft reset that CERF starts goes through `GuestCpuReset::SoftReset`.** A
+board whose reset switch also resets parts other than the CPU registers a
+`ResetSwitch`. A plain `WarmReset` resets the CPU alone, and the guest of such
+a board can read that as a power-off.
+
 **The result of a reset must not depend on the order of the reset
 listeners.** The reset line holds every unit in reset at the same time, but
 the listeners run one after another. A write from one reset listener into
@@ -587,9 +620,6 @@ boot.** A bootloader can copy the OS image into RAM also on a reset that keeps
 RAM. The stand-in of such a bootloader replays the writes where that
 bootloader copies the image. Without the replay, that reset enters RAM that
 the guest used for other data.
-
-A warm boot from a saved image fills RAM, and flash for an image of the
-same ROM, from the image in place of the wipe.
 
 - `libCerfCore/include/cerfcore/boot/guest_cold_boot.h`, `libCerfCore/src/boot/guest_cold_boot.cpp`
 
@@ -910,6 +940,10 @@ the render and input plumbing that connects the host UI to the guest.
   guest-additions keyboard sends raw virtual keys and has no such layer. A HUD
   button shows as held while the HUD or the host keyboard holds its keys.
 
+  **A HUD key that a preset binds to a keyboard object is a key of that keyboard.** Its
+  face and its host-key hint come from the bindings of that keyboard, never from the
+  keyboard map of the board.
+
   **A HUD key changes its face on a layer only where the keyboard map of the board
   binds it on that layer.** While a key that holds a layer is down, such a HUD key
   shows the face that the HUD preset gives it for that layer. Without that face, it
@@ -936,11 +970,12 @@ the render and input plumbing that connects the host UI to the guest.
   screen in guest pixels, so a larger guest resolution does not enlarge it.
 
   **After a HUD toggle or a view turn, the desktop window takes the size of the
-  new box when it can.** This also occurs after a user resize. Some guests cannot
-  change their resolution. The guest resolution changes only when the window
-  cannot change. That occurs when the window is maximized or full screen, or when
-  the box does not fit the screen. Then a Guest Additions live resize fits the
-  guest to the canvas, if the guest supports it.
+  new box when it can.** This also occurs after a user resize, and after the device
+  pixel ratio of the window changes. Some guests cannot change their resolution.
+  The guest resolution changes only when the window cannot change. That occurs when
+  the window is maximized or full screen, or when the box does not fit the screen.
+  Then a live resize of Guest Additions fits the guest to the canvas, if the guest
+  supports it.
 
   **On the desktop, the HUD is the hardware layout of the device.** It sits around
   the framebuffer as the preset sets it, and it turns with the framebuffer.
@@ -985,14 +1020,19 @@ the render and input plumbing that connects the host UI to the guest.
   guest shows at 1:1. A later rotation or a later change of the view mode keeps that
   guest size.
 
-  **On Android, the whole HUD has one scale.** The HUD grows until its smallest
-  control has the size of a fingertip, or until a panel fills its side. It never
-  takes space that the framebuffer needs at the scale at which the HUD and the
+  **On Android, the panels of the board have one scale.** The panels of the board grow until
+  their smallest control has the size of a fingertip, or until one of them fills its side. They
+  never take space that the framebuffer needs at the scale at which the HUD and the
   framebuffer together fit the safe zone. As a result, a small key panel beside a
   large screen grows into the space that the framebuffer cannot use. On a large
-  screen, the HUD stays at the size of a fingertip, and the framebuffer gets the rest.
+  screen, the panels of the board stay at the size of a fingertip, and the framebuffer gets the rest.
   A HUD with no control, for example a HUD of indicators alone, keeps the scale of the
   framebuffer.
+
+  **A panel of a device that a person plugs in never changes the scale of the panels of the
+  board.** The panel starts at that scale. It shrinks only itself when it is longer than its
+  edge of the safe zone. It also shrinks itself when it does not fit beside the panels of the
+  board.
 
   The framebuffer fits, pans and zooms in the rest of the canvas. A touch inside the
   HUD band never reaches the guest.

@@ -1,6 +1,7 @@
 #include "external_display_window.h"
 
 #include "global_menu_bar.h"
+#include "pixel_ratio_watch.h"
 #include "qt_focus_policy.h"
 
 #include "../cerfman/manager_engine.h"
@@ -44,6 +45,10 @@ ExternalDisplayWindow::ExternalDisplayWindow(cerfcore::CerfEmulator& emu, int so
     if (NativeMenuBar::Active()) new GlobalMenuBar(*window_, *this);
     emu.Get<QtFocusPolicy>().Show(*window_);
     FitToSurface();
+    connect(new PixelRatioWatch(*window_), &PixelRatioWatch::settled, this, [this] {
+        if (Mode() == cerffrontend::ViewportMode::Integer && !window_->windowStates().testFlag(Qt::WindowMaximized))
+            FitToSurface(FitPlacement::kKeep);
+    });
     emu.Get<QtFocusPolicy>().Focus(*view_);
 }
 
@@ -59,13 +64,13 @@ void ExternalDisplayWindow::SetSurfaceSize(uint32_t w, uint32_t h) {
     FitToSurface();
 }
 
-void ExternalDisplayWindow::FitToSurface() {
+void ExternalDisplayWindow::FitToSurface(FitPlacement placement) {
     const int content_w = view_->Layout().ContentWidth();
     const int content_h = view_->Layout().ContentHeight();
     if (content_w <= 0 || content_h <= 0) return;
     if (const std::optional<WindowFit> fit =
             chrome_.PlanFit(*window_, static_cast<uint32_t>(content_w), static_cast<uint32_t>(content_h)))
-        chrome_.ApplyFit(*window_, *fit);
+        chrome_.ApplyFit(*window_, *fit, placement);
 }
 
 QStringList ExternalDisplayWindow::MenuTitles() const { return {tr("View")}; }

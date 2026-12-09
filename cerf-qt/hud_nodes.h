@@ -12,11 +12,12 @@
 #include <QVariantMap>
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
 namespace cerfcore {
-class KeyboardMap;
+struct KeyBinding;
 }
 
 namespace cerffrontend {
@@ -29,9 +30,18 @@ public:
     QList<QVariantMap>       Build(const ViewportLayout::Layout& frame, QPointF scale);
 
 private:
-    uint8_t                  HeldLayer(const cerfcore::KeyboardMap& map);
-    static cerfcore::HudFace Face(const cerfcore::HudButton& button, const cerfcore::KeyboardMap* map, uint8_t layer);
-    static bool              Renamed(const std::vector<uint8_t>& keys, const cerfcore::KeyboardMap* map);
+    struct KeyFaces {
+        const std::vector<cerfcore::KeyBinding>* bindings = nullptr;
+        uint8_t                                  layer    = 0;
+    };
+
+    KeyFaces                 StockFaces();
+    KeyFaces                 KeyboardFaces(const std::vector<std::string>& path);
+    static KeyFaces          FacesOf(const std::vector<cerfcore::KeyBinding>& bindings,
+                                     const std::function<bool(uint8_t)>& held);
+    static cerfcore::HudFace Face(const cerfcore::HudButton& button, const KeyFaces& faces);
+    static const char*       GuestLabel(const KeyFaces& faces, uint8_t vk, uint8_t layer);
+    static bool              Renamed(const std::vector<uint8_t>& keys, const KeyFaces& faces);
     void                     SetFace(QVariantMap& row, const cerfcore::HudFace& face);
     QVariantList             Lamps(const std::vector<std::string>& path);
     QVariantMap              Button(const HudShown& shown, const cerfcore::HudFace& face, bool renamed, QPointF scale,

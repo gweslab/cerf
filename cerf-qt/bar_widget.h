@@ -11,8 +11,10 @@ namespace cerffrontend {
 enum class BarGroup : int {
     Storage = 0,
     Network,
+    Serial,
     Pcmcia,
     Usb,
+    Dock,
     Indicator,
     Power,
     Debug,

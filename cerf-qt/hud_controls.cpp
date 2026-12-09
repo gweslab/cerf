@@ -1,13 +1,13 @@
 #include "hud_controls.h"
 
 #include "button_row.h"
-#include "frontend_window.h"
 #include "host_holds_release.h"
 
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/core/hud_database.h>
 #include <cerfcore/host/keyboard_router.h>
 #include <cerfcore/host/machine_indicators.h>
+#include <cerfcore/host/machine_keyboard.h>
 #include <cerfcore/host/machine_object_tree.h>
 
 #include <algorithm>
@@ -102,12 +102,6 @@ double FarDistance(const FrameRect& from, const FrameRect& to) {
 
 void HudControls::OnReady() {
     emu_.Get<HostHoldsRelease>().Add([this] { CancelAll(); });
-    emu_.Get<cerfcore::MachineObjectTree>().Subscribe([this](const cerfcore::MachineEvent& event) {
-        if (event.kind != cerfcore::MachineEventKind::kChanged ||
-            dynamic_cast<const cerfcore::MachineButton*>(event.object) == nullptr)
-            return;
-        emu_.Get<FrontendWindow>().RunOnUiThread([this] { ReleaseHidden(); });
-    });
 }
 
 void HudControls::ReleaseHidden() {
@@ -313,9 +307,13 @@ bool HudControls::Pressed(const HudNode* node) const {
 }
 
 bool HudControls::Hidden(const HudNode* node) const {
-    if (node->kind != HudNode::Kind::kButton || node->button.action.empty()) return false;
-    const auto* button =
-        dynamic_cast<const cerfcore::MachineButton*>(emu_.Get<cerfcore::MachineObjectTree>().Find(node->button.action));
+    if (node->kind != HudNode::Kind::kButton) return false;
+    if (!node->button.keyboard.empty()) {
+        const cerfcore::MachineKeyboard* keyboard = KeyboardAt(node->button.keyboard);
+        return keyboard == nullptr || !keyboard->Available();
+    }
+    if (node->button.action.empty()) return false;
+    const auto* button = emu_.Get<cerfcore::MachineObjectTree>().FindAs<cerfcore::MachineButton>(node->button.action);
     return button != nullptr && !button->Available();
 }
 
@@ -323,24 +321,54 @@ bool HudControls::HudHeld::Holds() const { return !keys.empty() || button != nul
 
 HudControls::HudHeld HudControls::TargetOf(const cerfcore::HudButton& button) const {
     HudHeld held;
-    held.keys = button.keys;
+    held.keys     = button.keys;
+    held.keyboard = button.keyboard;
     if (!button.action.empty())
-        held.button = dynamic_cast<cerfcore::MachineButton*>(emu_.Get<cerfcore::MachineObjectTree>().Find(button.action));
+        held.button = emu_.Get<cerfcore::MachineObjectTree>().FindAs<cerfcore::MachineButton>(button.action);
     return held;
 }
 
 void HudControls::Engage(const HudHeld& held) {
-    PressKeys(held.keys);
+    if (held.keyboard.empty()) PressKeys(held.keys);
+    else                       PressKeyboard(held);
     if (held.button != nullptr) held.button->Down();
 }
 
 void HudControls::Disengage(const HudHeld& held) {
     if (held.button != nullptr) held.button->Up();
-    ReleaseKeys(held.keys);
+    if (held.keyboard.empty()) ReleaseKeys(held.keys);
+    else                       ReleaseKeyboard(held);
 }
 
 bool HudControls::KeysDown(const std::vector<uint8_t>& keys) const {
     return !keys.empty() && std::all_of(keys.begin(), keys.end(), [this](uint8_t vk) { return KeyDown(vk); });
+}
+
+bool HudControls::ButtonDown(const cerfcore::HudButton& button) const {
+    if (button.keyboard.empty()) return KeysDown(button.keys);
+    const cerfcore::MachineKeyboard* keyboard = KeyboardAt(button.keyboard);
+    return keyboard != nullptr && !button.keys.empty() &&
+           std::all_of(button.keys.begin(), button.keys.end(), [keyboard](uint8_t vk) { return keyboard->Held(vk); });
+}
+
+cerfcore::MachineKeyboard* HudControls::KeyboardAt(const std::vector<std::string>& path) const {
+    return emu_.Get<cerfcore::MachineObjectTree>().FindAs<cerfcore::MachineKeyboard>(path);
+}
+
+void HudControls::PressKeyboard(const HudHeld& held) {
+    cerfcore::MachineKeyboard* keyboard = KeyboardAt(held.keyboard);
+    for (uint8_t vk : held.keys)
+        if (keyboard_count_[{held.keyboard, vk}]++ == 0 && keyboard != nullptr) keyboard->Key(vk, false);
+}
+
+void HudControls::ReleaseKeyboard(const HudHeld& held) {
+    cerfcore::MachineKeyboard* keyboard = KeyboardAt(held.keyboard);
+    for (auto it = held.keys.rbegin(); it != held.keys.rend(); ++it) {
+        const auto count = keyboard_count_.find({held.keyboard, *it});
+        if (count == keyboard_count_.end() || --count->second != 0) continue;
+        keyboard_count_.erase(count);
+        if (keyboard != nullptr) keyboard->Key(*it, true);
+    }
 }
 
 void HudControls::PressKeys(const std::vector<uint8_t>& keys) {

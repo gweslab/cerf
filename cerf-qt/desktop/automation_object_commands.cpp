@@ -44,6 +44,7 @@ const char* EventName(cerfcore::MachineEventKind kind) {
         case cerfcore::MachineEventKind::kInserted: return "inserted";
         case cerfcore::MachineEventKind::kEjected:  return "ejected";
         case cerfcore::MachineEventKind::kFailed:   return "failed";
+        case cerfcore::MachineEventKind::kRemoved:  return "removed";
     }
     return "";
 }
@@ -71,11 +72,19 @@ public:
         RegisterTree(server);
         RegisterSockets(server);
         RegisterLevers(server);
-        object_topic_ = server.AddTopic("object", "A machine object changed, took or lost a card, or failed.");
+        object_topic_ = server.AddTopic(
+            "object", "A machine object entered or left the machine, changed, took or lost a card, or failed.");
         emu_.Get<cerfcore::MachineObjectTree>().Subscribe([this, &server](const cerfcore::MachineEvent& event) {
-            server.Publish(object_topic_, [this, event] {
+            std::vector<std::string> left_path;
+            if (event.kind == cerfcore::MachineEventKind::kRemoved) {
+                left_path = emu_.Get<cerfcore::MachineObjectTree>().PathOf(event.parent);
+                left_path.push_back(event.object->ObjectId());
+            }
+            server.Publish(object_topic_, [this, event, left_path] {
+                AutomationJson object = emu_.Get<AutomationObjectState>().Of(*event.object);
+                if (!left_path.empty()) object["path"] = left_path;
                 return AutomationJson{{"event", EventName(event.kind)},
-                                      {"object", emu_.Get<AutomationObjectState>().Of(*event.object)},
+                                      {"object", std::move(object)},
                                       {"reason", event.reason},
                                       {"code", event.code},
                                       {"subject", event.subject}};
@@ -172,10 +181,10 @@ private:
 
     template <class T>
     T& As(const AutomationCall& call, const char* kind) {
-        auto* object = dynamic_cast<T*>(&Find(call));
-        if (object == nullptr)
-            throw AutomationError(AutomationServer::kInvalidParams, std::string("the object is not a ") + kind);
-        return *object;
+        const std::vector<std::string> path = AutomationParams(call.Params()).Strings("path");
+        if (T* object = emu_.Get<cerfcore::MachineObjectTree>().FindAs<T>(path)) return *object;
+        Find(call);
+        throw AutomationError(AutomationServer::kInvalidParams, std::string("the object is not a ") + kind);
     }
 
     void HoldButton(const AutomationCall& call, bool down) {

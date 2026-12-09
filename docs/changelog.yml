@@ -2,10 +2,12 @@
   date: TBA
   devices: 
     new: |
-      Casio Cassiopeia E-100 support
+      Casio Cassiopeia E-100 family support
+      Casio Cassiopeia BE-300/BE-500 family support
   guest_additions:
     new: |
       Win32 color schemes now live as raw values in your configuration, so now you can edit it directly if you want your scheme
+      Added BE-300 color schemes
 
 - version: v10.2
   date: 03 December 2026

@@ -20,6 +20,7 @@ public:
     using cerfcore::Service::Service;
 
     void Add(std::unique_ptr<BarWidget> widget, const cerfcore::MachineObject* object = nullptr);
+    void Remove(const cerfcore::MachineObject* object);
     std::vector<BarWidget*> Ordered();
     BarWidget*              ForObject(const cerfcore::MachineObject* object);
     uint64_t                IdOf(const BarWidget* widget);

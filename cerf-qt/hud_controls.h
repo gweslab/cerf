@@ -17,6 +17,7 @@
 
 namespace cerfcore {
 class MachineButton;
+class MachineKeyboard;
 }
 
 namespace cerffrontend {
@@ -62,20 +63,25 @@ public:
 
     bool KeyDown(uint8_t vk) const;
     bool KeysDown(const std::vector<uint8_t>& keys) const;
+    bool ButtonDown(const cerfcore::HudButton& button) const;
     bool Latched(const cerfcore::HudNode* node) const { return latched_.count(node) != 0; }
     bool Holds(HudPointer pointer) const { return pointers_.count(pointer) != 0; }
     bool Pressed(const cerfcore::HudNode* node) const;
     bool Hidden(const cerfcore::HudNode* node) const;
+    void ReleaseHidden();
 
     std::vector<uint8_t> DpadKeys(const HudShown& shown, FramePoint device) const;
 
 private:
     struct HudHeld {
         std::vector<uint8_t>     keys;
+        std::vector<std::string> keyboard;
         cerfcore::MachineButton* button = nullptr;
 
         bool Holds() const;
     };
+
+    using KeyboardKey = std::pair<std::vector<std::string>, uint8_t>;
 
     struct PointerPress {
         const cerfcore::HudNode*              node = nullptr;
@@ -104,10 +110,12 @@ private:
     const HudShown* Of(const cerfcore::HudNode* node) const;
     void            PressKeys(const std::vector<uint8_t>& keys);
     void            ReleaseKeys(const std::vector<uint8_t>& keys);
+    void            PressKeyboard(const HudHeld& held);
+    void            ReleaseKeyboard(const HudHeld& held);
+    cerfcore::MachineKeyboard* KeyboardAt(const std::vector<std::string>& path) const;
     HudHeld         TargetOf(const cerfcore::HudButton& button) const;
     void            Engage(const HudHeld& held);
     void            Disengage(const HudHeld& held);
-    void            ReleaseHidden();
 
     const cerfcore::DbHud*                         hud_ = nullptr;
     ViewportLayout::Layout                         frame_;
@@ -119,6 +127,7 @@ private:
     std::map<HudPointer, PointerPress>             pointers_;
     std::map<const cerfcore::HudNode*, HudHeld>    latched_;
     std::array<uint8_t, 256>                       count_{};
+    std::map<KeyboardKey, int>                     keyboard_count_;
 };
 
 }

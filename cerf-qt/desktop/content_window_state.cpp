@@ -14,10 +14,10 @@ std::optional<WindowFit> ContentWindowState::PlanFit(const QQuickWindow& window,
     return FitAroundContent(window, content_w, content_h);
 }
 
-void ContentWindowState::ApplyFit(QQuickWindow& window, const WindowFit& fit) const {
+void ContentWindowState::ApplyFit(QQuickWindow& window, const WindowFit& fit, FitPlacement placement) const {
     if (window.windowStates().testFlag(Qt::WindowMaximized)) window.showNormal();
     window.resize(fit.client);
-    window.setFramePosition(fit.position);
+    if (placement == FitPlacement::kCenter) window.setFramePosition(fit.position);
 }
 
 Qt::WindowStates ContentWindowState::ToggledStates() const {

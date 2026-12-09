@@ -3,6 +3,7 @@
 #include "external_display_window.h"
 #include "global_menu_bar.h"
 #include "host_menu_model.h"
+#include "pixel_ratio_watch.h"
 #include "qt_focus_policy.h"
 #include "qt_window_fit.h"
 #include "startup_scale.h"
@@ -81,6 +82,8 @@ public:
         window->setTitle(QString::fromStdString(emu_.Get<cerffrontend::WindowTitle>().Compose()));
         events_ = std::make_unique<DesktopWindowEvents>(emu_);
         window->installEventFilter(events_.get());
+        QObject::connect(new PixelRatioWatch(*window), &PixelRatioWatch::settled, events_.get(),
+                         gate_.Bind([this] { Refit(FitPlacement::kKeep); }));
         emu_.Get<QtFocusPolicy>().Show(*window);
         GuestSurface& surface = *emu_.Get<QtEmulatorWindow>().Surface();
         const int     scale   = emu_.Get<cerffrontend::StartupScale>().Factor(
@@ -148,16 +151,7 @@ public:
         FitWindowToSurface(static_cast<uint32_t>(content_w), static_cast<uint32_t>(content_h));
     }
 
-    void RefitForPresentation() override {
-        auto& win    = emu_.Get<QtEmulatorWindow>();
-        auto& follow = emu_.Get<DesktopGuestFollow>();
-        if (chrome_.IsFullscreen() || win.Window()->windowStates().testFlag(Qt::WindowMaximized)) {
-            follow.ArmLiveResize();
-            return;
-        }
-        if (!follow.FollowsGuest() && !win.Surface()->Layout().FixedScale() && !follow.LiveResizeOn()) return;
-        if (!AutoResizeToGuest()) follow.ArmLiveResize();
-    }
+    void RefitForPresentation() override { Refit(FitPlacement::kCenter); }
 
     void OnTeardownWedged() override {
         cerfcore::Log::Close();
@@ -199,7 +193,18 @@ private:
             work.height(), surf_w, surf_h);
     }
 
-    bool FitWindowToSurface(uint32_t sw, uint32_t sh) {
+    void Refit(FitPlacement placement) {
+        auto& win    = emu_.Get<QtEmulatorWindow>();
+        auto& follow = emu_.Get<DesktopGuestFollow>();
+        if (chrome_.IsFullscreen() || win.Window()->windowStates().testFlag(Qt::WindowMaximized)) {
+            follow.ArmLiveResize();
+            return;
+        }
+        if (!follow.FollowsGuest() && !win.Surface()->Layout().FixedScale() && !follow.LiveResizeOn()) return;
+        if (!AutoResizeToGuest(placement)) follow.ArmLiveResize();
+    }
+
+    bool FitWindowToSurface(uint32_t sw, uint32_t sh, FitPlacement placement = FitPlacement::kCenter) {
         auto&                          win    = emu_.Get<QtEmulatorWindow>();
         QQuickWindow&                  window = *win.Window();
         const std::optional<WindowFit> fit    = chrome_.PlanFit(window, sw, sh);
@@ -209,17 +214,17 @@ private:
         const QSize before = window.geometry().size();
         follow.ExpectResize(before, fit->client);
         const DesktopGuestFollow::Request request(follow);
-        chrome_.ApplyFit(window, *fit);
+        chrome_.ApplyFit(window, *fit, placement);
         follow.SettleResize(before, fit->client, window.geometry().size());
         return fit->whole;
     }
 
-    bool AutoResizeToGuest() {
+    bool AutoResizeToGuest(FitPlacement placement = FitPlacement::kCenter) {
         GuestSurface& surface = *emu_.Get<QtEmulatorWindow>().Surface();
         const int     sw      = surface.Layout().ContentWidth();
         const int     sh      = surface.Layout().ContentHeight();
         if (sw <= 0 || sh <= 0) return true;
-        const bool whole = FitWindowToSurface(static_cast<uint32_t>(sw), static_cast<uint32_t>(sh));
+        const bool whole = FitWindowToSurface(static_cast<uint32_t>(sw), static_cast<uint32_t>(sh), placement);
         LOG(Lcd, "DesktopEmulatorWindowHost: matched guest size %dx%d%s\n", sw, sh,
             whole ? "" : ", clamped to the screen");
         return whole;

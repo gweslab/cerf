@@ -53,7 +53,7 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
-    void                                FitToSurface();
+    void                                FitToSurface(FitPlacement placement = FitPlacement::kCenter);
     void                                RouteKey(cerfcore::CerfEmulator& emu, const QKeyEvent& event, bool key_up);
     std::vector<cerffrontend::MenuItem> ViewItems(cerfcore::CerfEmulator& emu);
 

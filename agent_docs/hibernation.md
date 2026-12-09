@@ -246,7 +246,7 @@ no `WorkerSection`. Every timer on the guest cycle clock is such a peripheral.
 insert or a battery change from a menu writes guest state while a save can run. The core function that the frontend calls takes the worker
 section, so a frontend never takes it. `EmulationFreeze` is not recursive. Code
 that already holds the section calls the function that takes none, for example
-`GuestCpuReset::WarmReset` in place of `WarmResetFromHost`.
+`GuestCpuReset::SoftReset` in place of `WarmResetFromHost`.
 
 ## The peripheral contract - MANDATORY when you create or modify a peripheral
 
@@ -296,18 +296,19 @@ that a single `RestoreState` cannot establish. The interrupt line
   (`SetInterruptPending` / re-derive `HasPendingUnmasked`). A restored INTC that
   only reloads its registers never re-arms the JIT → missed or stale IRQ → hang.
 - A **level-driving source** (GPIO edge/level lines, OST match level, an SA-1111
-  cascade) re-drives its INTC source level. See `sa11xx_intc` (`NotifyLocked`),
-  `os_timer` (`PushMatchLevel` from `PostRestore`), `sa11xx_gpio`
-  (`PublishEdgeSourcesLocked`), `sa1111_intc` (`DriveCascadeOutput`).
+  cascade) re-drives its INTC source level.
 
-`PostRestore` is a no-op default in `peripheral_base.h`. Override it only when you
-own a computed line. **Fix the whole bug class, not one instance.** If one INTC
-needs `PostRestore`, audit every INTC.
+Override `PostRestore` only when you own a computed line. **Fix the whole bug
+class, not one instance.** If one INTC needs `PostRestore`, audit every INTC.
 
 A service that is not a `Peripheral` can drive a peripheral input, for example a
 board button on a GPIO pin. Such a service registers a
 `Hibernation::RegisterPostRestoreListener` callback. Hibernation runs the callback
 after the `PostRestore` of every peripheral.
+
+**Post-restore listeners run before the Objects section restores the machine objects.** A
+step that needs the restored state of a machine object runs at the end of the
+`RestoreObjectState` of that object.
 
 ### 3. Worker-thread wrapping
 

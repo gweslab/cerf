@@ -49,6 +49,11 @@ Some boards sleep once while they boot, before the guest OS runs.
 not a sleep wake.** Some boards sleep in their boot after a cold boot only. As a result, the
 reset alone does not identify the boot sleep.
 
+**The guest idles when it executes its wait-for-interrupt instruction, also when a pending
+interrupt ends the wait at once.** Some kernels never complete an idle wait, because a request
+that they never service keeps the wait short. A sleep instruction that powers the CPU down is
+a sleep, never an idle, and so is the wait that continues it after the wake.
+
 A board whose boot sleeps registers a `BootSleep` service. Its `Waker()` names what ends
 that sleep. `ResumeSource::User` means that the board waits for the user. CERF then
 delivers the user wake when the sleep begins. `ResumeSource::Hardware` means that the

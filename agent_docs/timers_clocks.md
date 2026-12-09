@@ -27,6 +27,8 @@ rate of the SoC.
   multiplier scales the CPU rate, and with it the guest time of each cycle.
   Every timer keeps its own rate. At the default of 1, the rules on this page
   hold as written.
+- **Only work on the pacing subsystem itself changes these two values.** A run at
+  another pace measures nothing about the guest at the configured pace.
 
 ## What runs on guest time
 

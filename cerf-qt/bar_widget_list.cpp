@@ -119,7 +119,8 @@ void BarWidgetList::Activate(int row, QPointF scene_point, bool menu) {
     if (row < 0 || static_cast<size_t>(row) >= shown_.size()) return;
     const uint64_t id = shown_[static_cast<size_t>(row)].id;
     gate_.Run([&](cerfcore::CerfEmulator& emu) {
-        RunWidget(emu, emu.Get<cerffrontend::BarWidgets>().Find(id), scene_point, menu);
+        cerffrontend::BarWidget* widget = emu.Get<cerffrontend::BarWidgets>().Find(id);
+        if (widget != nullptr) RunWidget(emu, widget, scene_point, menu);
     });
 }
 

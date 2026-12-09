@@ -10,6 +10,7 @@
 #include <cerfcore/core/hud_database.h>
 #include <cerfcore/host/keyboard_map.h>
 #include <cerfcore/host/machine_indicators.h>
+#include <cerfcore/host/machine_keyboard.h>
 #include <cerfcore/host/machine_object_tree.h>
 
 #include <algorithm>
@@ -107,44 +108,63 @@ QList<QVariantMap> HudNodes::Build(const ViewportLayout::Layout& frame, QPointF 
     const FrameRect               image = frame.Rect();
     if (std::any_of(bands.begin(), bands.end(), [&image](const FrameRect& band) { return band.Overlaps(image); }))
         for (const FrameRect& band : bands) out.append(Row("band", band, scale));
-    const cerfcore::KeyboardMap* map    = emu_.TryGet<cerfcore::KeyboardMap>();
-    const uint8_t                layer  = map == nullptr ? 0 : HeldLayer(*map);
-    const auto                   side   = [scale](const HudShown& shown) {
+    const KeyFaces stock  = StockFaces();
+    const auto     side   = [scale](const HudShown& shown) {
         return std::min(shown.canvas.w / scale.x(), shown.canvas.h / scale.y());
     };
-    const double                 keycap = HudSmallest(controls.Shown(), HudIsKeycap, side);
-    const double                 unit   = keycap > 0.0 ? keycap : HudSmallest(controls.Shown(), HudIsControl, side);
+    const double   keycap = HudSmallest(controls.Shown(), HudIsKeycap, side);
+    const double   unit   = keycap > 0.0 ? keycap : HudSmallest(controls.Shown(), HudIsControl, side);
     for (const HudShown& shown : controls.Shown()) {
         if (controls.Hidden(shown.node)) continue;
-        if (shown.node->kind == HudNode::Kind::kButton)
-            out.append(Button(shown, Face(shown.node->button, map, layer), Renamed(shown.node->button.keys, map),
-                              scale, unit));
-        else if (shown.node->kind == HudNode::Kind::kSticker)   out.append(Sticker("sticker", shown, scale));
-        else if (shown.node->kind == HudNode::Kind::kIndicator) out.append(Sticker("indicator", shown, scale));
-        else                                                     out.append(Dpad(shown, scale, unit));
+        const HudNode::Kind kind = shown.node->kind;
+        if (kind == HudNode::Kind::kButton) {
+            const cerfcore::HudButton& button = shown.node->button;
+            const KeyFaces faces = button.keyboard.empty() ? stock : KeyboardFaces(button.keyboard);
+            out.append(Button(shown, Face(button, faces), Renamed(button.keys, faces), scale, unit));
+        } else if (kind == HudNode::Kind::kSticker) {
+            out.append(Sticker("sticker", shown, scale));
+        } else if (kind == HudNode::Kind::kIndicator) {
+            out.append(Sticker("indicator", shown, scale));
+        } else {
+            out.append(Dpad(shown, scale, unit));
+        }
     }
     return out;
 }
 
-uint8_t HudNodes::HeldLayer(const cerfcore::KeyboardMap& map) {
+HudNodes::KeyFaces HudNodes::StockFaces() {
+    const cerfcore::KeyboardMap* map = emu_.TryGet<cerfcore::KeyboardMap>();
+    if (map == nullptr) return {};
     const auto& controls = emu_.Get<HudControls>();
-    for (const cerfcore::KeyBinding& b : map.Bindings())
-        if (b.layer == 0 && b.holds_layer != 0 && controls.KeyDown(b.vk)) return b.holds_layer;
-    return 0;
+    return FacesOf(map->Bindings(), [&controls](uint8_t vk) { return controls.KeyDown(vk); });
 }
 
-cerfcore::HudFace HudNodes::Face(const cerfcore::HudButton& button, const cerfcore::KeyboardMap* map, uint8_t layer) {
+HudNodes::KeyFaces HudNodes::KeyboardFaces(const std::vector<std::string>& path) {
+    const auto* keyboard = emu_.Get<cerfcore::MachineObjectTree>().FindAs<cerfcore::MachineKeyboard>(path);
+    if (keyboard == nullptr) return {};
+    return FacesOf(keyboard->Bindings(), [keyboard](uint8_t vk) { return keyboard->Held(vk); });
+}
+
+HudNodes::KeyFaces HudNodes::FacesOf(const std::vector<cerfcore::KeyBinding>& bindings,
+                                     const std::function<bool(uint8_t)>& held) {
+    for (const cerfcore::KeyBinding& b : bindings)
+        if (b.layer == 0 && b.holds_layer != 0 && held(b.vk)) return {&bindings, b.holds_layer};
+    return {&bindings, 0};
+}
+
+cerfcore::HudFace HudNodes::Face(const cerfcore::HudButton& button, const KeyFaces& faces) {
     if (!button.face.lamp.object.empty()) return button.face;
-    if (map != nullptr && layer != 0 && button.keys.size() == 1)
-        if (const char* label = map->GuestLabel(button.keys[0], layer)) {
+    if (faces.layer != 0 && button.keys.size() == 1)
+        if (const char* label = GuestLabel(faces, button.keys[0], faces.layer)) {
+            const cerfcore::KeyBindingTable table(*faces.bindings);
             for (const cerfcore::HudLayerFace& held : button.layer_faces)
-                if (map->HeldLayer(held.held) == layer) return held.face;
+                if (table.HeldLayer(held.held) == faces.layer) return held.face;
             return LabelFace(label);
         }
     if (!button.face.label.empty() || !button.face.icon.empty()) return button.face;
     std::string label;
     for (uint8_t vk : button.keys) {
-        const char* guest  = map == nullptr ? nullptr : map->GuestLabel(vk, 0);
+        const char* guest  = GuestLabel(faces, vk, 0);
         const char* legend = PcKeyLegend(vk);
         if (!label.empty()) label += '+';
         label += guest != nullptr ? std::string(guest) : legend != nullptr ? std::string(legend) : HostKeyName(vk);
@@ -157,8 +177,7 @@ void HudNodes::SetFace(QVariantMap& row, const cerfcore::HudFace& face) {
         row[QStringLiteral("lamps")]     = Lamps(face.lamp.object);
         row[QStringLiteral("lampShape")] = LampShapeName(face.lamp.shape);
     } else if (!face.display.empty()) {
-        auto* display = dynamic_cast<cerfcore::MachineCharacterDisplay*>(
-            emu_.Get<cerfcore::MachineObjectTree>().Find(face.display));
+        auto* display = emu_.Get<cerfcore::MachineObjectTree>().FindAs<cerfcore::MachineCharacterDisplay>(face.display);
         row[QStringLiteral("label")] = display == nullptr ? QString() : QString::fromStdString(display->Characters());
         row[QStringLiteral("mono")]  = true;
     } else if (!face.icon.empty()) {
@@ -170,7 +189,7 @@ void HudNodes::SetFace(QVariantMap& row, const cerfcore::HudFace& face) {
 
 QVariantList HudNodes::Lamps(const std::vector<std::string>& path) {
     auto&        tree = emu_.Get<cerfcore::MachineObjectTree>();
-    auto*        lamp = dynamic_cast<cerfcore::MachineLamp*>(tree.Find(path));
+    auto*        lamp = tree.FindAs<cerfcore::MachineLamp>(path);
     QVariantList out;
     if (lamp == nullptr) return out;
     out.append(LampRow(lamp->Lamp()));
@@ -179,10 +198,13 @@ QVariantList HudNodes::Lamps(const std::vector<std::string>& path) {
     return out;
 }
 
-bool HudNodes::Renamed(const std::vector<uint8_t>& keys, const cerfcore::KeyboardMap* map) {
-    if (map == nullptr) return false;
-    return std::any_of(keys.begin(), keys.end(), [map](uint8_t vk) {
-        const char* guest  = map->GuestLabel(vk, 0);
+const char* HudNodes::GuestLabel(const KeyFaces& faces, uint8_t vk, uint8_t layer) {
+    return faces.bindings == nullptr ? nullptr : cerfcore::KeyBindingTable(*faces.bindings).GuestLabel(vk, layer);
+}
+
+bool HudNodes::Renamed(const std::vector<uint8_t>& keys, const KeyFaces& faces) {
+    return std::any_of(keys.begin(), keys.end(), [&faces](uint8_t vk) {
+        const char* guest  = GuestLabel(faces, vk, 0);
         const char* legend = PcKeyLegend(vk);
         return guest != nullptr && (legend == nullptr || !SameKeyName(guest, legend));
     });
@@ -195,7 +217,7 @@ QVariantMap HudNodes::Button(const HudShown& shown, const cerfcore::HudFace& fac
     QVariantMap                row      = Row("button", shown.canvas, scale);
     SetFace(row, face);
     row[QStringLiteral("keyUnit")] = key_unit;
-    row[QStringLiteral("down")]    = controls.Pressed(shown.node) || controls.KeysDown(button.keys);
+    row[QStringLiteral("down")]    = controls.Pressed(shown.node) || controls.ButtonDown(button);
     row[QStringLiteral("latched")] = controls.Latched(shown.node);
     if (!controls.InsideCanvas()) {
         const std::string hint = KeyHint(button.keys);

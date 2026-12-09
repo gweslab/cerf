@@ -145,8 +145,7 @@ The reason is the text after `void`, verbatim. If that text is empty, the reason
 3. Before the reviewer returns, write your own entries to `tmp/verify/<slug>.void.md`, with the slug of the prompt file. The reply of the reviewer then cannot shape your entries.
 4. Do not show your entries to the user yet. End the turn.
 5. When the reviewer returns, run the protocol of `/session-feedback` once, for both sets of entries.
-6. In that protocol, give the entries of the reviewer first, verbatim. Give no entry that binds only one kind of agent, for example the reviewer, whoever wrote it. Such an entry does not exist.
-7. Then give each entry of your file that the reviewer does not already make. Mark each such entry as yours.
+6. In that protocol, give one merged list of both sets. Correct or drop each entry that the conversation already refuted, and say so in one line. Give no entry that binds only one kind of agent, for example the reviewer, whoever wrote it. Such an entry does not exist.
 
 A voided verdict binds nothing.
 

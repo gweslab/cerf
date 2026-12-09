@@ -117,6 +117,7 @@ const char* AutomationObjectState::KindName(MachineObjectKind kind) {
         case MachineObjectKind::kGuestCalibration:   return "guest_calibration";
         case MachineObjectKind::kUsbPort:            return "usb_port";
         case MachineObjectKind::kAudioJack:          return "audio_jack";
+        case MachineObjectKind::kDockConnector:      return "dock_connector";
     }
     return "";
 }

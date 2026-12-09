@@ -390,8 +390,20 @@ cell, and it takes no press. An example is the icon that the device prints above
 key.
 
 An action button shows only while its `MachineButton` is available, for example the
-button of a headset while a headset is plugged in. Its empty cell keeps its place in the
-layout.
+button of a headset while a headset is plugged in.
+
+A button with `keyboard`, the object path of a keyboard that a person plugs in, sends its
+`keys` to that keyboard. It shows only while that keyboard is plugged in and the guest can
+use it.
+
+A panel with `device`, the object path of a device that a person plugs in, holds the
+controls of that device. It shows only while that device is plugged in. When the device is a
+keyboard, the guest must also be able to use it. While the panel does not show, it takes no
+space. In any other panel, an empty cell keeps its place.
+
+The panel of a device takes no size from the screen, so it has no `width` or `height`. Its own grid of keys
+sets its size, and each unit is as large as the smallest control of the board. The panel
+can therefore be longer than the screen edge.
 
 A `lamp` cell shows the lamp at its `object` path. The `shape` of a lamp is `circle`, a
 round LED, or `disc`, a widened oval LED whose whole face lights. A lamp with no

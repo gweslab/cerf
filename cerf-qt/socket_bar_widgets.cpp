@@ -28,17 +28,20 @@ public:
 
     BarGroup Group() const override {
         switch (socket_.ObjectKind()) {
-            case cerfcore::MachineObjectKind::kSerialPort:  return BarGroup::Network;
-            case cerfcore::MachineObjectKind::kMediaSocket: return BarGroup::Usb;
-            case cerfcore::MachineObjectKind::kUsbPort:     return BarGroup::Usb;
-            case cerfcore::MachineObjectKind::kAudioJack:   return BarGroup::Indicator;
-            default:                                        return BarGroup::Pcmcia;
+            case cerfcore::MachineObjectKind::kSerialPort:    return BarGroup::Serial;
+            case cerfcore::MachineObjectKind::kDockConnector: return BarGroup::Dock;
+            case cerfcore::MachineObjectKind::kMediaSocket:   return BarGroup::Usb;
+            case cerfcore::MachineObjectKind::kUsbPort:       return BarGroup::Usb;
+            case cerfcore::MachineObjectKind::kAudioJack:     return BarGroup::Indicator;
+            default:                                          return BarGroup::Pcmcia;
         }
     }
 
     BarIcon Icon() const override {
         if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kAudioJack)
             return SymbolBarIcon{"headset_mic", socket_.Inserted().has_value()};
+        if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kDockConnector)
+            return SymbolBarIcon{"dock", socket_.Inserted().has_value()};
         return ResourceIcon{IconName()};
     }
 
@@ -57,7 +60,10 @@ public:
             insert = "Insert cable";
         }
         if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kMediaSocket) insert = "Insert media";
-        if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kAudioJack) insert = "Plug in";
+        if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kAudioJack ||
+            socket_.ObjectKind() == cerfcore::MachineObjectKind::kDockConnector) {
+            insert = "Plug in";
+        }
         return emu_.Get<SocketMenu>().Build(socket_, insert);
     }
 

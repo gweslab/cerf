@@ -258,8 +258,12 @@ class Cerf:
             self.call("pointer.move", x=x, y=y)
         self.call("pointer.release", x=path[-1][0], y=path[-1][1], button=button)
 
-    def press_key(self, key: Any, hold: float = 0.1, stock: bool = False) -> None:
-        self.call("keyboard.press", key=key, stock=stock)
+    def press_key(self, key: Any, hold: float = 0.1, stock: bool = False,
+                  keyboard: Optional[List[str]] = None) -> None:
+        if keyboard is None:
+            self.call("keyboard.press", key=key, stock=stock)
+        else:
+            self.call("keyboard.press", key=key, keyboard=keyboard)
         time.sleep(hold)
         self.call("keyboard.release", key=key)
 

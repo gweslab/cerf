@@ -26,6 +26,7 @@ protected:
 private:
     void OfferBelow(const cerfcore::MachineObject* parent);
     void Offer(cerfcore::MachineObject* object);
+    void Withdraw(const cerfcore::MachineObject* object);
 
     std::mutex                                  mtx_;
     std::vector<const cerfcore::MachineObject*> offered_;

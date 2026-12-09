@@ -14,6 +14,11 @@ void BarWidgets::Add(std::unique_ptr<BarWidget> widget, const cerfcore::MachineO
     entries_.push_back(Entry{std::move(widget), object, next_id_++});
 }
 
+void BarWidgets::Remove(const cerfcore::MachineObject* object) {
+    std::lock_guard<std::mutex> lk(mtx_);
+    std::erase_if(entries_, [object](const Entry& e) { return e.object == object; });
+}
+
 std::vector<BarWidget*> BarWidgets::Ordered() {
     std::vector<BarWidget*> out;
     {

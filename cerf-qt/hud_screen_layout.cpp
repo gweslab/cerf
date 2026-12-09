@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <bit>
 #include <cstdint>
+#include <limits>
 
 namespace cerffrontend {
 
@@ -17,14 +18,22 @@ using cerfcore::HudSide;
 constexpr double kFingerDp = 64.0;
 
 struct Slot {
-    HudSide side  = HudSide::kBottom;
-    HudTurn turn  = HudTurn::kNone;
-    double  along = 0.0;
-    double  depth = 0.0;
+    HudSide side   = HudSide::kBottom;
+    HudTurn turn   = HudTurn::kNone;
+    double  along  = 0.0;
+    double  depth  = 0.0;
+    bool    device = false;
+};
+
+struct Scales {
+    double board  = 0.0;
+    double device = 0.0;
+
+    double Of(const Slot& slot) const { return slot.device ? device : board; }
 };
 
 struct Fit {
-    double scale       = 0.0;
+    Scales scales;
     double framebuffer = 0.0;
 };
 
@@ -47,7 +56,11 @@ bool CanCross(const HudNode& root) {
     return root.children.size() >= longest;
 }
 
-Slot NativeSlot(const HudPanel& panel, const DbLcdPanelSize& units) {
+Slot NativeSlot(const HudPanel& panel, const DbLcdPanelSize& units, double key) {
+    if (!panel.device.empty()) {
+        const HudExtent extent = HudDeviceExtent(panel, key);
+        return {panel.side, HudTurn::kNone, extent.along, extent.depth, true};
+    }
     const bool   x_edge = HudAlongX(panel.side);
     const double edge   = x_edge ? units.width : units.height;
     return {panel.side, HudTurn::kNone, (x_edge ? panel.width : panel.height) * edge,
@@ -143,21 +156,27 @@ public:
     }
 
     Fit Measure(const std::vector<Slot>& slots) const {
-        const HudInsets depth    = Depths(slots, 1.0);
+        const HudInsets depth    = Depths(slots, Scales{1.0, 0.0});
         const double    across_x = depth.left + depth.right;
         const double    across_y = depth.top + depth.bottom;
         const double    shared   = std::min(area_w_ / (fb_w_ + across_x), area_h_ / (fb_h_ + across_y));
         const double    smallest = SmallestControl(slots);
-        double          scale    = smallest > 0.0 ? finger_px_ / smallest : shared;
-        if (across_x > 0.0) scale = std::min(scale, (area_w_ - shared * fb_w_) / across_x);
-        if (across_y > 0.0) scale = std::min(scale, (area_h_ - shared * fb_h_) / across_y);
-        for (const Slot& slot : slots)
-            scale = std::min(scale, HudAlongX(slot.side) ? area_w_ / slot.along : area_h_ / (slot.along + across_y));
-        return {scale, std::min((area_w_ - across_x * scale) / fb_w_, (area_h_ - across_y * scale) / fb_h_)};
+        Scales          scales;
+        scales.board = smallest > 0.0 ? finger_px_ / smallest : shared;
+        if (across_x > 0.0) scales.board = std::min(scales.board, (area_w_ - shared * fb_w_) / across_x);
+        if (across_y > 0.0) scales.board = std::min(scales.board, (area_h_ - shared * fb_h_) / across_y);
+        for (const Slot& slot : slots) {
+            if (slot.device) continue;
+            const double fit = HudAlongX(slot.side) ? area_w_ / slot.along : area_h_ / (slot.along + across_y);
+            scales.board     = std::min(scales.board, fit);
+        }
+        scales.device = std::min(scales.board, DeviceRoom(slots, scales.board, across_x, across_y));
+        const HudInsets all = Depths(slots, scales);
+        return {scales, std::min((area_w_ - all.left - all.right) / fb_w_, (area_h_ - all.top - all.bottom) / fb_h_)};
     }
 
-    std::vector<HudPanelPlace> Lay(const std::vector<Slot>& slots, double scale) const {
-        const HudInsets     depth = Depths(slots, scale);
+    std::vector<HudPanelPlace> Lay(const std::vector<Slot>& slots, const Scales& scales) const {
+        const HudInsets     depth = Depths(slots, Scales{scales.board, 0.0});
         const bool          moved = primary_ >= 0 && slots[primary_].side != hud_.panels[primary_].side;
         std::vector<size_t> outward;
         for (size_t i = 0; i < slots.size(); ++i)
@@ -167,11 +186,11 @@ public:
         std::vector<HudPanelPlace> out(slots.size());
         for (auto it = outward.rbegin(); it != outward.rend(); ++it) {
             const Slot&  slot   = slots[*it];
-            const double d      = slot.depth * scale;
-            const double along  = slot.along * scale;
+            const double d      = slot.depth * scales.Of(slot);
+            const double along  = slot.along * scales.Of(slot);
             const bool   x_edge = HudAlongX(slot.side);
-            const double lo     = x_edge ? 0.0 : depth.top;
-            const double hi     = x_edge ? area_w_ : area_h_ - depth.bottom;
+            const double lo     = x_edge ? (slot.device ? depth.left : 0.0) : depth.top;
+            const double hi     = x_edge ? (slot.device ? area_w_ - depth.right : area_w_) : area_h_ - depth.bottom;
             const double at     = lo + HudAligned(cerfcore::HudAlign::kCenter, hi - lo, along);
             const double off    = HudOnSide(offset, slot.side);
             FrameRect    r;
@@ -188,14 +207,31 @@ public:
     }
 
 private:
-    static HudInsets Depths(const std::vector<Slot>& slots, double scale) {
+    double DeviceRoom(const std::vector<Slot>& slots, double board, double across_x, double across_y) const {
+        const double between_x = area_w_ - across_x * board;
+        const double between_y = area_h_ - across_y * board;
+        double       room      = std::numeric_limits<double>::infinity();
+        double       device_x  = 0.0;
+        double       device_y  = 0.0;
+        for (const Slot& slot : slots) {
+            if (!slot.device) continue;
+            const bool x_edge = HudAlongX(slot.side);
+            (x_edge ? device_y : device_x) += slot.depth;
+            room = std::min(room, (x_edge ? between_x : between_y) / slot.along);
+        }
+        if (device_y > 0.0) room = std::min(room, between_y / device_y);
+        if (device_x > 0.0) room = std::min(room, between_x / device_x);
+        return std::max(room, 0.0);
+    }
+
+    static HudInsets Depths(const std::vector<Slot>& slots, const Scales& scales) {
         HudInsets depth;
-        for (const Slot& slot : slots) HudAddToSide(depth, slot.side, slot.depth * scale);
+        for (const Slot& slot : slots) HudAddToSide(depth, slot.side, slot.depth * scales.Of(slot));
         return depth;
     }
 
     double SmallestControl(const std::vector<Slot>& slots) const {
-        const HudFrame unit{area_w_, area_h_, true, &hud_.panels, Lay(slots, 1.0)};
+        const HudFrame unit{area_w_, area_h_, true, &hud_.panels, Lay(slots, Scales{1.0, 1.0})};
         return HudSmallest(HudArrange(unit).elements, HudIsControl,
                            [](const HudPlaced& placed) { return std::min(placed.rect.w, placed.rect.h); });
     }
@@ -220,10 +256,11 @@ HudFrame HudInside(const DbHud& hud, double area_w, double area_h, int quarter, 
     const bool            turned = (quarter & 1) != 0;
     const ScreenPlanner   planner(hud, area_w, area_h, turned ? tall : wide, turned ? wide : tall,
                                   kFingerDp * metrics.px_per_dp);
+    const double        key = HudBoardKey(hud, units);
     std::vector<Slot>   slots;
-    for (const HudPanel& panel : hud.panels) slots.push_back(NativeSlot(panel, units));
+    for (const HudPanel& panel : hud.panels) slots.push_back(NativeSlot(panel, units, key));
     const std::vector<Slot> chosen = area_h > area_w ? planner.Portrait(slots) : planner.Landscape(slots);
-    return {area_w, area_h, true, &hud.panels, planner.Lay(chosen, planner.Measure(chosen).scale)};
+    return {area_w, area_h, true, &hud.panels, planner.Lay(chosen, planner.Measure(chosen).scales)};
 }
 
 HudInsets HudInsideInsets(const HudFrame& frame) {

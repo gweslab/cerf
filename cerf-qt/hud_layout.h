@@ -42,11 +42,18 @@ struct HudInsets {
     double left   = 0.0;
 };
 
+struct HudExtent {
+    double along = 0.0;
+    double depth = 0.0;
+};
+
 bool           HudAlongX(cerfcore::HudSide side);
 double         HudAligned(cerfcore::HudAlign align, double span, double extent);
 void           HudAddToSide(HudInsets& insets, cerfcore::HudSide side, double value);
 double         HudOnSide(const HudInsets& insets, cerfcore::HudSide side);
-HudInsets      HudEdgeDepths(const std::vector<cerfcore::HudPanel>& panels);
+double         HudBoardKey(const cerfcore::DbHud& hud, const cerfcore::DbLcdPanelSize& units);
+HudExtent      HudDeviceExtent(const cerfcore::HudPanel& panel, double key);
+HudInsets      HudEdgeDepths(const cerfcore::DbHud& hud, const cerfcore::DbLcdPanelSize& units);
 HudFrame       HudOutside(const cerfcore::DbHud& hud, double fb_w, double fb_h, const cerfcore::DbLcdPanelSize& units);
 ContentBox     HudBox(const cerfcore::DbHud& hud, double fb_w, double fb_h);
 void           HudSurfaceFor(const cerfcore::DbHud& hud, double content_w, double content_h, double& fb_w, double& fb_h);

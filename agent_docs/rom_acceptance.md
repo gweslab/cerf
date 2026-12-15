@@ -26,7 +26,8 @@ those devices path 1 is wrong, however well it seems to boot.
 ## Path 1: the shortcut (`RomParserService`)
 
 CERF reads a generic Windows CE ROM container, places the XIP regions in memory and
-starts the kernel directly. It skips the OEM bootloader.
+starts the kernel directly. It skips the OEM bootloader, so it serves only an image
+that holds no bootloader (`boot_loaders.md`).
 
 Path 1 works because of the design of Windows CE. Windows CE lets a ROM container
 go anywhere and boot in any way (*Inside Windows CE*). The bootloader only

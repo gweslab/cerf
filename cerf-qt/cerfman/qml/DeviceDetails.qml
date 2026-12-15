@@ -60,6 +60,7 @@ ColumnLayout {
                 delegate: FeatureIcon {
                     required property var modelData
                     icon: modelData.icon
+                    symbol: modelData.symbol
                     tip: modelData.tip
                 }
             }

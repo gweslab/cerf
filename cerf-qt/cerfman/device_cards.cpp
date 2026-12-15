@@ -162,13 +162,16 @@ QVariantMap DeviceCards::Details(const QString& name) const {
     }
 
     QStringList        icons;
+    QStringList        symbols;
     QList<QStringList> icon_names;
     for (const BoardCatalog::UnsupportedPart& part : boards.UnsupportedParts(device.meta.board_id)) {
-        const QString icon = QString::fromStdString(part.icon);
-        qsizetype     at   = icons.indexOf(icon);
-        if (at < 0) {
-            at = icons.size();
+        const QString icon   = QString::fromStdString(part.icon);
+        const QString symbol = QString::fromStdString(part.symbol);
+        qsizetype     at     = 0;
+        while (at < icons.size() && (icons[at] != icon || symbols[at] != symbol)) ++at;
+        if (at == icons.size()) {
             icons.append(icon);
+            symbols.append(symbol);
             icon_names.append(QStringList());
         }
         icon_names[at].append(part.name);
@@ -177,6 +180,7 @@ QVariantMap DeviceCards::Details(const QString& name) const {
     for (qsizetype i = 0; i < icons.size(); ++i)
         unsupported_parts.append(QVariantMap{
             {QStringLiteral("icon"), icons[i]},
+            {QStringLiteral("symbol"), symbols[i]},
             {QStringLiteral("tip"), QStringLiteral("The emulator might produce no effect or crash if you access %1")
                                         .arg(QLocale().createSeparatedList(icon_names[i]))}});
 

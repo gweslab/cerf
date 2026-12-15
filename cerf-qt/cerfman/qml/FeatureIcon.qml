@@ -4,6 +4,7 @@ import CerfStyle
 Item {
     id: feature
     property string icon: ""
+    property string symbol: ""
     property string tip: ""
     property int size: 32
     readonly property real badgeShare: 0.42
@@ -15,7 +16,8 @@ Item {
 
     Image {
         anchors.fill: parent
-        source: IconSources.Asset(feature.icon)
+        source: feature.symbol !== "" ? IconSources.Tinted(feature.symbol, Material.foreground)
+                                      : IconSources.Asset(feature.icon)
         sourceSize: Qt.size(feature.size, feature.size)
         opacity: feature.unsupportedOpacity
     }

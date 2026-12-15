@@ -48,6 +48,7 @@ public:
 
     struct UnsupportedPart {
         std::string icon;
+        std::string symbol;
         QString     name;
     };
 

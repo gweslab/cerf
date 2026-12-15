@@ -10,6 +10,7 @@ on:
       - "libCerfCore"
       - "assets/cerf.ico"
       - "assets/icons_sources/**"
+      - "external/material_symbols/**"
       - "tools/board_database.py"
       - "tools/build_site.py"
       - "tools/changelog.py"

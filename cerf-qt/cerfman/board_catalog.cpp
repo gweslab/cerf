@@ -123,10 +123,11 @@ std::vector<BoardCatalog::UnsupportedPart> BoardCatalog::UnsupportedParts(const 
     if (!board) return out;
     for (const auto& generic : emu_.Get<BoardDatabase>().GenericParts()) {
         for (const cerfcore::DbPart* p : board->parts)
-            if (p->generic_part_id == generic.id && !p->supported) out.push_back({generic.icon, PartLabel(*p)});
+            if (p->generic_part_id == generic.id && !p->supported)
+                out.push_back({generic.icon, generic.symbol, PartLabel(*p)});
         for (const cerfcore::DbFeature& f : board->features)
             if (f.generic_part_id == generic.id && !f.supported)
-                out.push_back({generic.icon, QString::fromStdString(generic.name)});
+                out.push_back({generic.icon, generic.symbol, QString::fromStdString(generic.name)});
     }
     return out;
 }

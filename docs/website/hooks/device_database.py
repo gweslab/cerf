@@ -3,9 +3,10 @@ import json
 
 from board_database import (BOARD_FAMILIES_BY_ID, BOARDS, GENERIC_PARTS, board_sort_key, part_label, soc_family_of,
                             soc_of, sort_text)
-from build_site import ICONS_DIR
+from build_site import ICONS_DIR, SYMBOLS_DIR
 
 ICONS_URL = '/' + ICONS_DIR
+SYMBOLS_URL = '/' + SYMBOLS_DIR
 UNSUPPORTED_BADGE = 'unsupported_badge'
 CPU_ICON = 'board'
 
@@ -35,16 +36,23 @@ def _arch_chip(arch):
     return f'<span class="cerf-db-arch" style="background: {_chip_color(arch)}">{html.escape(arch)}</span>'
 
 
-def _icon(icon, supported, title):
+def _picture(icon, symbol, title):
+    if symbol:
+        return (f'<span class="cerf-db-symbol" role="img" aria-label="{html.escape(title)}" '
+                f'style="--cerf-symbol: url(\'{SYMBOLS_URL}/{html.escape(symbol)}.svg\')"></span>')
+    return f'<img src="{ICONS_URL}/{html.escape(icon)}.svg" alt="{html.escape(title)}"/>'
+
+
+def _icon(icon, supported, title, symbol=''):
     badge = '' if supported else (f'<img class="cerf-db-badge" src="{ICONS_URL}/{UNSUPPORTED_BADGE}.svg" '
                                   'alt=""/>')
     state = '' if supported else ' cerf-db-off'
     return (f'<span class="cerf-db-icon{state}" title="{html.escape(title)}">'
-            f'<img src="{ICONS_URL}/{html.escape(icon)}.svg" alt="{html.escape(title)}"/>{badge}</span>')
+            f'{_picture(icon, symbol, title)}{badge}</span>')
 
 
-def _row(icon, supported, title, content):
-    return f'<li>{_icon(icon, supported, title)}<span class="cerf-db-row-text">{content}</span></li>'
+def _row(icon, supported, title, content, symbol=''):
+    return f'<li>{_icon(icon, supported, title, symbol)}<span class="cerf-db-row-text">{content}</span></li>'
 
 
 def _part_entries(board, generic):
@@ -64,7 +72,7 @@ def _part_rows(board):
     working, missing = [], []
     for part in GENERIC_PARTS:
         for supported, text in _part_entries(board, part):
-            row = _row(part['icon'], supported, part['name'], html.escape(text))
+            row = _row(part.get('icon', ''), supported, part['name'], html.escape(text), part.get('symbol', ''))
             (working if supported else missing).append(row)
     return working + missing
 

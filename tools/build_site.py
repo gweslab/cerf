@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 
+from board_database import GENERIC_PARTS
 from changelog import CHANGELOG_YML
 from product_facts import ASSET_ICONS_DIR, LOGO_ASSET
 from svg_raster import intrinsic_size, render_svg
@@ -15,6 +16,8 @@ SITE      = os.path.join(ROOT, 'docs', 'website')
 CONTENT   = os.path.join(SITE, 'content')
 ICONS_SVG = os.path.join(ROOT, 'assets', ASSET_ICONS_DIR)
 ICONS_DIR = 'assets/icons'
+SYMBOLS_SVG = os.path.join(ROOT, 'external', 'material_symbols')
+SYMBOLS_DIR = 'assets/symbols'
 IMG_DIR   = 'assets/img'
 LOGO_ICO  = os.path.join(ROOT, 'assets', LOGO_ASSET + '.ico')
 LOGO_SVG  = os.path.join(ICONS_SVG, LOGO_ASSET + '.svg')
@@ -38,13 +41,19 @@ def served_path(source):
 BAND_PNG = served_path(os.path.splitext(BAND_SVG)[0] + '.png')
 
 
+def replace_svg_folder(served_dir, sources):
+    target = os.path.join(CONTENT, served_dir)
+    if os.path.isdir(target):
+        shutil.rmtree(target)
+    os.makedirs(target)
+    for svg in sources:
+        shutil.copy2(svg, os.path.join(target, os.path.basename(svg)))
+
+
 def sync_assets():
-    icons = os.path.join(CONTENT, ICONS_DIR)
-    if os.path.isdir(icons):
-        shutil.rmtree(icons)
-    os.makedirs(icons)
-    for svg in glob.glob(os.path.join(ICONS_SVG, '*.svg')):
-        shutil.copy2(svg, os.path.join(icons, os.path.basename(svg)))
+    replace_svg_folder(ICONS_DIR, glob.glob(os.path.join(ICONS_SVG, '*.svg')))
+    symbols = sorted({part['symbol'] for part in GENERIC_PARTS if 'symbol' in part})
+    replace_svg_folder(SYMBOLS_DIR, [os.path.join(SYMBOLS_SVG, name + '.svg') for name in symbols])
 
     os.makedirs(os.path.join(CONTENT, IMG_DIR), exist_ok=True)
     for src in IMAGES:

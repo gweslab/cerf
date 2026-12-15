@@ -507,14 +507,23 @@ body[data-md-color-scheme="default"] .md-nav__source {
   flex: none;
 }
 
-.md-typeset .cerf-db-icon img {
+.md-typeset .cerf-db-icon img,
+.md-typeset .cerf-db-symbol {
   width: 20px;
   height: 20px;
   vertical-align: top;
 }
 
-.md-typeset .cerf-db-off img {
+.md-typeset .cerf-db-off img,
+.md-typeset .cerf-db-off .cerf-db-symbol {
   opacity: 0.73;
+}
+
+.md-typeset .cerf-db-symbol {
+  display: inline-block;
+  background-color: currentColor;
+  -webkit-mask: var(--cerf-symbol) center / contain no-repeat;
+  mask: var(--cerf-symbol) center / contain no-repeat;
 }
 
 .md-typeset .cerf-db-icon img.cerf-db-badge {

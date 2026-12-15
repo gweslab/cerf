@@ -306,8 +306,20 @@ configuration parameter can state it. A clear fact goes into `parts/` or
 A component of the real board is always a clear fact, also when CERF does not
 model it. When a change records such a component and no generic part describes
 it, the change adds the generic part. That is a new `device_generic_parts` row
-with its own id, its own name and the same icon id as its nearest generic part.
-Another state of that icon, for example its inactive form, is a different icon.
+with its own id, its own name and a picture of that hardware. An `icon` names an
+asset of `assets/icons_sources`, and a `symbol` names a Material Symbols glyph.
+Open the picture before you name it.
+
+The picture shows the hardware that the name of the generic part names. A
+controller, a driver, a codec, a gauge or a GPU names the hardware that it
+serves. For example, the LCD controller takes the panel picture, and the fuel
+gauge takes the battery picture. An asset that shows that hardware comes first.
+Without one, the row takes the glyph that the frontend draws for that hardware,
+or else a Material Symbols glyph that shows that hardware. When no asset and no
+glyph shows that hardware, the row takes the chip picture `board`. Examples are
+a bridge, a companion chip and a sensor. Another state of an icon, for example
+its inactive form, is a different icon.
+
 A missing generic part is never a reason to leave the component out, or to put
 it into the name of another part. For example, a graphics controller beside the
 panel gets a part of its own.

@@ -4,6 +4,7 @@
 #include "host_haptics.h"
 #include "qt_emulator_window.h"
 #include "qt_menu_presenter.h"
+#include "view_turned_keys.h"
 
 #include "button_row.h"
 #include <cerfcore/host/virtual_keys.h>
@@ -46,6 +47,10 @@ void EmulatorController::MenuPicked(QObject* menu, int id) {
     gate_.Run([&action, menu, id](cerfcore::CerfEmulator& emu) { action = emu.Get<QtMenuPresenter>().Action(menu, id); });
     QMetaObject::invokeMethod(
         this, [this, action] { gate_.Run([&action](cerfcore::CerfEmulator&) { action(); }); }, Qt::QueuedConnection);
+}
+
+void EmulatorController::MenuOpening() {
+    gate_.Run([](cerfcore::CerfEmulator& emu) { emu.Get<cerffrontend::ViewTurnedKeys>().ReleaseAll(); });
 }
 
 void EmulatorController::MenuClosing() {

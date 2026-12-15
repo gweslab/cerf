@@ -22,6 +22,11 @@ BOOL    APIENTRY DrvSetPalette(DHPDEV, PALOBJ*, FLONG, ULONG, ULONG);
 ULONG   APIENTRY DrvGetModes(HANDLE, ULONG, DEVMODEW*);
 ULONG   APIENTRY DrvRealizeColor(USHORT, ULONG, ULONG*, ULONG);
 ULONG            CerfSwapRedBlue(ULONG value);
+ULONG*           CerfPaletteMasks(USHORT pal_type);
+ULONG*           CerfRgbMasks(ULONG bpp);
+BOOL             CerfRgbMasksEqual(ULONG bpp, ULONG red, ULONG green, ULONG blue);
+void             CerfRealizeColorTable(USHORT dst_type, ULONG dst_entries, ULONG* dst_palette, const ULONG* colors,
+                                       ULONG count, ULONG* realized);
 ULONG   APIENTRY DrvUnrealizeColor(USHORT, ULONG, ULONG*, ULONG);
 BOOL    APIENTRY DrvContrastControl(DHPDEV, ULONG, ULONG*);
 VOID    APIENTRY DrvPowerHandler(DHPDEV, BOOL);

@@ -1,5 +1,6 @@
 #include <windows.h>
 #include "cerf_wp7_escape.h"
+#include "cerf_caller_vm.h"
 #include "cerf_ddgpe.h"
 #include "cerf_debug_log.h"
 #include "cerf_wp7_coredll.h"
@@ -60,10 +61,6 @@
 
 #define CERF_WP7_META_MAP_BYTES        36u
 #define CERF_WP7_META_PLANE_ALIGN      8192u
-#define CERF_WP7_VM_RESERVE            0x2000u
-#define CERF_WP7_VM_RELEASE            0x8000u
-#define CERF_WP7_VM_NOACCESS           0x01u
-#define CERF_WP7_VM_RW_NOCACHE         0x204u
 #define CERF_WP7_PAD_IN_WIDTH          0
 #define CERF_WP7_PAD_IN_HEIGHT         1
 #define CERF_WP7_PAD_IN_CHROMA         4
@@ -112,16 +109,8 @@ static ULONG CerfWp7MapMetadata(SURFOBJ* pso, ULONG cjOut, DWORD* out) {
     out[0] = 0;
     DDGPESurf* s = pso ? (DDGPESurf*)pso->dhsurf : NULL;
     if (!s) return 0;
-    const CerfWp7Coredll* vm     = CerfWp7Api();
-    const HANDLE          caller = (HANDLE)vm->caller_vm();
-    LPVOID va = vm->virtual_alloc_ex(caller, NULL, CERF_WP7_META_MAP_BYTES, CERF_WP7_VM_RESERVE,
-                                     CERF_WP7_VM_NOACCESS);
+    void* va = CerfCallerMapView((BYTE*)s->Buffer() + CerfWp7MetaOffset(s), CERF_WP7_META_MAP_BYTES);
     if (!va) return 0;
-    if (!vm->virtual_copy_ex(caller, va, GetCurrentProcess(), (BYTE*)s->Buffer() + CerfWp7MetaOffset(s),
-                             CERF_WP7_META_MAP_BYTES, CERF_WP7_VM_RW_NOCACHE)) {
-        vm->virtual_free_ex(caller, va, 0, CERF_WP7_VM_RELEASE);
-        return 0;
-    }
     out[0] = (DWORD)va;
     return 1;
 }
@@ -287,8 +276,7 @@ BOOL CerfWp7Escape(SURFOBJ* pso, ULONG iEsc, ULONG cjIn, PVOID pvIn, ULONG cjOut
             return TRUE;
         case CERF_WP7_ESC_UNMAP_METADATA: {
             if (!in || cjIn != sizeof(DWORD)) return TRUE;
-            const CerfWp7Coredll* vm = CerfWp7Api();
-            *pRet = vm->virtual_free_ex((HANDLE)vm->caller_vm(), (LPVOID)in[0], 0, CERF_WP7_VM_RELEASE) ? 1 : 0;
+            *pRet = CerfCallerUnmapView((LPVOID)in[0]) ? 1 : 0;
             return TRUE;
         }
         case CERF_WP7_ESC_PAD_TILED: {

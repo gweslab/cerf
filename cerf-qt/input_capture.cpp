@@ -4,6 +4,7 @@
 #include "host_key_binding.h"
 #include "kiosk_mode.h"
 #include "pinch_simulation.h"
+#include "view_turned_keys.h"
 #include <cerfcore/host/virtual_keys.h>
 
 #include <cerfcore/core/cerf_emulator.h>
@@ -43,7 +44,7 @@ void InputCapture::OnFocusLost() {
 }
 
 void InputCapture::ForwardToGuest(uint32_t vk, bool key_up) {
-    emu_.Get<cerfcore::KeyboardRouter>().OnHostKey(static_cast<uint8_t>(NormalizeVk(vk)), key_up);
+    emu_.Get<ViewTurnedKeys>().OnHostKey(static_cast<uint8_t>(NormalizeVk(vk)), key_up);
 }
 
 bool InputCapture::OnHostKey(uint32_t vk, bool key_up) {
@@ -97,7 +98,7 @@ bool InputCapture::OnHostKey(uint32_t vk, bool key_up) {
     }
 
     if (IsCaptured()) {
-        if (emu_.Get<FrontendWindow>().CurrentTab() == FrontendWindow::Tab::Framebuffer)
+        if (key_up || emu_.Get<FrontendWindow>().CurrentTab() == FrontendWindow::Tab::Framebuffer)
             ForwardToGuest(vk, key_up);
         return true;
     }

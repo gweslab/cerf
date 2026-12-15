@@ -115,6 +115,11 @@ If the storage image does not exist, CERF can seed it from an OEM container.
 After that, the storage image is the only input, and the container is no longer
 necessary to boot.
 
+When the device flashes itself, the guest flashes itself in CERF too. CERF places
+the bootloader, and the bootloader writes the whole storage. A peripheral that the
+flashing path needs and CERF does not model yet, for example USB, is part of the
+work.
+
 - SYNC 2 seeds the factory boot region of the NAND from the `.sec` update
   container. The bootloader then enters factory recovery mode and reads the `.sec`
   over the emulated USB. It formats the NAND and flashes it fully.

@@ -1,0 +1,1 @@
+#define CGL_COMMON_LITE 1

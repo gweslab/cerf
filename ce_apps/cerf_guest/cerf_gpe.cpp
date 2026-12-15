@@ -2,19 +2,8 @@
 #include <winddi.h>
 
 #include "include/cerf_gpe.h"
-
-int CerfEGPEFormatBpp(EGPEFormat fmt) {
-    switch (fmt) {
-    case gpe1Bpp:  return 1;
-    case gpe2Bpp:  return 2;
-    case gpe4Bpp:  return 4;
-    case gpe8Bpp:  return 8;
-    case gpe16Bpp: return 16;
-    case gpe24Bpp: return 24;
-    case gpe32Bpp: return 32;
-    default:       return 32;
-    }
-}
+#include "include/cerf_ddi.h"
+#include "cerf_debug_log.h"
 
 EGPEFormat CerfEGPEFormatOfBpp(ULONG bpp) {
     switch (bpp) {
@@ -207,6 +196,65 @@ void CerfEffectiveClip(RECTL* out, const RECTL* clip, GPESurf* dst) {
     if (clip) CerfRectClamp(out, clip);
 }
 
+static ColorConverter s_direct_color_converter;
+
+void CerfUseDirectColorConversion(GPEBltParms* parms) {
+    parms->pConvert        = &ColorConverter::Convert;
+    parms->pColorConverter = &s_direct_color_converter;
+}
+
+void CerfColorRefsFromEntries(const PALETTEENTRY* table, ULONG count, ULONG* colorrefs) {
+    ULONG i;
+    for (i = 0; i < count; ++i)
+        colorrefs[i] = (ULONG)table[i].peRed | ((ULONG)table[i].peGreen << 8) | ((ULONG)table[i].peBlue << 16);
+}
+
+void CerfAttachFormatPalette(GPESurf* surf, ULONG* palette, int entries, BOOL owned) {
+    GPEFormat* format        = surf->FormatPtr();
+    format->m_pPalette       = palette;
+    format->m_PaletteEntries = entries;
+    format->m_OwnsPalette    = owned;
+}
+
+void CerfDetachFormatPalette(GPESurf* surf) {
+    GPEFormat* format = surf->FormatPtr();
+    if (format->m_OwnsPalette && format->m_pPalette) delete[] format->m_pPalette;
+    format->m_pPalette       = NULL;
+    format->m_PaletteEntries = 0;
+    format->m_OwnsPalette    = FALSE;
+}
+
+static bool CerfAttachDevicePalette(GPE* gpe, GPESurf* dst, ULONG colorrefs[256]) {
+    PALETTEENTRY*  palette = NULL;
+    unsigned short count   = 0;
+    gpe->GetPalette(&palette, &count);
+    if (!palette || count == 0 || dst->FormatPtr()->m_pPalette) return false;
+    CerfColorRefsFromEntries(palette, count, colorrefs);
+    CerfAttachFormatPalette(dst, colorrefs, (int)count, FALSE);
+    return true;
+}
+
+static void CerfIndexedSourceLookup(GPEBltParms* parms, ULONG lookup[256]) {
+    const GPEFormat* source = parms->pSrc->FormatPtr();
+    if (parms->pDst->Format() == gpe16Bpp)
+        CerfRealizeColorTable(PAL_BITFIELDS, 3, CerfRgbMasks(16), source->m_pPalette, (ULONG)source->m_PaletteEntries,
+                              lookup);
+    else
+        CerfRealizeColorTable(PAL_BGR, 0, NULL, source->m_pPalette, (ULONG)source->m_PaletteEntries, lookup);
+    parms->pLookup = lookup;
+}
+
+static void CerfPrepareFormatConversion(GPE* gpe, GPEBltParms* parms, ULONG colorrefs[256], bool* attached) {
+    *attached = false;
+    if (!parms->pSrc || parms->pSrc->Format() == parms->pDst->Format()) return;
+    if (CerfEGPEFormatBpp(parms->pSrc->Format()) < 16) {
+        if (CerfEGPEFormatBpp(parms->pDst->Format()) >= 16) CerfIndexedSourceLookup(parms, colorrefs);
+        return;
+    }
+    CerfUseDirectColorConversion(parms);
+    if (CerfEGPEFormatBpp(parms->pDst->Format()) < 16) *attached = CerfAttachDevicePalette(gpe, parms->pDst, colorrefs);
+}
+
 SCODE GPE::BltExpanded(GPESurf* pDst, GPESurf* pSrc, GPESurf* pPattern,
                        const RECT* prclDst, const RECT* prclSrc, ULONG solidColor,
                        ULONG bltFlags, ULONG rop4) {
@@ -224,11 +272,14 @@ SCODE GPE::BltExpanded(GPESurf* pDst, GPESurf* pSrc, GPESurf* pPattern,
     parms.yPositive  = 1;
     parms.blendFunction.SourceConstantAlpha = 0xFF;
 
+    ULONG colorrefs[256];
+    bool  attached = false;
+    CerfPrepareFormatConversion(this, &parms, colorrefs, &attached);
     SCODE sc = BltPrepare(&parms);
-    if (FAILED(sc)) return sc;
-    sc = (this->*parms.pBlt)(&parms);
-    if (FAILED(sc)) return sc;
-    return BltComplete(&parms);
+    if (SUCCEEDED(sc)) sc = (this->*parms.pBlt)(&parms);
+    if (SUCCEEDED(sc)) sc = BltComplete(&parms);
+    if (attached) CerfDetachFormatPalette(pDst);
+    return sc;
 }
 
 SCODE GPE::SetPalette(const PALETTEENTRY*, unsigned short, unsigned short) {
@@ -254,10 +305,6 @@ BOOL GPE::IsPaletteSettable() {
 
 BOOL GPE::GetScreenDimensions(GPEScreenProps*) {
     return FALSE;
-}
-
-ULONG* GPE::GetClearTypeRGBMasks() {
-    return NULL;
 }
 
 ULONG GPE::DrvEscape(SURFOBJ*, ULONG, ULONG, PVOID, ULONG, PVOID) {

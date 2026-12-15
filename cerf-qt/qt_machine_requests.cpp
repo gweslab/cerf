@@ -86,16 +86,21 @@ private:
         QString     title = multiple ? QStringLiteral("Choose files") : QStringLiteral("Choose file");
         QStringList filters;
         if (request.id == "compact_flash_image") title = QStringLiteral("Choose CompactFlash image");
+        if (request.id == "sd_card_image") title = QStringLiteral("Choose SD card image");
         if (request.id == "media_image") title = QStringLiteral("Choose existing media image");
         if (request.id == "sec_package") title = QStringLiteral("Choose SYNC 2 update package");
+        if (request.id == "dell_axim_image") title = QStringLiteral("Choose Dell Axim ROM image");
         if (request.id == "compact_flash_documents")
             title = QStringLiteral("Choose files to write into the CompactFlash image");
+        if (request.id == "sd_card_documents") title = QStringLiteral("Choose files to write into the SD card image");
         if (!request.extensions.empty()) {
             QStringList patterns;
             for (const std::string& ext : request.extensions) patterns << QStringLiteral("*.") + QString::fromStdString(ext);
             QString kind = QStringLiteral("CF image");
+            if (request.id == "sd_card_image") kind = QStringLiteral("SD card images");
             if (request.id == "media_image") kind = QStringLiteral("Disk images");
             if (request.id == "sec_package") kind = QStringLiteral("SYNC 2 update packages");
+            if (request.id == "dell_axim_image") kind = QStringLiteral("Dell Axim ROM images");
             filters << NameFilter(kind, patterns);
         }
         filters << AllFilesNameFilter();
@@ -118,9 +123,11 @@ private:
         const QVariantMap field{{QStringLiteral("label"), caption},
                                 {QStringLiteral("value"), static_cast<qulonglong>(request.recommended)},
                                 {QStringLiteral("unit"), QString()}};
+        const QString title = request.id == "sd_card_size_mb" ? QStringLiteral("Generate SD card image")
+                                                              : QStringLiteral("Generate CompactFlash image");
         const QVariantList values =
             RunRequestDialog(request.serial, QStringLiteral("NumberPromptDialog"),
-                             QVariantMap{{QStringLiteral("title"), QStringLiteral("Generate CompactFlash image")},
+                             QVariantMap{{QStringLiteral("title"), title},
                                          {QStringLiteral("minimum"), static_cast<qulonglong>(request.minimum)},
                                          {QStringLiteral("maximum"), static_cast<qulonglong>(request.maximum)},
                                          {QStringLiteral("fields"), QVariantList{field}}})

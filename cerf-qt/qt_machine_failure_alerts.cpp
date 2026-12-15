@@ -80,7 +80,22 @@ private:
         }
         if (event.reason == "image_build_failed") {
             alert.Show(cerfcore::AlertLevel::kError, cerfcore::AlertPlacement::kOverWindow,
-                       "Generate CompactFlash image", "The CompactFlash image could not be written: " + event.subject);
+                       "Generate card image", "The card image could not be written: " + event.subject);
+            return;
+        }
+        if (event.reason == "card_payload_too_large") {
+            alert.Show(cerfcore::AlertLevel::kError, cerfcore::AlertPlacement::kOverWindow, "Generate card image",
+                       "The chosen files need " + event.subject + " MiB, more than this card can hold.");
+            return;
+        }
+        if (event.reason == "sd_card_too_small") {
+            alert.Show(cerfcore::AlertLevel::kError, cerfcore::AlertPlacement::kOverWindow, "SD card",
+                       "This file is too small to be an SD card image: " + event.subject);
+            return;
+        }
+        if (event.reason == "sd_card_image_open_failed") {
+            alert.Show(cerfcore::AlertLevel::kError, cerfcore::AlertPlacement::kOverWindow, "SD card",
+                       "Cannot open the SD card image: " + event.subject);
             return;
         }
         if (event.reason == "image_open_failed") {
@@ -91,6 +106,12 @@ private:
         if (event.reason == "sec_package_open_failed") {
             alert.Post(cerfcore::AlertLevel::kWarning, "Factory Flashing Tool - " CERF_PRODUCT_NAME,
                        "This file is not a complete SYNC 2 update package: " + event.subject, [] {});
+            return;
+        }
+        if (event.reason == "dell_axim_image_open_failed") {
+            alert.Post(cerfcore::AlertLevel::kWarning, "ROM Update Utility - " CERF_PRODUCT_NAME,
+                       "This file is not a Dell Axim ROM image that the update utility can send: " + event.subject,
+                       [] {});
             return;
         }
 #if !CERF_DEV_MODE

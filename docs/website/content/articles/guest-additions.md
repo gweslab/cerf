@@ -14,6 +14,7 @@ Guest Additions is a very complex guest driver, that covers every Windows CE ver
 - **Shared folders.** A folder on your PC appears inside the guest as a storage card. `\CERF Storage\*`
 - **Task manager.** List, switch to and kill guest processes - and start new ones - from the host.
 - **Networking**. A virtual Ethernet adapter appears and reaches the internet even on boards which lack corresponding interfaces.
+- **OpenGL ES.** Guest Additions include their own `libGLES*.dll`, an OpenGL ES 1.1 implementation that draws the 3D of Windows Mobile games on your PC. Read [3D Gaming on Windows Mobile](3d-gaming.md) for how to set up a game.
 - **Customizations and hacks**. With Guest Additions enabled you receive a whole set of Windows appearance modifiers. Set a theme, configure fonts, force ClearType and much more. Guest Additions do automatically hack into the Windows CE shell on Ford Sync 2 and auomatically disable certificate checks for Windows Mobile ROMs.
 
 ## Screenshots

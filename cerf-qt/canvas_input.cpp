@@ -9,11 +9,11 @@
 #include "pinch_simulation.h"
 #include "view_presentation.h"
 #include "view_rotation.h"
+#include "view_turned_keys.h"
 
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/core/fatal.h>
 #include <cerfcore/host/host_pointer_input_lock.h>
-#include <cerfcore/host/keyboard_router.h>
 #include <cerfcore/host/pointer_router.h>
 #include <cerfcore/host/pointer_source.h>
 #include <cerfcore/host/relative_mouse_input.h>
@@ -108,8 +108,7 @@ bool CanvasInput::RouteOverlay(const CanvasMouse& m) {
 }
 
 void CanvasInput::SendRelative(int dx, int dy, uint32_t buttons) {
-    const FramePoint turned = FramePlacement(FrameRect{}, emu_.Get<ViewRotation>().PresentedQuarter())
-                                  .TurnDelta(FramePoint{double(dx), double(dy)});
+    const FramePoint turned = emu_.Get<ViewRotation>().TurnDelta(FramePoint{double(dx), double(dy)});
     emu_.Get<cerfcore::PointerRouter>().OnRelativeMove(static_cast<int>(turned.x), static_cast<int>(turned.y),
                                                        buttons);
 }
@@ -299,7 +298,7 @@ void CanvasInput::RefreshLock() {
 void CanvasInput::OnKey(uint32_t vk, bool key_up) {
     RefreshLock();
     if (key_up || emu_.Get<CanvasTabs>().Current() == Tab::Framebuffer)
-        emu_.Get<cerfcore::KeyboardRouter>().OnHostKey(static_cast<uint8_t>(vk), key_up);
+        emu_.Get<ViewTurnedKeys>().OnHostKey(static_cast<uint8_t>(vk), key_up);
 }
 
 }

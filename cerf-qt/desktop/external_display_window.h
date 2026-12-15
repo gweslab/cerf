@@ -37,6 +37,7 @@ public:
     Q_INVOKABLE QStringList  MenuTitles() const override;
     Q_INVOKABLE QVariantList Menu(int index, QObject* menu) override;
     Q_INVOKABLE void         MenuPicked(QObject* menu, int id) override;
+    Q_INVOKABLE void         MenuOpening() override;
     Q_INVOKABLE void         Eject();
 
     cerffrontend::ViewportMode Mode() const override;

@@ -109,3 +109,10 @@ extern "C" void CerfAllowUnsignedAppsTick(void) {
     }
     if (u->untrusted_done && u->unlock_done) u->dead = TRUE;
 }
+
+extern "C" void CerfStartAllowUnsignedApps(void) {
+    static BOOL started = FALSE;
+    if (started) return;
+    started = TRUE;
+    CerfShellWatchRegister(CerfAllowUnsignedAppsTick);
+}

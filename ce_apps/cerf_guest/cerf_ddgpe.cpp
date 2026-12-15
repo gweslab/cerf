@@ -1,6 +1,7 @@
 #include "cerf_ddgpe.h"
 #include "cerf_cursor.h"
 #include "cerf_display_mode.h"
+#include "cerf_gles_escape.h"
 #include "cerf_os_version.h"
 #include "cerf_power.h"
 #include "cerf_wp7_escape.h"
@@ -23,9 +24,6 @@ extern "C" int APIENTRY MulDiv(int a, int b, int c) {
     prod += (prod >= 0) ? (c / 2) : -(c / 2);
     return (int)(prod / c);
 }
-
-static ULONG s_CerfRgbMasks_32bpp[3] = { 0x00FF0000u, 0x0000FF00u, 0x000000FFu };
-static ULONG s_CerfRgbMasks_16bpp[3] = { 0xF800u,     0x07E0u,     0x001Fu     };
 
 CerfDDGPE::CerfDDGPE() : DDGPE() {
     m_paletteEntries = 0;
@@ -136,13 +134,15 @@ ULONG CerfDDGPE::DrvEscape(SURFOBJ* pso, ULONG iEsc, ULONG cjIn, PVOID pvIn,
     if (CerfPowerEscape(iEsc, cjOut, pvOut, &pwrRet)) return pwrRet;
     ULONG wp7Ret;
     if (CerfIsWp7() && CerfWp7Escape(pso, iEsc, cjIn, pvIn, cjOut, pvOut, &wp7Ret)) return wp7Ret;
+    ULONG glesRet;
+    if (CerfGlesEscape(this, iEsc, cjIn, pvIn, cjOut, pvOut, &glesRet)) return glesRet;
     if (iEsc == QUERYESCSUPPORT) {
         DWORD code = (pvIn && cjIn >= sizeof(DWORD)) ? *(DWORD*)pvIn : 0;
         if (code == DRVESC_GETSCREENROTATION || code == DRVESC_SETSCREENROTATION) {
             CERF_LOG_X_DEV("cerf_guest: DrvEscape QUERYESCSUPPORT rot", code);
             return 1;
         }
-        if (CerfIsPowerIoctl(code)) return 1;
+        if (CerfIsPowerIoctl(code) || CerfGlesEscapeSupported(code)) return 1;
         return GPE::DrvEscape(pso, iEsc, cjIn, pvIn, cjOut, pvOut);
     }
     if (iEsc == DRVESC_GETSCREENROTATION) {
@@ -198,12 +198,6 @@ BOOL CerfDDGPE::GetScreenDimensions(GPEScreenProps* pProps) {
     pProps->ulAspectY    = 36;
     pProps->ulAspectXY   = 51;
     return TRUE;
-}
-
-ULONG* CerfDDGPE::GetClearTypeRGBMasks() {
-    CERF_LOG_DEV("cerf_guest: GPE::GetClearTypeRGBMasks");
-    return (g_FbBpp == 16) ? s_CerfRgbMasks_16bpp
-         : (g_FbBpp == 32) ? s_CerfRgbMasks_32bpp : NULL;
 }
 
 extern "C" GPE* GetGPE() {

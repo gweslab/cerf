@@ -47,7 +47,8 @@ Item {
     }
 
     function scroll(delta) {
-        view.contentX = Math.max(0, Math.min(view.contentWidth - view.width, view.contentX - delta))
+        const start = view.originX
+        view.contentX = Math.max(start, Math.min(start + view.contentWidth - view.width, view.contentX - delta))
     }
 
     BarWidgetList {

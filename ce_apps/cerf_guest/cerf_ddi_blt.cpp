@@ -12,9 +12,6 @@ const BYTE kCerfMixToRop3[17] = {
     0x5F, 0xA0, 0xA5, 0xAA, 0xAF, 0xF0, 0xF5, 0xFA, 0xFF
 };
 
-static ULONG g_RGBPalette[4] = { 0x000000FFu, 0x0000FF00u, 0x00FF0000u, 0xFF000000u };
-static ULONG g_BGRPalette[4] = { 0x00FF0000u, 0x0000FF00u, 0x000000FFu, 0xFF000000u };
-
 static BOOL CerfSourceMatters(ROP4 r) { return ((r ^ (r >> 2)) & 0x3333u) != 0u; }
 static BOOL CerfBrushMatters(ROP4 r)  { return ((r ^ (r >> 4)) & 0x0F0Fu) != 0u; }
 static BOOL CerfMaskMatters(ROP4 r)   { return ((r ^ (r >> 8)) & 0x00FFu) != 0u; }
@@ -26,16 +23,8 @@ static void CerfSetSurfaceFormat(GPESurf* surf, XLATEOBJ* pxlo, ULONG iPal) {
 
     USHORT pal_type = (iPal == XO_SRCPALETTE) ? pxlo->iSrcType : pxlo->iDstType;
 
-    if (pal_type == PAL_BGR) {
-        fmt->m_PaletteEntries = (surf->Format() == gpe32Bpp) ? 4 : 3;
-        fmt->m_pPalette       = g_BGRPalette;
-        fmt->m_OwnsPalette    = FALSE;
-        return;
-    }
-    if (pal_type == PAL_RGB) {
-        fmt->m_PaletteEntries = (surf->Format() == gpe32Bpp) ? 4 : 3;
-        fmt->m_pPalette       = g_RGBPalette;
-        fmt->m_OwnsPalette    = FALSE;
+    if (pal_type == PAL_BGR || pal_type == PAL_RGB) {
+        CerfAttachFormatPalette(surf, CerfPaletteMasks(pal_type), (surf->Format() == gpe32Bpp) ? 4 : 3, FALSE);
         return;
     }
 
@@ -44,9 +33,7 @@ static void CerfSetSurfaceFormat(GPESurf* surf, XLATEOBJ* pxlo, ULONG iPal) {
     ULONG* palette = new ULONG[count];
     if (!palette) return;
     count = XLATEOBJ_cGetPalette(pxlo, iPal, count, palette);
-    fmt->m_pPalette       = palette;
-    fmt->m_PaletteEntries = (int)count;
-    fmt->m_OwnsPalette    = TRUE;
+    CerfAttachFormatPalette(surf, palette, (int)count, TRUE);
 }
 
 static ULONG* CerfBuildIndexedLookup(XLATEOBJ* pxlo) {
@@ -65,9 +52,7 @@ static ULONG* CerfBuildIndexedLookup(XLATEOBJ* pxlo) {
         if (dst_count > 256) dst_count = 256;
         if (dst_count) {
             XLATEOBJ_cGetPalette(pxlo, XO_DESTPALETTE, dst_count, dst_palette);
-            for (ULONG i = 0; i < src_count; ++i) {
-                lut[i] = DrvRealizeColor(PAL_INDEXED, dst_count, dst_palette, lut[i]);
-            }
+            CerfRealizeColorTable(PAL_INDEXED, dst_count, dst_palette, lut, src_count, lut);
         }
         return lut;
     }
@@ -75,17 +60,11 @@ static ULONG* CerfBuildIndexedLookup(XLATEOBJ* pxlo) {
     if (pxlo->iDstType == PAL_BITFIELDS) {
         ULONG masks[3];
         XLATEOBJ_cGetPalette(pxlo, XO_DESTPALETTE, 3, masks);
-        for (ULONG i = 0; i < src_count; ++i) {
-            lut[i] = DrvRealizeColor(PAL_BITFIELDS, 3, masks, lut[i]);
-        }
+        CerfRealizeColorTable(PAL_BITFIELDS, 3, masks, lut, src_count, lut);
         return lut;
     }
 
-    if (pxlo->iDstType == PAL_BGR) {
-        for (ULONG i = 0; i < src_count; ++i) {
-            lut[i] = CerfSwapRedBlue(lut[i]);
-        }
-    }
+    if (pxlo->iDstType == PAL_BGR) CerfRealizeColorTable(PAL_BGR, 0, NULL, lut, src_count, lut);
     return lut;
 }
 
@@ -97,8 +76,6 @@ static ULONG* CerfBuildMonoLookup(XLATEOBJ* pxlo) {
     for (ULONG i = 0; i < 256; ++i) lut[i] = (i == background) ? 1u : 0u;
     return lut;
 }
-
-static ColorConverter g_Converter;
 
 static BOOL CerfDecodeXlate(XLATEOBJ* pxlo, GPEBltParms* parms, BOOL* lookup_owned) {
     if (pxlo->iSrcType == PAL_FOURCC || pxlo->iDstType == PAL_FOURCC) {
@@ -137,18 +114,12 @@ static BOOL CerfDecodeXlate(XLATEOBJ* pxlo, GPEBltParms* parms, BOOL* lookup_own
         *lookup_owned = TRUE;
         return TRUE;
     }
-    parms->pConvert        = &ColorConverter::Convert;
-    parms->pColorConverter = &g_Converter;
+    CerfUseDirectColorConversion(parms);
     return TRUE;
 }
 
 static void CerfReleaseSurfaceFormat(GPESurf* surf) {
-    if (!surf) return;
-    GPEFormat* fmt = surf->FormatPtr();
-    if (fmt->m_OwnsPalette && fmt->m_pPalette) delete[] fmt->m_pPalette;
-    fmt->m_pPalette       = NULL;
-    fmt->m_PaletteEntries = 0;
-    fmt->m_OwnsPalette    = FALSE;
+    if (surf) CerfDetachFormatPalette(surf);
 }
 
 static BOOL CerfBltFail(GPESurf* pDst, GPESurf* pSrc, GPEBltParms* parms,

@@ -163,15 +163,15 @@ QVariantMap DeviceCards::Details(const QString& name) const {
 
     QStringList        icons;
     QList<QStringList> icon_names;
-    for (const cerfcore::DbGenericPart* part : boards.UnsupportedParts(device.meta.board_id)) {
-        const QString icon = QString::fromStdString(part->icon);
+    for (const BoardCatalog::UnsupportedPart& part : boards.UnsupportedParts(device.meta.board_id)) {
+        const QString icon = QString::fromStdString(part.icon);
         qsizetype     at   = icons.indexOf(icon);
         if (at < 0) {
             at = icons.size();
             icons.append(icon);
             icon_names.append(QStringList());
         }
-        icon_names[at].append(QString::fromStdString(part->name));
+        icon_names[at].append(part.name);
     }
     QVariantList unsupported_parts;
     for (qsizetype i = 0; i < icons.size(); ++i)

@@ -51,7 +51,7 @@ SCODE CerfDDGPE::HostLine(GPELineParms* p) {
 
     const int   W          = (int)p->pDst->Width();
     const int   dst_stride = (int)p->pDst->Stride();
-    const int   dst_bits   = CerfFormatBpp(df);
+    const int   dst_bits   = CerfEGPEFormatBpp(df);
     const ULONG budget = cerfcore::CerfVirt::kDmaPartitionSize - cerfcore::CerfVirt::kDmaPartHdrSize
                          - (ULONG)sizeof(cerfcore::CerfVirt::CerfLineDescriptor) - 64u;
 

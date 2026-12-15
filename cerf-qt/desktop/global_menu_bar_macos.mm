@@ -161,6 +161,10 @@ struct GlobalMenuBar::Native {
 - (void)menuNeedsUpdate:(NSMenu*)menu {
     native_->Fill(index_, menu);
 }
+
+- (void)menuWillOpen:(NSMenu*)menu {
+    native_->source.MenuOpening();
+}
 @end
 
 GlobalMenuBar::Native::Native(QWindow& owner, MenuSource& menus, QObject& owner_bar)

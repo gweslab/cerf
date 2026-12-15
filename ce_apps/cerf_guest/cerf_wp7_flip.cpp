@@ -2,6 +2,7 @@
 #include "cerf_wp7_flip.h"
 #include "cerf_ddgpe.h"
 #include "cerf_debug_log.h"
+#include "cerf_refresh_due.h"
 #include "cerf_wp7_coredll.h"
 #include "cerf_wp7_surface.h"
 #include "cerf_wp7_yuv.h"
@@ -53,8 +54,6 @@ typedef struct {
 #define CERF_WP7_LAYERS_B           1
 #define CERF_WP7_LAYERS_BOTH        2
 
-#define CERF_WP7_MS_PER_SECOND      1000u
-
 static BOOL   g_Wp7Flipping[CERF_WP7_FLIP_DISPLAYS];
 static HANDLE g_Wp7FreeBuffer;
 static DWORD  g_Wp7ShownAt;
@@ -79,7 +78,7 @@ static void CerfWp7PresentLayerA(DDGPESurf* surface) {
     if (surface->PhysicalAddress()) {
         CerfSetScanoutLayer(surface->PhysicalAddress(), (ULONG)surface->Width(),
                             (ULONG)surface->Height(), (ULONG)surface->Stride(),
-                            (ULONG)CerfFormatBpp(surface->Format()));
+                            (ULONG)CerfEGPEFormatBpp(surface->Format()));
         return;
     }
     CerfSetScanoutLayer(0, 0, 0, 0, 0);
@@ -248,15 +247,6 @@ static void CerfWp7PresentLayerB(DDGPESurf* s, const DWORD* record, ULONG layers
     CerfWriteFbReg(cerfcore::CerfVirt::kFbRegOverlayLayers, layers);
 }
 
-static DWORD CerfWp7RefreshDue(DWORD shown_ms, DWORD refreshes) {
-    const DWORD rate    = g_FbRefreshRate;
-    DWORD       elapsed = shown_ms - g_Wp7RefreshOrigin;
-    g_Wp7RefreshOrigin += (elapsed / CERF_WP7_MS_PER_SECOND) * CERF_WP7_MS_PER_SECOND;
-    elapsed = shown_ms - g_Wp7RefreshOrigin;
-    const DWORD frame = elapsed * rate / CERF_WP7_MS_PER_SECOND + refreshes;
-    return g_Wp7RefreshOrigin + (frame * CERF_WP7_MS_PER_SECOND + rate - 1) / rate;
-}
-
 extern "C" VOID CerfWp7FullScreenSurface(SURFOBJ* pso) {
     CERF_LOG_X_DEV("cerf_guest: WP7 full-screen surface dhsurf", (ULONG)pso->dhsurf);
     if (g_Wp7FullScreenHanded) return;
@@ -317,8 +307,8 @@ extern "C" DWORD ClaimFreeBuffer(DWORD display) {
     const USHORT id = (USHORT)display;
     if (id >= CERF_WP7_FLIP_DISPLAYS || !g_Wp7Flipping[id]) return id;
     const DWORD rc     = WaitForSingleObject(CerfWp7FreeBuffer(), INFINITE);
-    const DWORD due    = CerfWp7RefreshDue(g_Wp7ShownAt,
-                                           g_Wp7SwapInterval > 1 ? g_Wp7SwapInterval : 1);
+    const DWORD due    = CerfRefreshDue(&g_Wp7RefreshOrigin, g_FbRefreshRate, g_Wp7ShownAt,
+                                        g_Wp7SwapInterval > 1 ? g_Wp7SwapInterval : 1);
     const LONG  remain = (LONG)(due - GetTickCount());
     if (remain > 0) Sleep((DWORD)remain);
     return rc;

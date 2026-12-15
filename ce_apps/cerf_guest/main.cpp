@@ -12,6 +12,7 @@
 #include "cerfcore/peripherals/cerf_virt/cerf_virt_addr_map.h"
 #include "cerfcore/peripherals/cerf_virt/cerf_virt_color_scheme_regs.h"
 #include "cerfcore/peripherals/cerf_virt/cerf_virt_fb_regs.h"
+#include "cerf_allow_unsigned_apps.h"
 #include "cerf_autorun.h"
 #include "cerf_dma_arena.h"
 #include "cerf_ddgpe.h"
@@ -239,13 +240,9 @@ extern "C" void* CerfMapFbGlobal(void) {
     return mn->fb_global_va;
 }
 
-static ULONG s_RgbMasks_32bpp[3] = { 0x00FF0000u, 0x0000FF00u, 0x000000FFu };
-static ULONG s_RgbMasks_16bpp[3] = { 0xF800u,     0x07E0u,     0x001Fu     };
-
 extern "C" ULONG* APIENTRY DrvGetMasks(DHPDEV) {
     CERF_LOG_X_DEV("cerf_guest: DrvGetMasks bpp", g_FbBpp);
-    return (g_FbBpp == 16) ? s_RgbMasks_16bpp
-         : (g_FbBpp == 32) ? s_RgbMasks_32bpp : NULL;
+    return CerfRgbMasks(g_FbBpp);
 }
 
 extern "C" BOOL APIENTRY DrvEndDoc(SURFOBJ*, FLONG)            { CERF_LOG_DEV("cerf_guest: DrvEndDoc"); return TRUE; }
@@ -272,6 +269,7 @@ static DHPDEV APIENTRY CerfEnablePDEVWrap(
     if (result) CerfStartInputPump();
     if (result) CerfStartDriverInDriver();
     if (result) CerfAdvertiseDisplayPower();
+    if (result) CerfStartAllowUnsignedApps();
     if (result) CerfStartAutorun();
     if (result) CerfStartServicePump();
     return result;

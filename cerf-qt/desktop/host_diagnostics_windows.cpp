@@ -3,6 +3,7 @@
 
 #include <cerfcore/core/log.h>
 #include <cerfcore/platform/wide_text_win32.h>
+#include <cerfcore/platform/host_environment.h>
 #include <cerfcore/platform/host_process.h>
 
 #include <windows.h>
@@ -48,16 +49,6 @@ std::string RegString(HKEY root, const wchar_t* path, const wchar_t* name) {
 bool RegDword(HKEY root, const wchar_t* path, const wchar_t* name,
               DWORD& out) {
     return RegRead(root, path, name, REG_DWORD, &out, sizeof(out));
-}
-
-std::string EnvString(const wchar_t* name) {
-    const DWORD need = GetEnvironmentVariableW(name, nullptr, 0);
-    if (need == 0) return {};
-    std::wstring buf(need, L'\0');
-    const DWORD n = GetEnvironmentVariableW(name, &buf[0], need);
-    if (n == 0 || n >= need) return {};
-    buf.resize(n);
-    return cerfcore::WideToUtf8(buf);
 }
 
 std::wstring CurrentDirectory() {
@@ -230,7 +221,7 @@ void LogProcess() {
     const std::string machine_layer =
         exe.empty() ? std::string()
                     : RegString(HKEY_LOCAL_MACHINE, kCompatLayers, exe.c_str());
-    const std::string env_layer = EnvString(L"__COMPAT_LAYER");
+    const std::string env_layer = cerfcore::host_platform::EnvironmentValue("__COMPAT_LAYER");
     if (!user_layer.empty()) Join(layers, "user '" + user_layer + "'");
     if (!machine_layer.empty()) Join(layers, "machine '" + machine_layer + "'");
     if (!env_layer.empty()) Join(layers, "__COMPAT_LAYER '" + env_layer + "'");

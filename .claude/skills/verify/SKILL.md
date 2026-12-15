@@ -7,17 +7,17 @@ description: Spawn a hostile reviewer that checks a claim or a diff against the 
 
 If the arguments start with `void`, follow only § "Variant - `/verify void [reason]`".
 
-## Self-audit gate - mandatory before spawning
+## Self-audit gate - mandatory before every round
 
 You can name a specific, bounded rule violation in what you wrote or are about to hand back. Examples: a reader-side guard that masks a writer bug. A stub that returns fake success. A peripheral-register handler you wrote without reading its reference, so the prompt can carry no grounding for it. A hex or decimal value you computed in your head instead of through a tool. A free function that takes services as parameters. A static or global that holds service state. A comment that names a checklist filename or a `§` reference. A `LOG` site that fires per-clock and belongs in a trace file. A `x ? f(x) : 0` null-guard around a callee that already handles null.
 
-**Action: fix it yourself, in the same turn, before you spawn.** You can never spawn `/verify` while you sit on a violation you can name. After the fix, decide whether you still want `/verify` at all, because the reason to spawn often disappears with the known defect. If you still want it, spawn against the fixed target.
+**Action: fix it yourself, in the same turn, before you send the round.** You can never run `/verify` while you sit on a violation you can name. After the fix, decide whether you still want `/verify` at all, because the reason for a round often disappears with the known defect. If you still want it, send the fixed target.
 
-When you did shit: Do NOT spawn the subagent. Do NOT soften the diagnosis to justify a spawn, as in "but maybe a reviewer must double-check just in case". Do NOT start the rewrite alone, because direction-changing work waits for explicit user approval.
+When you did shit: Do NOT send the round. Do NOT soften the diagnosis to justify a round, as in "but maybe a reviewer must double-check just in case". Do NOT start the rewrite alone, because direction-changing work waits for explicit user approval.
 
 ### When the self-audit comes up clean
 
-The spawn is valid when three things hold. You looked at the target honestly. You found no rule violation you can name. You want a fresh pair of eyes for blind spots you cannot see yourself. If you catch yourself rationalizing during the self-audit, as in "this is probably fine, the reviewer will confirm it", that rationalization is the answer. The spawn is invalid. Pick Shape A or Shape B and act.
+The round is valid when three things hold. You looked at the target honestly. You found no rule violation you can name. You want a second pair of eyes for blind spots you cannot see yourself. If you catch yourself rationalizing during the self-audit, as in "this is probably fine, the reviewer will confirm it", that rationalization is the answer. The round is invalid. Fix the violation first, as the gate above says.
 
 ## Protocol
 
@@ -36,13 +36,17 @@ When the target also holds the work of somebody else, state the boundary in word
 
 A target that reaches past your own change spends the verdict on work that is not yours. The findings then call the unfinished work of somebody else a defect.
 
-If the target is ambiguous, resolve it from your own diff and the session record before you spawn. Do not guess the target.
+If the target is ambiguous, resolve it from your own diff and the session record before round 1. Do not guess the target.
 
-### 2. Spawn the subagent
+### 2. Spawn the reviewer once, then resume it
 
-When the user asks to resume, or the last verdict says `resume this agent`, do not spawn. Send the round with `SendMessage` to the agent ID of that reviewer.
+**One body of work has one reviewer, until the job is done.** Round 1 spawns it. Every later round resumes it, after a `CRITICAL` verdict and after a `LEGIT` verdict alike. Send the round with `SendMessage` to the agent ID of that reviewer, with this text and nothing else:
 
-Use the Agent tool with:
+*"Round <N>. Read the prompt file `<absolute path of tmp/verify/<slug>.md>` again, to the end."*
+
+Never spawn a second reviewer for a body of work that already has one.
+
+For round 1, use the Agent tool with:
 
 - `subagent_type: verify-reviewer` - **mandatory, never omitted.**
 - `model: opus` - **mandatory, never omitted.** Without it the reviewer runs on whatever the agent definition or the parent session supplies, which can be a smaller model. This review is the gate for guessed implementations, fabricated IDA citations and reader-side suppression. A weaker reviewer waves those through with a confident `LEGIT`. A false `LEGIT` is worse than no review, because the main agent then treats the target as cleared.
@@ -87,21 +91,21 @@ For `GROUNDING:` line for a reference you did not open, or for an address you di
 
 - `PORTED MODEL: <what> <- references/<path>/<file>:<function>`
 
-**A round after a `CRITICAL` verdict keeps the first prompt file and appends the round history.** **The prompt file you wrote for round 1 holds the base. Every later round reuses that file, and the base text in it stays verbatim.** The base holds the target description and the context that cuts against you. It also holds any `AUDIT MODE:` or `PORTED MODEL:` line, and the closing line. Never rewrite the base to describe the last fix. Never shrink the target to the files of one round. Never start a second file for the same body of work.
+**Every round after round 1 keeps the first prompt file and appends the round history.** **The prompt file you wrote for round 1 holds the base. Every later round reuses that file, and the base text in it stays verbatim.** The base holds the target description and the context that cuts against you. It also holds any `AUDIT MODE:` or `PORTED MODEL:` line, and the closing line. Never rewrite the base to describe the last fix. Never shrink the target to the files of one round. Never start a second file for the same body of work.
 
-Then add one `ROUND HISTORY` block to the file, directly above the closing neutral line. Write one entry per round that returned `CRITICAL`, oldest first:
+Then add one `ROUND HISTORY` block to the file, directly above the closing neutral line. Write one entry per earlier round, oldest first. A `LEGIT` round gets an entry when the job continued after it:
 
 ```
-ROUND HISTORY - this is round <N>. Rounds 1-<N-1> returned CRITICAL.
+ROUND HISTORY - this is round <N>.
   ROUND 1 [<verdict category, verbatim>]: <one sentence on what the finding was>.
     CLEARED: <what changed, and the file it changed in>.
-  ROUND 2 [<category>]: <finding>.
-    CLEARED: <what changed, and where>.
+  ROUND 2 [LEGIT]: <one sentence on the work that continued after the verdict>.
+    ADDED: <what changed, and where>.
 ```
 
-Each round appends its own entry and edits nothing above that entry. The block grows, and the base stays frozen. A `CLEARED` line can also state where you are unsure that the fix is right. The frozen base carries only the doubts of round 1. A spawned reviewer has no memory of any earlier round. A prompt that shrinks to the last fix leaves the rest of the work unreviewed. Fixes also regress. A change in round 4 can reintroduce the defect of round 1. Only a reviewer that holds the whole target and the whole history finds that regression.
+Each round appends its own entry and edits nothing above that entry. The block grows, and the base stays frozen. A `CLEARED` or `ADDED` line can also state where you are unsure that the change is right. The frozen base carries only the doubts of round 1. A prompt that shrinks to the last fix leaves the rest of the work unreviewed. Fixes also regress. A change in round 4 can reintroduce the defect of round 1. Only a reviewer that holds the whole target and the whole history finds that regression.
 
-The prompt file carries the base across a compaction and a session boundary. Carry the path of the file and the agent ID of the last reviewer into your compaction summary.
+The prompt file carries the base across a compaction and a session boundary. Carry the path of the file and the agent ID of its reviewer into your compaction summary.
 
 Never do anything about the file a reviewer verifies. Prefer ending the turn until results is here. A running reviewer stops only on the user's order.
 

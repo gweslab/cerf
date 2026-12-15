@@ -12,7 +12,7 @@ CerfAliasKind CerfDDGPE::BltAliasKind(GPEBltParms* p) {
     if (!same) return kCerfAliasNone;
 
     if (p->pSrc->Stride() != p->pDst->Stride() ||
-        CerfFormatBpp(p->pSrc->Format()) != CerfFormatBpp(p->pDst->Format()))
+        CerfEGPEFormatBpp(p->pSrc->Format()) != CerfEGPEFormatBpp(p->pDst->Format()))
         return kCerfAliasOpaque;
 
     const bool y_disjoint = p->prclSrc->bottom <= p->prclDst->top ||
@@ -41,11 +41,8 @@ BOOL CerfDDGPE::SnapshotSource(GPEBltParms* p, GPESurf** ppTemp) {
 
     GPEFormat* sfmt = p->pSrc->FormatPtr();
     GPEFormat* tfmt = tmp->FormatPtr();
-    if (sfmt && tfmt && sfmt->m_pPalette && !tfmt->m_pPalette) {
-        tfmt->m_pPalette       = sfmt->m_pPalette;
-        tfmt->m_PaletteEntries = sfmt->m_PaletteEntries;
-        tfmt->m_OwnsPalette    = FALSE;
-    }
+    if (sfmt && tfmt && sfmt->m_pPalette && !tfmt->m_pPalette)
+        CerfAttachFormatPalette(tmp, sfmt->m_pPalette, sfmt->m_PaletteEntries, FALSE);
 
     RECTL to;
     to.left = 0; to.top = 0; to.right = sw; to.bottom = sh;

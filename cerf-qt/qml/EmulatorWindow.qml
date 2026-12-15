@@ -46,6 +46,7 @@ ScreenWindow {
             hudShown: controller.hudShown
             hudAvailable: controller.hudAvailable
             onPicked: (menu, id) => controller.MenuPicked(menu, id)
+            onMenuOpening: controller.MenuOpening()
             onMenuClosing: controller.MenuClosing()
             onHudToggled: controller.ToggleHud()
         }
@@ -383,6 +384,7 @@ ScreenWindow {
         id: menuComponent
         EmulatorMenu {
             onPicked: id => controller.MenuPicked(null, id)
+            onAboutToShow: controller.MenuOpening()
             onAboutToHide: controller.MenuClosing()
         }
     }

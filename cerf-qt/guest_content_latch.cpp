@@ -1,6 +1,7 @@
 #include "guest_content_latch.h"
 
 #include <cerfcore/core/cerf_emulator.h>
+#include <cerfcore/core/content_hash.h>
 #include <cerfcore/core/log.h>
 #include <cerfcore/host/frame_renderer.h>
 #include <cerfcore/host/guest_power_notifier.h>
@@ -13,8 +14,6 @@ namespace {
 
 constexpr size_t   kSampleStride = 251;
 constexpr uint32_t kColorBits    = 0x00FFFFFFu;
-constexpr uint64_t kFnvBasis     = 14695981039346656037ull;
-constexpr uint64_t kFnvPrime     = 1099511628211ull;
 
 }
 
@@ -32,13 +31,14 @@ std::optional<GuestContentLatch::Sample> GuestContentLatch::RenderSampleLocked()
     if (w == 0 || h == 0) return std::nullopt;
     pixels_.resize(static_cast<size_t>(w) * h);
     renderer_->RenderInto(pixels_.data(), w, h);
-    Sample sample;
-    sample.sig = kFnvBasis;
+    Sample                 sample;
+    cerfcore::ContentHash  signature;
     for (size_t i = 0; i < pixels_.size(); i += kSampleStride) {
         const uint32_t color = pixels_[i] & kColorBits;
         sample.lit |= color != 0u;
-        sample.sig = (sample.sig ^ color) * kFnvPrime;
+        signature.AddWord(color);
     }
+    sample.sig = signature.Value();
     return sample;
 }
 

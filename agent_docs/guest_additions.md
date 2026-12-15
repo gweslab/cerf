@@ -70,6 +70,12 @@ Only **the placement of the stub into the ROM** differs by ROM class:
   A hard reset replays the whole host span. CERF also restores an in-place host
   on every reset, because the writable data of the stub lives in it.
 
+  **On a device whose own update path installs the OS at launch, the injector
+  replaces the display driver at the first reset after the install.** At
+  launch its storage holds no OS for the injector to patch. The board
+  registers its install service as `GuestOsInstall`. Without it, the
+  injector halts at launch.
+
   **An injection into a storage image never writes that image.** Some ROMs run
   in place from storage that the guest writes, for example NOR flash. The
   injection then writes a read overlay of the storage array. Before a program
@@ -89,6 +95,17 @@ Only **the placement of the stub into the ROM** differs by ROM class:
   `imgfs.dll` does, and does not scan a part of the volume. The stub goes only
   into chunks (the allocation units of the volume) that the victim owns alone,
   because one sector or page can hold the chunks of several files.
+  `imgfs.dll` takes the kind of a directory entry from the low byte of its
+  magic, the first word of the entry. The other bits are attributes, and they
+  differ between images.
+- **IMGFS behind a flash translation layer** (`libCerfCore/src/boot/guest_imgfs_storage.{h,cpp}`) -
+  the direct-addressed volume lies in the logical sectors of a translation
+  layer of the guest. Examples are TrueFFS on a DiskOnChip and msflash on NOR.
+  A new storage implements `GuestImgfsStorage`, never a swap service of its
+  own. The map follows the translation layer as the driver of the guest does.
+  For TrueFFS it follows the unit chains and the slot tags, and for msflash
+  the region table and the sector records. The injection overlays the flash
+  bytes that hold the newest copy of each sector.
 
 Every path flags the writable sections of the stub SHARED. The stub also keeps
 its per-process state pid-keyed. See § The cross-process writable-state
@@ -361,6 +378,49 @@ external display hook is an optional dirty-rectangle flush
 renderer. With no replaceable driver, the core of GA cannot attach. The CE 1.0
 desktop reaches the host through the native LCD aperture of the board. Do not
 attempt CE 1.0 GA.
+
+## OpenGL ES (libGLES)
+
+CERF ships its own `libGLES_CL.dll` and `libGLES_CM.dll` (`ce_apps/cerf_gles/`). They
+implement EGL and OpenGL ES 1.1. A user copies one next to the game EXE, and the game
+loads it in place of the driver of its device. The DLL sends GL commands through the
+`cerf_virt` GL channel, and the host engine (`libCerfCore/src/peripherals/cerf_virt/gles/`)
+renders them on the host CPU into GA video memory.
+
+`libGLES_CL.dll` keeps the export ordinals of the vendor DLLs, because CL games import by
+ordinal. The DLL opens the channel, allocates its surfaces and presents them through display
+escapes of `cerf_guest` (`cerf_gles_escape.cpp`). On CE 5 and earlier, the escape gives every
+process the same view in the shared area. On CE 6 and later, every process has its own address space, so the escape maps
+a view into the calling process.
+
+**A kick returns before the host draws.** The host reads the whole command stage during
+the kick, because the guest fills the stage again at once. The per-pixel work of the kick
+runs later on the GL queue (`CerfVirtGlesQueue`), while the guest builds the next frame.
+When the queue is full, a kick blocks the JIT thread, never guest time.
+
+**Every reader of GL output waits for the queue.** A step that reads pixels or texture
+data, or frees an object that a queued frame uses, drains the queue first (it waits until
+the queue is empty). Every gpe
+command drains it too, except a blit whose source the queue still writes. That blit runs on
+the queue after the frame, as the 2700G queues its present into its ring. As a result, the
+GA blitter never runs on two threads.
+
+The DLL frees a surface only after a Finish op, which drains the queue. `cerf_guest` releases the slot of an exited
+process before it frees the surfaces of that process.
+
+**The DLL decides which client arrays a draw reads.** The driver of the device never reads
+an enabled array with a null pointer. It also skips the texture coordinates of a unit with
+texturing off, and the normals while lighting is off. Some games leave such an array enabled. The DLL does not send
+it, and the host then uses the current value of that attribute.
+
+**A swap waits for the display refresh.** A new surface has swap interval 1, the EGL
+default, and `eglSwapBuffers` waits in guest time for the next refresh. `CerfRefreshDue`
+computes the refresh boundaries for this wait and for the WP7 flip.
+
+**A frame starts with depth and stencil at the clear values.** EGL 1.4 leaves both undefined
+after a swap. The 2700G starts each frame at the clear depth unless its driver keeps a depth
+buffer in memory, which it does only in a few special cases. Some games for that chip never clear
+depth, for example yeti. Depth from an earlier frame then hides the geometry of the next frame.
 
 ## Screen rotation and live resolution
 

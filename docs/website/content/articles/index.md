@@ -8,6 +8,7 @@
 ## General about emulator
 
 - [**Guest Additions**](guest-additions.md) - how do Guest Additions works
+- [**3D Gaming on Windows Mobile**](3d-gaming.md) - run OpenGL ES games on the Axim and on other devices
 - [**PC Cards and serial ports**](pc-cards.md) - what you can put into a PCMCIA slot/Serial port
 - [**Getting the guest online**](networking.md) - put a network card in the slot and browse the web
   from Windows CE.

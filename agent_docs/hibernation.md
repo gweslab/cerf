@@ -107,8 +107,15 @@ does this, also the load from the Actions menu. These cases start the warm boot:
 
 - The image is for a different ROM.
 - The image has a different peripheral set.
+- A storage file changed after the save.
 - CERF cannot write the rollback image.
 - The reader refuses a section other than Ram and Flash.
+
+**A full restore resumes only on the storage content that the image was saved
+with.** The guest keeps its view of each storage in RAM, for example the free
+blocks of a flash translation layer. That view over a storage that changed after
+the save makes the guest write over data that it believes erased. A storage file
+changes after the save when a later run, a host tool or the guest writes it.
 
 CERF refuses the image in these cases:
 
@@ -188,6 +195,13 @@ A frame with no owner in this build refuses the image.
 
 ## Sections - what each captures
 
+- **Storage** - the size and content hash of every storage file that the guest
+  can write. Each entry has a key. The built-in storages are the
+  `storage_types` rows of the database that bind the board. A built-in storage
+  has its storage key from the device configuration, so a copy of the device
+  directory compares its own files. A removable medium has its path as its key.
+  A removable medium that replaces a whole file of guest data writes it through
+  a `WholeStorageFile`. No file call can tell guest data from a host file.
 - **Cpu** - the CPU state of the engine, field by field.
 - **Mmu** - the persistent MMU state of the engine, with the cp15 registers or
   the TLB model that CERF keeps. The TLBs and SMC bitmaps are derived state.
@@ -241,6 +255,15 @@ guest-visible state, and a pause of one does not pause the other:
 
 A peripheral whose state advances only on the JIT thread has no worker and needs
 no `WorkerSection`. Every timer on the guest cycle clock is such a peripheral.
+
+**A worker that runs work which the guest submitted finishes that work before a
+snapshot and before a reset.** The worker registers a callback with
+`EmulationFreeze::RegisterQuiesceListener`, and the callback returns when the
+queued work is done. `SnapshotSection()` calls these callbacks before it takes
+the lock, and a reset delivery calls them before the first reset listener. A
+snapshot then never holds half-done work, and no reset listener races a write of
+such work. The worker still holds `WorkerSection()` around each unit of that work
+that writes guest state.
 
 **A frontend thread that calls a lever is a host thread too.** A reset, a card
 insert or a battery change from a menu writes guest state while a save can run. The core function that the frontend calls takes the worker

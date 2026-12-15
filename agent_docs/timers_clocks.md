@@ -27,6 +27,10 @@ rate of the SoC.
   multiplier scales the CPU rate, and with it the guest time of each cycle.
   Every timer keeps its own rate. At the default of 1, the rules on this page
   hold as written.
+- **Factory flashing replaces both values while it runs.** A flashing
+  bootloader waits on its timers for minutes of guest time, and no person
+  gives input while it runs. A timer follows the replaced CPU rate as it
+  follows a CPU rate that the guest programs.
 - **Only work on the pacing subsystem itself changes these two values.** A run at
   another pace measures nothing about the guest at the configured pace.
 
@@ -59,6 +63,13 @@ rate of the SoC.
 - **Every period comes from the registers that the guest programs.** When the
   guest changes the period or the CPU rate changes, a part recomputes the
   period.
+- **While the guest runs, a host thread reads guest time only through
+  `GuestCycleClock::PublishedCycles()`.** `Cycles()` stores state each time
+  that it extends the 32-bit engine counter to 64 bits. A call from another
+  thread can count a wrap that did not occur, and guest time then jumps
+  2^32 cycles ahead. The published count can be older than the last scan
+  start, so a frame renderer takes scan time from
+  `RasterScanPeripheral::ScanNowForHostLocked()`.
 
 ## Idle
 
@@ -80,6 +91,25 @@ rate of the SoC.
   `c7,c0,4`. The S3C2410 idles through a clock-control bit. An idle that
   does not reach the wait spins, and the guest's idle credit arithmetic then
   runs on nothing.
+
+## Busy-wait loops
+
+- **The ARM engine skips the passes of a guest loop that change nothing**
+  (`libCerfEngine/src/arm/arm_idle_skip.cpp`). A pass is one run of the loop.
+  The engine moves guest time forward by whole passes, never past the next
+  armed clock event.
+- **A pass that reads a device is skipped only while the device answers
+  `Peripheral::ReadStableUntil`.** The answer is the first guest cycle at which
+  the read can return another value. An answer of 0 promises nothing.
+- **A device answers only when the read changes no device state.** A read that
+  sets a latch, clears a status bit or feeds a kernel correction answers 0
+  until one more identical read leaves the state as it is.
+- **The memory-mapped count register of every OS, general-purpose, periodic
+  and sync timer on an ARM SoC answers `ReadStableUntil`.** A new SoC timer
+  answers it in the change that models the count register. Without the answer,
+  an idle loop that polls the timer runs every pass.
+- **The engine never skips a pass that writes a device or runs WFI or a
+  coprocessor instruction, VFP included.**
 
 ## Why the wall clock was abandoned
 

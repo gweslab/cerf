@@ -2,19 +2,40 @@
   date: TBA
   devices: 
     new: |
-      Casio Cassiopeia E-100 family support
+      Dell Axim X50(v)/X51(v) family support
       Casio Cassiopeia BE-300/BE-500 family support
+      Casio Cassiopeia E-100 family support
       Jornada 820 family: Microphone support
       SIMpad family: Microphone support
+      DevEmu: Modeled RAM variants from 64 to 256 MB
+      Jornada 700 family: 16/64 MB RAM variants; COM port support
+      Jornada 820 family: 32/48 MB RAM variants; COM port support
+      iPAQ 1st gen: COM port support
+      EM500 family: COM/USB support over dock
     fixed: |
       ODO: fixed some audio halts
+      EM500 family: save state loading halt fixed
+  emulator:
+    new: |
+      ACX100 PC Card (needs a special guest driver)
+      Stowaway Keyboard COM device (needs a special guest driver)
+      SD Card Reader USB device
+      SD Card Socket
+      Arrow keys are now in sync with the rotation of the screen on your PC keyboard (click keyboard widget to toggle)
+    fixed: |
+      Host USB socket is now actually a socket
+      Serial Port PC Card is now an actual socket
+      Some host CPU usage optimizations
+      CERF now falls to warm reboot instead of full resume when persistent storage has changed - a pending write operation corrupts it
   guest_additions:
     new: |
+      OpenGL ES implementation
       Win32 color schemes now live as raw values in your configuration, so now you can edit it directly if you want your scheme
       Added BE-300 color schemes
+      git commit --amend --allow-em,pty
 
 - version: v10.2
-  date: 03 December 2026
+  date: 3 Dec 2026
   devices:
     new: |
       Philips Nino 300 family: Modeled 8MB RAM variant

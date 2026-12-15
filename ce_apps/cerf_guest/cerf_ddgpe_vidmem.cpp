@@ -90,7 +90,7 @@ SCODE CerfDDGPE::AllocSurface(GPESurf** ppSurf, int width, int height,
         (surfaceFlags & GPE_REQUIRE_VIDEO_MEMORY) != 0;
 
     if (CerfIsWp7() && wantVideo) {
-        const DWORD bpp = (DWORD)CerfFormatBpp(format);
+        const DWORD bpp = (DWORD)CerfEGPEFormatBpp(format);
         const SCODE sc  = CerfWp7GpuRgbFormat(format)
                               ? CerfWp7AllocGpuSurface(ppSurf, width, height,
                                                        (int)CerfWp7RgbStride((DWORD)width, bpp),
@@ -102,7 +102,7 @@ SCODE CerfDDGPE::AllocSurface(GPESurf** ppSurf, int width, int height,
             return sc;
         }
     } else if (wantVideo && EnsureVideoHeap()) {
-        const int bpp = CerfFormatBpp(format);
+        const int bpp = CerfEGPEFormatBpp(format);
         const int stride = ((bpp * width + 31) >> 5) << 2;
         const DWORD bytes = (DWORD)stride * (DWORD)height;
         SurfaceHeap* node = m_pVidHeap->Alloc(bytes);
@@ -233,14 +233,9 @@ SCODE CerfDDGPE::SetMode(int modeId, HPALETTE* pPalette) {
             }
             m_paletteEntries = (unsigned short)entries;
             *pPalette = EngCreatePalette(PAL_INDEXED, entries, palRealize, 0, 0, 0);
-        } else if (g_FbBpp == 16) {
-            *pPalette = EngCreatePalette(PAL_BITFIELDS, 0, NULL,
-                                          0xF800u, 0x07E0u, 0x001Fu);
-        } else if (g_FbBpp == 32 || g_FbBpp == 24) {
-            *pPalette = EngCreatePalette(PAL_BITFIELDS, 0, NULL,
-                                          0x00FF0000u, 0x0000FF00u, 0x000000FFu);
         } else {
-            *pPalette = EngCreatePalette(PAL_RGB, 0, NULL, 0, 0, 0);
+            const ULONG* masks = CerfRgbMasks(g_FbBpp);
+            *pPalette = EngCreatePalette(PAL_BITFIELDS, 0, NULL, masks[0], masks[1], masks[2]);
         }
         if (*pPalette == NULL) return E_OUTOFMEMORY;
     }
@@ -297,7 +292,7 @@ extern "C" BOOL CerfDDSurfFbLock(void* lcl, int x, int y, void** va) {
     CerfDDGPE*        gpe = (CerfDDGPE*)GetGPE();
     DDGPESurf*        s   = DDGPESurf::GetDDGPESurf((LPDDRAWI_DDRAWSURFACE_LCL)lcl);
     if (!gpe->SurfaceFbPa(s, &pa)) return FALSE;
-    const ULONG bits = (ULONG)CerfFormatBpp(s->Format());
+    const ULONG bits = (ULONG)CerfEGPEFormatBpp(s->Format());
     gpe->SurfaceLayout(lcl, s, &lay);
     base = (BYTE*)gpe->FbLockBase(s, pa);
     LONG offset = cerfcore::CerfVirt::CerfRotatedOffset(lay, x, y);

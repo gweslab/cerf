@@ -1,5 +1,7 @@
 #include "CerfStyle/touch_frontend.h"
+#include "arrow_keys.h"
 #include "bar_widget_source.h"
+#include "view_turned_keys.h"
 
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/host/keyboard_input.h>
@@ -33,7 +35,7 @@ public:
 
     std::string Name() const override { return Router().ObjectName(); }
     BarGroup    Group() const override { return BarGroup::InputControl; }
-    bool        Shown() const override { return Router().Sources().size() > 1; }
+    bool        Shown() const override { return Router().Sources().size() > 1 || HasArrowKeys(); }
 
     BarIcon Icon() const override {
         const cerfcore::KeyboardInput* active = Router().Active();
@@ -47,18 +49,32 @@ public:
 
     std::vector<MenuItem> Menu() override {
         std::vector<MenuItem>    items;
-        cerfcore::KeyboardInput* active = Router().Active();
-        for (cerfcore::KeyboardInput* source : Router().Sources()) {
-            MenuItem item = MenuItem::Radio(source->SourceName(), source == active,
-                                            [this, source] { Router().SetActive(source); });
-            item.enabled  = source->SourceReady();
-            items.push_back(std::move(item));
-        }
+        cerfcore::KeyboardInput* active  = Router().Active();
+        const auto               sources = Router().Sources();
+        if (sources.size() > 1)
+            for (cerfcore::KeyboardInput* source : sources) {
+                MenuItem item = MenuItem::Radio(source->SourceName(), source == active,
+                                                [this, source] { Router().SetActive(source); });
+                item.enabled  = source->SourceReady();
+                items.push_back(std::move(item));
+            }
+        if (!HasArrowKeys()) return items;
+        if (!items.empty()) items.push_back(MenuItem{});
+        auto& turned = emu_.Get<ViewTurnedKeys>();
+        items.push_back(MenuItem::Check("Sync arrow keys with screen orientation", turned.Synced(),
+                                        [&turned, on = !turned.Synced()] { turned.SetSynced(on); }));
         return items;
     }
 
 private:
     cerfcore::KeyboardRouter& Router() const { return emu_.Get<cerfcore::KeyboardRouter>(); }
+
+    bool HasArrowKeys() const {
+        for (const cerfcore::KeyboardInput* source : Router().Sources())
+            for (const ArrowKey& arrow : kArrowKeys)
+                if (source->CanDeliverVk(arrow.vk)) return true;
+        return false;
+    }
 
     cerfcore::CerfEmulator&        emu_;
 };

@@ -46,8 +46,13 @@ public:
     uint32_t                         GaWindowSize(const QString& board_id) const;
     int                              DeviceYear(const QString& board_id) const;
 
-    std::vector<const cerfcore::DbGenericPart*> UnsupportedParts(const QString& board_id) const;
-    QString                                     PartLabel(const cerfcore::DbPart& part) const;
+    struct UnsupportedPart {
+        std::string icon;
+        QString     name;
+    };
+
+    std::vector<UnsupportedPart> UnsupportedParts(const QString& board_id) const;
+    QString                      PartLabel(const cerfcore::DbPart& part) const;
 
     Q_INVOKABLE QString      DisplayName(const QString& board_id) const;
     Q_INVOKABLE QString      BoardLabel(const QString& board_id, const QString& empty_text) const;

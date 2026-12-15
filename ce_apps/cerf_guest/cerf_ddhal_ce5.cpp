@@ -7,6 +7,7 @@
 #include "cerf_ddhal.h"
 #include "cerf_ddhal_ce5.h"
 #include "cerf_debug_log.h"
+#include "include/cerf_ddi.h"
 #include "main.h"
 
 #define CE5_LCL_DWRESERVED1_OFF 0x10u
@@ -251,16 +252,22 @@ typedef struct _Ce5_DDHAL_BLTDATA {
     HRESULT     ddRVal;
 } Ce5_DDHAL_BLTDATA;
 
+static const PALETTEENTRY* Ce5SurfacePaletteTable(void* lcl) {
+    const Ce5_DDRAWI_DDRAWPALETTE_INT* palette =
+        lcl ? *(Ce5_DDRAWI_DDRAWPALETTE_INT* const*)((BYTE*)lcl + CE5_LCL_DDPALETTE_OFF) : NULL;
+    return palette ? palette->lpLcl->lpGbl->lpColorTable : NULL;
+}
+
 static DWORD WINAPI Ce5BltWrap(Ce5_DDHAL_BLTDATA* pd) {
     ULONG_PTR svD = Ce5LclEnter(pd->lpDDDestSurface);
     ULONG_PTR svS = Ce5LclEnter(pd->lpDDSrcSurface);
-    int ok = CerfDDrawBlt(pd->lpDDDestSurface, pd->lpDDSrcSurface,
-                          &pd->rDest, &pd->rSrc, pd->dwFlags,
-                          pd->bltFX.dwROP, pd->bltFX.dwFillColor,
-                          pd->bltFX.ddckSrcColorkey.dwColorSpaceLowValue);
+    pd->ddRVal    = CerfDDrawBlt(pd->lpDDDestSurface, pd->lpDDSrcSurface,
+                                 &pd->rDest, &pd->rSrc, pd->dwFlags,
+                                 pd->bltFX.dwROP, pd->bltFX.dwFillColor,
+                                 pd->bltFX.ddckSrcColorkey.dwColorSpaceLowValue,
+                                 Ce5SurfacePaletteTable(pd->lpDDSrcSurface));
     Ce5LclLeave(pd->lpDDSrcSurface, svS);
     Ce5LclLeave(pd->lpDDDestSurface, svD);
-    pd->ddRVal = ok ? CERF_DD_OK : CERF_DDERR_GENERIC;
     return DDHAL_DRIVER_HANDLED;
 }
 
@@ -384,14 +391,11 @@ extern "C" BOOL Ce5HALInit(void* lpddhi) {
         h->vmiData.ddpfDisplay.dwRBitMask = 0u;
         h->vmiData.ddpfDisplay.dwGBitMask = 0u;
         h->vmiData.ddpfDisplay.dwBBitMask = 0u;
-    } else if (g_FbBpp == 16) {
-        h->vmiData.ddpfDisplay.dwRBitMask = 0xF800u;
-        h->vmiData.ddpfDisplay.dwGBitMask = 0x07E0u;
-        h->vmiData.ddpfDisplay.dwBBitMask = 0x001Fu;
     } else {
-        h->vmiData.ddpfDisplay.dwRBitMask = 0x00FF0000u;
-        h->vmiData.ddpfDisplay.dwGBitMask = 0x0000FF00u;
-        h->vmiData.ddpfDisplay.dwBBitMask = 0x000000FFu;
+        const ULONG* masks = CerfRgbMasks(g_FbBpp);
+        h->vmiData.ddpfDisplay.dwRBitMask = masks[0];
+        h->vmiData.ddpfDisplay.dwGBitMask = masks[1];
+        h->vmiData.ddpfDisplay.dwBBitMask = masks[2];
     }
     h->vmiData.dwNumHeaps = 0;
     h->vmiData.pvmList    = 0;

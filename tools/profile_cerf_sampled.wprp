@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WindowsPerformanceRecorder Version="1.0">
+  <Profiles>
+    <SystemCollector Id="SC_CerfSampled" Name="NT Kernel Logger">
+      <BufferSize Value="1024"/>
+      <Buffers Value="512"/>
+    </SystemCollector>
+    <SystemProvider Id="SP_CerfSampled">
+      <Keywords>
+        <Keyword Value="ProcessThread"/>
+        <Keyword Value="Loader"/>
+        <Keyword Value="SampledProfile"/>
+      </Keywords>
+      <Stacks>
+        <Stack Value="SampledProfile"/>
+      </Stacks>
+    </SystemProvider>
+    <Profile Id="CerfSampled.Verbose.File" Name="CerfSampled" Description="CPU samples with stacks only" LoggingMode="File" DetailLevel="Verbose">
+      <Collectors>
+        <SystemCollectorId Value="SC_CerfSampled">
+          <SystemProviderId Value="SP_CerfSampled"/>
+        </SystemCollectorId>
+      </Collectors>
+    </Profile>
+    <Profile Id="CerfSampled.Verbose.Memory" Name="CerfSampled" Description="CPU samples with stacks only" LoggingMode="Memory" DetailLevel="Verbose">
+      <Collectors>
+        <SystemCollectorId Value="SC_CerfSampled">
+          <SystemProviderId Value="SP_CerfSampled"/>
+        </SystemCollectorId>
+      </Collectors>
+    </Profile>
+  </Profiles>
+</WindowsPerformanceRecorder>

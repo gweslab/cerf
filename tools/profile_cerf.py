@@ -10,7 +10,7 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import List
+from typing import List, Tuple
 
 import host_branch
 
@@ -93,8 +93,7 @@ def profile(args) -> int:
     sym_cache = Path(os.environ.get("TEMP", str(out_dir))) / "cerf_symcache"
     sym_cache.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
-    env["_NT_SYMBOL_PATH"] = "{};SRV*{}*https://msdl.microsoft.com/download/symbols".format(
-        exe_dir, sym_cache)
+    env["_NT_SYMBOL_PATH"] = str(exe_dir)
     env["_NT_SYMCACHE_PATH"] = str(sym_cache)
 
     wpr, xperf = WPT_DIR / "wpr.exe", WPT_DIR / "xperf.exe"
@@ -113,18 +112,20 @@ def profile(args) -> int:
                  "SymPath:    {}".format(env["_NT_SYMBOL_PATH"]), ""):
         log_append(log, line)
 
-    print("[PROF] Starting CPU sampling (WPT wpr, CPU profile, system-trace mode)...", flush=True)
-    started = subprocess.run([str(wpr), "-start", "CPU"], capture_output=True, text=True,
-                             errors="replace", check=False)
+    print("[PROF] Starting CPU sampling (WPT wpr, profile {})...".format(args.wpr_profile), flush=True)
+    started = subprocess.run([str(wpr), "-start", args.wpr_profile, "-filemode"], capture_output=True,
+                             text=True, errors="replace", check=False)
     log_append(log, started.stdout + started.stderr)
     if started.returncode != 0:
-        raise ProfileError("wpr -start CPU failed. See {}".format(log))
+        raise ProfileError("wpr -start {} failed. See {}".format(args.wpr_profile, log))
 
     proc = None
     try:
         print("[PROF] Launching cerf: {} {}".format(exe, args.cerf_args), flush=True)
+        cerf_env = dict(os.environ)
+        cerf_env.update(args.cerf_env)
         proc = subprocess.Popen([str(exe)] + shlex.split(args.cerf_args, posix=False),
-                                cwd=str(exe_dir))
+                                cwd=str(exe_dir), env=cerf_env)
         print("[PROF] cerf PID={}. Sampling {}s...".format(proc.pid, args.duration_sec), flush=True)
         deadline = time.monotonic() + args.duration_sec
         while time.monotonic() < deadline and proc.poll() is None:
@@ -168,6 +169,13 @@ def profile(args) -> int:
     return 0
 
 
+def environment_entry(text: str) -> Tuple[str, str]:
+    name, sep, value = text.partition("=")
+    if not sep or not name:
+        raise argparse.ArgumentTypeError("expected NAME=VALUE, got {!r}".format(text))
+    return name, value
+
+
 def main(argv: List[str]) -> int:
     parser = argparse.ArgumentParser(description="CPU-profile {} with ETW sampling.".format(BRANCH.frontend))
     parser.add_argument("--duration-sec", type=int, default=60)
@@ -177,6 +185,8 @@ def main(argv: List[str]) -> int:
     parser.add_argument("--keep-running", action="store_true")
     parser.add_argument("--min-hits", type=int, default=50)
     parser.add_argument("--skip-stale-check", action="store_true")
+    parser.add_argument("--cerf-env", action="append", default=[], type=environment_entry, metavar="NAME=VALUE")
+    parser.add_argument("--wpr-profile", default="{}!CerfSampled".format(ROOT / "tools" / "profile_cerf_sampled.wprp"))
     try:
         return profile(parser.parse_args(argv))
     except ProfileError as exc:

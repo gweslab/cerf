@@ -1,11 +1,23 @@
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g clip-path="url(#clip0_336_1247)">
-<rect x="0.5" y="2.5" width="15" height="11" rx="0.5" fill="#1D1D1D" fill-opacity="0.68"/>
-<rect x="0.5" y="2.5" width="15" height="11" rx="0.5" stroke="#C4C4C4"/>
-<rect width="2" height="8" transform="translate(1 4)" fill="#C4C4C4"/>
+<g clip-path="url(#clip0_646_4322)">
+<rect x="0.5" y="2.5" width="15" height="11" rx="0.5" fill="url(#paint0_linear_646_4322)"/>
+<rect x="0.5" y="2.5" width="15" height="11" rx="0.5" stroke="url(#paint1_linear_646_4322)"/>
+<rect width="2" height="8" transform="translate(1 4)" fill="url(#paint2_linear_646_4322)"/>
 </g>
 <defs>
-<clipPath id="clip0_336_1247">
+<linearGradient id="paint0_linear_646_4322" x1="8" y1="2" x2="8" y2="14" gradientUnits="userSpaceOnUse">
+<stop stop-color="#494949"/>
+<stop offset="1" stop-color="#090909"/>
+</linearGradient>
+<linearGradient id="paint1_linear_646_4322" x1="8" y1="2" x2="8" y2="14" gradientUnits="userSpaceOnUse">
+<stop stop-color="#C4C4C4"/>
+<stop offset="1" stop-color="#969696"/>
+</linearGradient>
+<linearGradient id="paint2_linear_646_4322" x1="0" y1="4" x2="2" y2="4" gradientUnits="userSpaceOnUse">
+<stop stop-color="#989898"/>
+<stop offset="1" stop-color="#ABABAB" stop-opacity="0"/>
+</linearGradient>
+<clipPath id="clip0_646_4322">
 <rect width="16" height="12" fill="white" transform="translate(0 2)"/>
 </clipPath>
 </defs>

@@ -23,6 +23,7 @@ QT_MODULES = (
     ("qtdeclarative", "e4e68aad4c07fbb9da670ecd621fabe51b56a2bfcce8da775653bdf8dcd768fc"),
     ("qtsvg", "e2a83b315b97eeaffa1d3f17e8192436541fe53e62171e82c7311c56ee9aac07"),
 )
+LONGEST_ARCHIVE_MEMBER = 211
 QT_SOURCE_URL = ("https://download.qt.io/archive/qt/6.8/{0}/submodules/"
                  "{1}-everywhere-opensource-src-{0}.tar.xz")
 PATCH_COMMIT = "3df3aac758177b28843c4d1511a2bd7751fe82b6"
@@ -43,6 +44,10 @@ class QtBuildError(Exception):
 
 def prefix_dir(root: Path) -> Path:
     return root / QT_DIR / "{}-win7-x86".format(QT_VERSION)
+
+
+def unpack_depth() -> int:
+    return len(str(QT_DIR / "work" / "src")) + 1 + LONGEST_ARCHIVE_MEMBER
 
 
 def _wanted_stamp() -> dict:

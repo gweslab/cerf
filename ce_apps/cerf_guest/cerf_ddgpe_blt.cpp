@@ -3,6 +3,7 @@
 #include "cerf_dma_arena.h"
 #include "cerf_os_version.h"
 #include "cerf_wp7_escape.h"
+#include "include/ddraw_common.h"
 #include "main.h"
 
 #include "cerfcore/peripherals/cerf_virt/cerf_virt_addr_map.h"
@@ -147,7 +148,7 @@ void CerfDDGPE::FillSurface(cerfcore::CerfVirt::CerfBltSurface* s, GPESurf* surf
     else {
         CerfStageSurface(s, (ULONG)(ULONG_PTR)surf->Buffer(),
                          x0, y0, x1, y1, surf->Stride(),
-                         CerfFormatBpp(surf->Format()), surf->Height(), wb);
+                         CerfEGPEFormatBpp(surf->Format()), surf->Height(), wb);
     }
     GPEFormat* gf = read_palette ? surf->FormatPtr() : NULL;
     s->pal_entries = gf ? (uint32_t)gf->m_PaletteEntries : 0u;
@@ -172,7 +173,7 @@ void CerfDDGPE::FillSurfaceFromSurfobj(cerfcore::CerfVirt::CerfBltSurface* s, SU
     s->format = (uint32_t)CerfIFormatToEGPE(pso->iBitmapFormat);
     s->stride = (int32_t)pso->lDelta;
     CerfStageSurface(s, (ULONG)(ULONG_PTR)pso->pvScan0, x0, y0, x1, y1,
-                     (int)pso->lDelta, CerfFormatBpp((EGPEFormat)s->format),
+                     (int)pso->lDelta, CerfEGPEFormatBpp((EGPEFormat)s->format),
                      (int)pso->sizlBitmap.cy, wb);
 }
 
@@ -221,7 +222,7 @@ void CerfDDGPE::EmitBltBand(const CerfBltBand& b, GPEBltParms* p, int r0, int r1
         d.has_src        = 1u;
         d.convert_active = (!b.src_pal && p->pConvert != NULL) ? 1u : 0u;
         if (b.src_pal && p->pLookup) {
-            const ULONG entries = 1u << CerfFormatBpp(p->pSrc->Format());
+            const ULONG entries = 1u << CerfEGPEFormatBpp(p->pSrc->Format());
             ULONG  lut_off = 0u;
             ULONG* lut = (ULONG*)CerfArenaAlloc(entries * (ULONG)sizeof(ULONG),
                                                 &lut_off);
@@ -303,7 +304,7 @@ SCODE CerfDDGPE::HwBlt(GPEBltParms* p) {
     const bool has_src = (p->pSrc != NULL && p->prclSrc != NULL);
     bool src_fb = false, src_pal = false;
     if (has_src) {
-        src_pal = (CerfFormatBpp(p->pSrc->Format()) <= 8) ? true : false;
+        src_pal = (CerfEGPEFormatBpp(p->pSrc->Format()) <= 8) ? true : false;
         if (!src_pal && !CerfConvertibleFmt(p->pSrc->Format())) {
             CERF_LOG_X("cerf_guest: HwBlt unsupported src fmt", (ULONG)p->pSrc->Format());
             CERF_FATAL("cerf_guest: HwBlt src has no hardware route - halting");
@@ -329,18 +330,18 @@ SCODE CerfDDGPE::HwBlt(GPEBltParms* p) {
     if (FAILED(PlanAliasedBlt(p, &order, &snap))) return E_OUTOFMEMORY;
     if (snap) {
         src_fb  = false;
-        src_pal = (CerfFormatBpp(p->pSrc->Format()) <= 8) ? true : false;
+        src_pal = (CerfEGPEFormatBpp(p->pSrc->Format()) <= 8) ? true : false;
     }
 
     const int dl = p->prclDst->left, dt = p->prclDst->top, dr = p->prclDst->right;
     const int dst_stride = (int)p->pDst->Stride();
-    const int dst_bits   = CerfFormatBpp(p->pDst->Format());
+    const int dst_bits   = CerfEGPEFormatBpp(p->pDst->Format());
 
     int sl = 0, st = 0, sr = 0, src_stride = 0, src_bits = 0, src_w = 0, src_h = 0;
     if (has_src) {
         sl = p->prclSrc->left; st = p->prclSrc->top; sr = p->prclSrc->right;
         src_stride = (int)p->pSrc->Stride();
-        src_bits   = CerfFormatBpp(p->pSrc->Format());
+        src_bits   = CerfEGPEFormatBpp(p->pSrc->Format());
         src_w = p->prclSrc->right  - p->prclSrc->left;
         src_h = p->prclSrc->bottom - p->prclSrc->top;
     }
@@ -351,12 +352,12 @@ SCODE CerfDDGPE::HwBlt(GPEBltParms* p) {
     if (has_mask) {
         ml = p->prclMask->left; mt = p->prclMask->top; mr = p->prclMask->right;
         mask_stride = (int)p->pMask->Stride();
-        mask_bits   = CerfFormatBpp(p->pMask->Format());
+        mask_bits   = CerfEGPEFormatBpp(p->pMask->Format());
     }
 
     ULONG lut_bytes = 0;
     if (has_src && src_pal && p->pLookup)
-        lut_bytes = (1u << CerfFormatBpp(p->pSrc->Format())) * (ULONG)sizeof(ULONG);
+        lut_bytes = (1u << CerfEGPEFormatBpp(p->pSrc->Format())) * (ULONG)sizeof(ULONG);
     if (has_src && dst_bits <= 8 && (p->pConvert || (p->bltFlags & BLT_ALPHABLEND)))
         lut_bytes += (ULONG)p->pDst->FormatPtr()->m_PaletteEntries * (ULONG)sizeof(ULONG);
     int bw = 0, bh = 0, brush_t = 0, brush_stride = 0, brush_bits = 0;
@@ -367,7 +368,7 @@ SCODE CerfDDGPE::HwBlt(GPEBltParms* p) {
         CerfRequireExtent(bw, kCerfExtentBrushWidth);
         CerfRequireExtent(bh, kCerfExtentBrushHeight);
         brush_stride = (int)p->pBrush->Stride();
-        brush_bits   = CerfFormatBpp(p->pBrush->Format());
+        brush_bits   = CerfEGPEFormatBpp(p->pBrush->Format());
         brush_fb     = SurfaceFbPa(p->pBrush, &pa) ? true : false;
         if (!brush_fb && !p->pBrush->Buffer())
             CERF_FATAL("cerf_guest: HwBlt brush has no buffer - halting");
@@ -400,17 +401,17 @@ SCODE CerfDDGPE::HwBlt(GPEBltParms* p) {
     return S_OK;
 }
 
-extern "C" int CerfDDrawBlt(void* dstLcl, void* srcLcl, const RECTL* rDest,
-                            const RECTL* rSrc, unsigned long ddFlags,
-                            unsigned long ropArg, unsigned long fillColor,
-                            unsigned long srcKeyOverride) {
-    if (!dstLcl || !rDest) return 0;
+extern "C" HRESULT CerfDDrawBlt(void* dstLcl, void* srcLcl, const RECTL* rDest,
+                                const RECTL* rSrc, unsigned long ddFlags,
+                                unsigned long ropArg, unsigned long fillColor,
+                                unsigned long srcKeyOverride, const PALETTEENTRY* srcPalette) {
+    if (!dstLcl || !rDest) return CERF_DDERR_GENERIC;
     DDGPESurf* pDst = DDGPESurf::GetDDGPESurf((LPDDRAWI_DDRAWSURFACE_LCL)dstLcl);
-    if (!pDst) return 0;
+    if (!pDst) return CERF_DDERR_GENERIC;
     DDGPESurf* pSrc = srcLcl
         ? DDGPESurf::GetDDGPESurf((LPDDRAWI_DDRAWSURFACE_LCL)srcLcl) : NULL;
 
-    if (ddFlags & (0x2000u | 0x4000u)) return 0;
+    if (ddFlags & (0x2000u | 0x4000u)) return CERF_DDERR_GENERIC;
 
     ULONG solidColor = 0, rop4, bltFlags = 0;
     const RECT* prclSrc = NULL;
@@ -437,8 +438,18 @@ extern "C" int CerfDDrawBlt(void* dstLcl, void* srcLcl, const RECTL* rDest,
             solidColor = srcKeyOverride;
         }
     }
+    if (pSrc && !srcPalette && CerfEGPEFormatBpp(pSrc->Format()) < 16 && CerfEGPEFormatBpp(pDst->Format()) >= 16)
+        return CERF_DDERR_NOPALETTEATTACHED;
+    ULONG      colorrefs[256];
+    const BOOL palette = pSrc && srcPalette;
+    if (palette) {
+        const ULONG entries = 1u << CerfEGPEFormatBpp(pSrc->Format());
+        CerfColorRefsFromEntries(srcPalette, entries, colorrefs);
+        CerfAttachFormatPalette(pSrc, colorrefs, (int)entries, FALSE);
+    }
     SCODE sc = ((CerfDDGPE*)GetGPE())->BltExpanded(
         pDst, pSrc, NULL, (const RECT*)rDest, prclSrc, solidColor, bltFlags, (ROP4)rop4);
-    return (sc == S_OK) ? 1 : 0;
+    if (palette) CerfDetachFormatPalette(pSrc);
+    return (sc == S_OK) ? CERF_DD_OK : CERF_DDERR_GENERIC;
 }
 

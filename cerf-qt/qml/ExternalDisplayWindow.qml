@@ -15,6 +15,7 @@ ScreenWindow {
             titles: root.display.MenuTitles()
             contentFor: (index, menu) => root.display.Menu(index, menu)
             onPicked: (menu, id) => root.display.MenuPicked(menu, id)
+            onMenuOpening: root.display.MenuOpening()
         }
     }
 

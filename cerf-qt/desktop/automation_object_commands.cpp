@@ -18,6 +18,7 @@
 #include <cerfcore/host/machine_pointer_feature.h>
 #include <cerfcore/host/machine_power_input.h>
 #include <cerfcore/host/machine_socket.h>
+#include <cerfcore/host/machine_switch.h>
 #include <cerfcore/host/machine_temperature_sensor.h>
 #include <cerfcore/host/pointer_router.h>
 #include <cerfcore/host/pointer_source.h>
@@ -144,6 +145,13 @@ private:
                                  .SetPowerFailed(AutomationParams(call.Params()).Boolean("failed"));
                              call.Reply(AutomationJson::object());
                          });
+        server.AddMethod("switch.set", "Moves a switch of the device.",
+                         {PathParam(), {"engaged", "bool", true, "true for the engaged position"}}, "empty object",
+                         [this](const AutomationCall& call) {
+                             As<cerfcore::MachineSwitch>(call, "switch")
+                                 .SetEngaged(AutomationParams(call.Params()).Boolean("engaged"));
+                             call.Reply(AutomationJson::object());
+                         });
         server.AddMethod("phone_line.set", "Plugs or unplugs the phone line.",
                          {PathParam(), {"plugged", "bool", true, "true when the line is plugged in"}}, "empty object",
                          [this](const AutomationCall& call) {
@@ -264,7 +272,8 @@ private:
         cerfcore::TemperatureReading reading;
         reading.reported = params.Boolean("reported");
         if (half) reading.half_celsius = static_cast<int16_t>(*half);
-        sensor.SetReading(reading);
+        if (!sensor.SetReading(reading))
+            throw AutomationError(AutomationServer::kInvalidParams, "the sensor does not take this reading");
         call.Reply(AutomationJson::object());
     }
 

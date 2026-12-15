@@ -44,6 +44,7 @@ public:
     Q_INVOKABLE void OpenGearMenu(qreal x, qreal y);
     Q_INVOKABLE void OpenPointerMenu(qreal x, qreal y);
     Q_INVOKABLE void MenuPicked(QObject* menu, int id) override;
+    Q_INVOKABLE void MenuOpening() override;
     Q_INVOKABLE void MenuClosing();
     Q_INVOKABLE void RequestClose();
     Q_INVOKABLE QVariantList RowButtons(bool keyboard_open);

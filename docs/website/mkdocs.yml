@@ -60,6 +60,7 @@ nav:
   - Articles:
       - articles/index.md
       - Guest Additions: articles/guest-additions.md
+      - 3D Gaming on Windows Mobile: articles/3d-gaming.md
       - PC Cards and serial ports: articles/pc-cards.md
       - Save and restore: articles/hibernation.md
       - Automation API: articles/automation.md

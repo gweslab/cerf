@@ -112,11 +112,9 @@ A byte match is evidence only after you show that the bytes are a string.
 
 ### B3 - Board family
 
-Find the devices that the vendor built on this platform: rebadges, regional
-models, revisions, and panel and size variants. Search Linux, NetBSD
-(`references/netbsd/sys/arch/hpc/hpc/platid_name.c` and the port code),
-Rockbox, vendor pages, and Wikipedia in every language. Save each page that you
-cite under `references/board_families/<vendor>/`.
+Research every member of the family, as `agent_docs/database.md` § Board families
+says. The NetBSD platform list is `references/netbsd/sys/arch/hpc/hpc/platid_name.c`.
+Save each page that you cite under `references/board_families/<vendor>/`.
 
 Then read the `board_families` and `boards` directories of `libCerfCore/db/`.
 List `libCerfCore/src/boards/` and `build/Release/<platform>/devices/`. Decide

@@ -75,7 +75,18 @@ public:
     ULONG  m_iUniq;
 };
 
-int CerfEGPEFormatBpp(EGPEFormat fmt);
+inline int CerfEGPEFormatBpp(EGPEFormat fmt) {
+    switch (fmt) {
+    case gpe1Bpp:  return 1;
+    case gpe2Bpp:  return 2;
+    case gpe4Bpp:  return 4;
+    case gpe8Bpp:  return 8;
+    case gpe16Bpp: return 16;
+    case gpe24Bpp: return 24;
+    case gpe32Bpp: return 32;
+    default:       return 32;
+    }
+}
 EGPEFormat CerfEGPEFormatOfBpp(ULONG bpp);
 int CerfEGPEFormatStride(int width, EGPEFormat fmt);
 
@@ -202,6 +213,11 @@ struct GPEBltParms {
     RECTL         srcSnapshot;
 };
 
+void CerfUseDirectColorConversion(GPEBltParms* parms);
+void CerfColorRefsFromEntries(const PALETTEENTRY* table, ULONG count, ULONG* colorrefs);
+void CerfAttachFormatPalette(GPESurf* surf, ULONG* palette, int entries, BOOL owned);
+void CerfDetachFormatPalette(GPESurf* surf);
+
 struct GPELineParms {
     SCODE (GPE::*pLine)(GPELineParms*);
     long     xStart;
@@ -256,7 +272,6 @@ public:
     virtual ULONG GetGraphicsCaps();
     virtual BOOL  IsPaletteSettable();
     virtual BOOL  GetScreenDimensions(GPEScreenProps* pProps);
-    virtual ULONG* GetClearTypeRGBMasks();
     virtual ULONG DrvEscape(SURFOBJ* pso, ULONG iEsc, ULONG cjIn, PVOID pvIn,
                             ULONG cjOut, PVOID pvOut);
 

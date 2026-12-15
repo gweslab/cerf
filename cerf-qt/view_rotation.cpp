@@ -15,6 +15,10 @@ int ViewRotation::PresentedQuarter() {
     return static_cast<int>((emu_.Get<cerfcore::FrameRenderer>().DisplayQuarter() + static_cast<uint32_t>(quarter_)) & 3u);
 }
 
+FramePoint ViewRotation::TurnDelta(FramePoint canvas_delta) {
+    return FramePlacement(FrameRect{}, PresentedQuarter()).TurnDelta(canvas_delta);
+}
+
 void ViewRotation::Rotate(int quarters) {
     quarter_ = (quarter_ + quarters) & 3;
     LOG(Lcd, "ViewRotation: %d degrees\n", quarter_ * 90);

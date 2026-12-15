@@ -17,6 +17,7 @@
 #include <cerfcore/host/machine_power_input.h>
 #include <cerfcore/host/machine_socket.h>
 #include <cerfcore/host/machine_storage.h>
+#include <cerfcore/host/machine_switch.h>
 #include <cerfcore/host/machine_temperature_sensor.h>
 #include <cerfcore/host/pointer_router.h>
 #include <cerfcore/host/pointer_source.h>
@@ -75,7 +76,8 @@ AutomationJson FactsJson(const cerfcore::CardFacts& facts) {
                 char mac[18];
                 std::snprintf(mac, sizeof(mac), "%02x:%02x:%02x:%02x:%02x:%02x", f.mac[0], f.mac[1], f.mac[2],
                               f.mac[3], f.mac[4], f.mac[5]);
-                return AutomationJson{{"mac", mac}};
+                return AutomationJson{
+                    {"mac", mac}, {"medium", f.medium == cerfcore::NetworkMedium::kWifi ? "wifi" : "ethernet"}};
             } else if constexpr (std::is_same_v<T, cerfcore::SerialLinkFacts>) {
                 return AutomationJson{{"link", LinkKindName(f.kind)}, {"host_port", f.host_port}};
             } else if constexpr (std::is_same_v<T, cerfcore::UsbIpLinkFacts>) {
@@ -118,6 +120,7 @@ const char* AutomationObjectState::KindName(MachineObjectKind kind) {
         case MachineObjectKind::kUsbPort:            return "usb_port";
         case MachineObjectKind::kAudioJack:          return "audio_jack";
         case MachineObjectKind::kDockConnector:      return "dock_connector";
+        case MachineObjectKind::kSwitch:             return "switch";
     }
     return "";
 }
@@ -144,6 +147,8 @@ AutomationJson AutomationObjectState::State(cerfcore::MachineObject& object) {
         return AutomationJson{{"medium", MediumName(storage->Medium())}, {"image_path", storage->ImagePath()}};
     if (auto* power = dynamic_cast<cerfcore::MachinePowerInput*>(&object))
         return AutomationJson{{"power_failed", power->PowerFailed()}};
+    if (auto* sw = dynamic_cast<cerfcore::MachineSwitch*>(&object))
+        return AutomationJson{{"engaged", sw->Engaged()}};
     if (auto* line = dynamic_cast<cerfcore::MachinePhoneLine*>(&object))
         return AutomationJson{{"plugged", line->Plugged()}};
     if (auto* battery = dynamic_cast<cerfcore::Battery*>(&object))

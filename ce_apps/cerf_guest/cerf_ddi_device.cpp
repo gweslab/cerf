@@ -44,7 +44,7 @@ extern "C" ULONG APIENTRY DrvRealizeColor(USHORT iDstType, ULONG cEntries,
     }
     case PAL_BITFIELDS: {
         if (!pPalette) return 0;
-        if (pPalette[0] == 0xF800u && pPalette[1] == 0x07E0u && pPalette[2] == 0x001Fu) {
+        if (CerfRgbMasksEqual(16, pPalette[0], pPalette[1], pPalette[2])) {
             dstValue  = ((rgbColor << 24) >> 16) & pPalette[0];
             dstValue |= ((rgbColor << 16) >> 21) & pPalette[1];
             dstValue |= ((rgbColor <<  8) >> 27) & pPalette[2];
@@ -68,9 +68,33 @@ extern "C" ULONG APIENTRY DrvRealizeColor(USHORT iDstType, ULONG cEntries,
     return 0;
 }
 
+static ULONG s_masks_bgr[4] = { 0x00FF0000u, 0x0000FF00u, 0x000000FFu, 0xFF000000u };
+static ULONG s_masks_rgb[4] = { 0x000000FFu, 0x0000FF00u, 0x00FF0000u, 0xFF000000u };
+static ULONG s_masks_565[3] = { 0xF800u, 0x07E0u, 0x001Fu };
+
+extern "C" ULONG* CerfPaletteMasks(USHORT pal_type) {
+    return (pal_type == PAL_BGR) ? s_masks_bgr : s_masks_rgb;
+}
+
+extern "C" ULONG* CerfRgbMasks(ULONG bpp) {
+    if (bpp == 16) return s_masks_565;
+    if (bpp == 24 || bpp == 32) return s_masks_bgr;
+    return NULL;
+}
+
+extern "C" BOOL CerfRgbMasksEqual(ULONG bpp, ULONG red, ULONG green, ULONG blue) {
+    const ULONG* masks = CerfRgbMasks(bpp);
+    return masks[0] == red && masks[1] == green && masks[2] == blue;
+}
+
+extern "C" void CerfRealizeColorTable(USHORT dst_type, ULONG dst_entries, ULONG* dst_palette, const ULONG* colors,
+                                      ULONG count, ULONG* realized) {
+    ULONG i;
+    for (i = 0; i < count; ++i) realized[i] = DrvRealizeColor(dst_type, dst_entries, dst_palette, colors[i]);
+}
+
 extern "C" ULONG APIENTRY DrvUnrealizeColor(USHORT iSrcType, ULONG cEntries,
                                             ULONG* pPalette, ULONG iRealizedColor) {
-    ULONG dst_masks[3] = { 0x000000FFu, 0x0000FF00u, 0x00FF0000u };
     ULONG dstValue = 0;
 
     switch (iSrcType) {
@@ -81,7 +105,7 @@ extern "C" ULONG APIENTRY DrvUnrealizeColor(USHORT iSrcType, ULONG cEntries,
     case PAL_BITFIELDS: {
         if (!pPalette) return 0;
         ULONG* pal      = pPalette;
-        ULONG* dst_mask = dst_masks;
+        ULONG* dst_mask = CerfPaletteMasks(PAL_RGB);
         ULONG  n        = cEntries;
         for (int shift_right = 24; shift_right >= 0 && n; shift_right -= 8, --n) {
             ULONG mask = *pal;

@@ -15,8 +15,9 @@ const char* PcCardIcon(const std::string& type_id) {
     if (type_id == "cf") return "pcmcia_enabled_cf";
     if (type_id == "hpvga") return "pcmcia_enabled_vga";
     if (type_id == "ne2000" || type_id == "ne2000_3v3") return "pcmcia_enabled_ethernet";
-    if (type_id == "serial_link") return "pcmcia_enabled_serial_com";
+    if (type_id == "serial_port") return "pcmcia_enabled_serial_com";
     if (type_id == "serial") return "pcmcia_enabled_serial_modem";
+    if (type_id == "ti_acx100") return "pcmcia_wireless";
     return "pcmcia_enabled";
 }
 
@@ -42,6 +43,9 @@ public:
             return SymbolBarIcon{"headset_mic", socket_.Inserted().has_value()};
         if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kDockConnector)
             return SymbolBarIcon{"dock", socket_.Inserted().has_value()};
+        if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kMediaSocket &&
+            socket_.Accepted().front().id == "sd_card")
+            return SymbolBarIcon{"sd_card", socket_.Inserted().has_value()};
         return ResourceIcon{IconName()};
     }
 
@@ -78,11 +82,12 @@ private:
                 if (!inserted) return "serial";
                 return inserted->type_id == "modem" ? "serial_modem" : "serial_com";
             case cerfcore::MachineObjectKind::kMediaSocket:
-                return socket_.Accepted().front().id == "sd_card" ? "sd_map" : "usb";
+                return inserted && inserted->type_id == "sd_card_reader" ? "usb_sd_card_socket" : "usb";
             case cerfcore::MachineObjectKind::kUsbPort:
                 if (!inserted) return "usb";
                 if (inserted->type_id == "usbip") return "usb_tcp";
-                if (inserted->type_id == "ford_flasher") return "usb_ford_flasher";
+                if (inserted->type_id == "ford_flasher" || inserted->type_id == "dell_axim_update")
+                    return "usb_downloader";
                 if (inserted->type_id == "wall_charger") return "usb_charger";
                 return "usb";
             default:

@@ -144,6 +144,7 @@ protected:
     void     touchUngrabEvent() override;
     void     keyPressEvent(QKeyEvent* event) override;
     void     keyReleaseEvent(QKeyEvent* event) override;
+    void     focusOutEvent(QFocusEvent* event) override;
     QVariant inputMethodQuery(Qt::InputMethodQuery query) const override;
     void     inputMethodEvent(QInputMethodEvent* event) override;
     bool     eventFilter(QObject* watched, QEvent* event) override;

@@ -3,6 +3,7 @@
 #include <cerfcore/core/log.h>
 #include <cerfcore/core/path_split.h>
 #include <cerfcore/platform/host_descriptor.h>
+#include <cerfcore/platform/host_environment.h>
 #include <cerfcore/platform/host_error.h>
 
 #include <cerrno>
@@ -21,8 +22,8 @@ namespace {
 constexpr std::string_view kShowSocketPrefix = "cerf-show-";
 
 std::string ShowSocketDirectory() {
-    const char* dir = std::getenv("TMPDIR");
-    return dir == nullptr || dir[0] == '\0' ? "/tmp/" : dir;
+    const std::string dir = cerfcore::host_platform::EnvironmentValue("TMPDIR");
+    return dir.empty() ? "/tmp/" : dir;
 }
 
 std::string ShowSocketFile(const std::string& directory, const std::string& name) {

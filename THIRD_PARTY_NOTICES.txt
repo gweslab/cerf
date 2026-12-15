@@ -54,6 +54,24 @@ Microsoft C++ Standard Library (std::lerp) - https://github.com/microsoft/STL
     Copyright: (c) Microsoft Corporation
     Text:      licenses/Apache-2.0.txt
 
+Khronos OpenGL Registry (GLES/gl.h, GLES/glext.h) - https://github.com/KhronosGroup/OpenGL-Registry
+    License:   MIT
+    Copyright: (c) 2013-2026 The Khronos Group Inc.
+
+Khronos OpenGL Registry (GLES/glplatform.h) - https://github.com/KhronosGroup/OpenGL-Registry
+    License:   Apache-2.0
+    Copyright: (c) 2017-2020 The Khronos Group Inc.
+    Text:      licenses/Apache-2.0.txt
+
+Khronos EGL Registry (EGL/egl.h, EGL/eglplatform.h) - https://github.com/KhronosGroup/EGL-Registry
+    License:   Apache-2.0
+    Copyright: (c) 2007-2020 The Khronos Group Inc.
+    Text:      licenses/Apache-2.0.txt
+
+Khronos EGL Registry (KHR/khrplatform.h) - https://github.com/KhronosGroup/EGL-Registry
+    License:   MIT
+    Copyright: (c) 2008-2018 The Khronos Group Inc.
+
 alsa-lib 1.2.15.3 - https://www.alsa-project.org/
     License:   LGPL-2.1-or-later, used under LGPL-3.0
     Copyright: (c) 1998 Jaroslav Kysela; (c) 2000 Abramo Bagnara
@@ -975,8 +993,8 @@ IBM Plex Sans Regular, IBM Plex Sans Bold, IBM Plex Mono Bold - https://github.c
     Text:      licenses/OFL-1.1.txt
 
 
-MIT (nlohmann-json, resvg, Mesa, the Rust standard library, the MIT Rust crates, the MIT slang shaders)
------------------------------------------------------------------------------------------------------
+MIT (nlohmann-json, resvg, Mesa, the Rust standard library, the MIT Rust crates, the MIT slang shaders, the Khronos headers)
+----------------------------------------------------------------------------------------------------------------------------
 
     Permission is hereby granted, free of charge, to any person obtaining a copy of this
     software and associated documentation files (the "Software"), to deal in the Software
@@ -1096,6 +1114,9 @@ GPAC - https://gpac.io/
 be300 - https://github.com/jroark/be300
 Linux4BE - https://linux4be.com/
 Glaze OS - https://github.com/jroark/glaze-os
+OpenBSD - https://www.openbsd.org/
+acx100 - https://acx100.sourceforge.net/
+acx-mac80211 - https://sourceforge.net/p/acx100/acx-mac80211/
 GNU Binutils - https://www.gnu.org/software/binutils/
 GDB - https://www.sourceware.org/gdb/
 CMake - https://cmake.org/

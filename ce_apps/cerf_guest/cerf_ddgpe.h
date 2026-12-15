@@ -19,10 +19,10 @@ extern "C" BOOL  CerfDDSurfFbLock(void* lcl, int x, int y, void** va);
 extern "C" unsigned long CerfDDGPESurfBufferVa(unsigned long surf);
 extern "C" void  CerfFillSurfaceFromSurfobj(cerfcore::CerfVirt::CerfBltSurface* s, SURFOBJ* pso,
                                             int x0, int y0, int x1, int y1, CerfStageWb* wb);
-extern "C" int   CerfDDrawBlt(void* dstLcl, void* srcLcl, const RECTL* rDest,
+extern "C" HRESULT CerfDDrawBlt(void* dstLcl, void* srcLcl, const RECTL* rDest,
                               const RECTL* rSrc, unsigned long ddFlags,
                               unsigned long ropArg, unsigned long fillColor,
-                              unsigned long srcKeyOverride);
+                              unsigned long srcKeyOverride, const PALETTEENTRY* srcPalette);
 
 struct CerfBltBand {
     int dl, dt, dr;
@@ -68,19 +68,6 @@ int   CerfRowSplitEnd(int x0, int x1, int y0, int y1, int stride, int bits, ULON
 inline bool CerfConvertibleFmt(EGPEFormat f) {
     return f == gpe1Bpp  || f == gpe2Bpp  || f == gpe4Bpp || f == gpe8Bpp ||
            f == gpe16Bpp || f == gpe24Bpp || f == gpe32Bpp;
-}
-
-inline int CerfFormatBpp(EGPEFormat fmt) {
-    switch (fmt) {
-        case gpe1Bpp:  return 1;
-        case gpe2Bpp:  return 2;
-        case gpe4Bpp:  return 4;
-        case gpe8Bpp:  return 8;
-        case gpe16Bpp: return 16;
-        case gpe24Bpp: return 24;
-        case gpe32Bpp: return 32;
-        default:       return 32;
-    }
 }
 
 enum CerfVidBacking { kCerfVidHeapByPa, kCerfVidHeapMapped };
@@ -137,7 +124,6 @@ public:
                             ULONG cjOut, PVOID pvOut);
     virtual BOOL IsPaletteSettable();
     virtual BOOL GetScreenDimensions(GPEScreenProps* pProps);
-    virtual ULONG* GetClearTypeRGBMasks();
 
 private:
     GPEMode         m_gpeMode;

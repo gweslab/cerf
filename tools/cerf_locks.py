@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import List, Optional
 
-RUN_SLOTS = 4
+RUN_SLOTS = 15
 RUN_LOCK_STALE_SECONDS = 120
 BUILD_LOCK_STALE_SECONDS = 300
 

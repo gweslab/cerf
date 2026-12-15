@@ -273,6 +273,26 @@ None of these is visible from any single file.
   the engine page map.** The map caches a host pointer for each page that
   host memory backs linearly. A new region needs no invalidation, because
   the map caches no negative result. A changed address decode needs it.
+- **An instruction fetch goes through `PhysicalMap::Fetch`, and a data read
+  goes through `PhysicalMap::Read`.** A device can route its data reads and
+  still let the CPU execute from the memory behind them. An example is the
+  boot block of a flash controller. A fetch through `Read` reaches the
+  device and halts.
+- **A guest read or fetch passes the cacheability of its own mapping to
+  `PhysicalMap`, never a constant.** A device can route the reads
+  of its physical range to itself, for example a flash chip outside
+  read-array mode. A cached access still gets the array, because a real
+  cache line holds it. If the read path passes `kCached`, a guest that
+  polls the chip through a non-cacheable mapping sees the array. A
+  constant `kCached` fits a read that no guest access makes. Examples are
+  a host-side peek and a test of whether host memory backs a page. It
+  also fits a guest access to memory that CERF owns, for example the
+  guest-additions band.
+- **A soft-TLB entry holds one 4 KB page and records the span of the guest
+  mapping that holds the page.** An invalidation by MVA or by PA uses that
+  span. The invalidation of one address of a section or a large page
+  therefore drops every cached page of that mapping. An entry that records a smaller
+  span than its mapping stays valid after such an invalidation.
 - **The MMIO bus host increments its route generation after every change
   that can make a route stale.** The engine reuses the last route that it
   found while the generation stays the same. The host publishes the new
@@ -332,6 +352,15 @@ None of these is visible from any single file.
   leave the fold base at zero and distinguish address spaces by ASID
   instead. A VA-keyed structure that must stay process-private
   therefore has to incorporate the ASID, and must not rely on the fold.
+- **An ARM jump-cache entry survives a full TLB invalidate only while the
+  tables that mapped its fetch are unchanged.** The compiler reads that
+  snapshot only when a walk in the same compile translated the fetch. A
+  soft-TLB entry can be older than a change of the tables, so a fetch that
+  such an entry served gets no snapshot. A
+  DACR write runs the same check, because a hit in the jump cache skips the
+  domain check of the fetch. The jump cache is keyed by the address after the
+  FCSE fold, so an FCSE process ID write clears nothing. The cache has no ASID
+  key, so a ContextIDR write clears it.
 - **The interrupt line is a LEVEL, not an edge.** Peripheral threads
   publish the current level. The engine folds that level on the JIT
   thread at the top of each iteration. A publisher that sends less
@@ -347,7 +376,7 @@ None of these is visible from any single file.
   therefore turn the MMU off and clear the FCSE fold base. Otherwise
   the fetch folds that address and walks it through the page tables of
   the process that ran before the reset. Deep-sleep resume overrides
-  those reset values - see [agent_docs/deep_sleep.md](deep_sleep.md).
+  those reset values.
 - **`SetResetPending` calls `OnRebootRequested` before it makes a
   reboot visible to the JIT thread.** A running JIT thread can deliver a
   visible reset at once. The host therefore completes its reboot

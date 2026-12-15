@@ -18,7 +18,7 @@ namespace {
 constexpr char kActiveSyncUrl[]    = "https://cerf.cx/activesync";
 constexpr char kGettingOnlineUrl[] = "https://cerf.cx/getting-online";
 
-bool IsForward(const std::string& type_id) { return type_id == "serial_link" || type_id == "forward"; }
+bool IsForward(const std::string& type_id) { return type_id == "forward"; }
 bool IsModem(const std::string& type_id) { return type_id == "serial" || type_id == "modem"; }
 
 bool ListsHostPorts(const cerfcore::InsertableType& type) {
@@ -154,8 +154,9 @@ std::string SocketMenu::Detail(const cerfcore::InsertedItem& item) const {
     }
     if (const auto* net = std::get_if<cerfcore::NetworkCardFacts>(&item.facts)) {
         char text[48];
-        std::snprintf(text, sizeof(text), "Ethernet  %02X:%02X:%02X:%02X:%02X:%02X", net->mac[0], net->mac[1],
-                      net->mac[2], net->mac[3], net->mac[4], net->mac[5]);
+        std::snprintf(text, sizeof(text), "%s  %02X:%02X:%02X:%02X:%02X:%02X",
+                      net->medium == cerfcore::NetworkMedium::kWifi ? "Wi-Fi" : "Ethernet", net->mac[0],
+                      net->mac[1], net->mac[2], net->mac[3], net->mac[4], net->mac[5]);
         return text;
     }
     if (const auto* serial = std::get_if<cerfcore::SerialLinkFacts>(&item.facts))

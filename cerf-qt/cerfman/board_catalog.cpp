@@ -117,10 +117,17 @@ bool BoardCatalog::PartAllowed(const QString& board_id, std::string_view part_id
     return PartSupport(board_id, part_id).value_or(true);
 }
 
-std::vector<const cerfcore::DbGenericPart*> BoardCatalog::UnsupportedParts(const QString& board_id) const {
-    std::vector<const cerfcore::DbGenericPart*> out;
-    for (const auto& part : emu_.Get<BoardDatabase>().GenericParts())
-        if (PartSupport(board_id, part.id) == false) out.push_back(&part);
+std::vector<BoardCatalog::UnsupportedPart> BoardCatalog::UnsupportedParts(const QString& board_id) const {
+    std::vector<UnsupportedPart> out;
+    const DbBoard*               board = Find(board_id);
+    if (!board) return out;
+    for (const auto& generic : emu_.Get<BoardDatabase>().GenericParts()) {
+        for (const cerfcore::DbPart* p : board->parts)
+            if (p->generic_part_id == generic.id && !p->supported) out.push_back({generic.icon, PartLabel(*p)});
+        for (const cerfcore::DbFeature& f : board->features)
+            if (f.generic_part_id == generic.id && !f.supported)
+                out.push_back({generic.icon, QString::fromStdString(generic.name)});
+    }
     return out;
 }
 

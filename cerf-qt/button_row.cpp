@@ -1,5 +1,6 @@
 #include "button_row.h"
 
+#include "arrow_keys.h"
 #include "canvas_input.h"
 #include "host_holds_release.h"
 #include "host_key_name.h"
@@ -14,12 +15,6 @@
 namespace cerffrontend {
 
 REGISTER_SERVICE(ButtonRow);
-
-namespace {
-
-bool IsArrow(uint8_t vk) { return vk == cerfcore::kVkLeft || vk == cerfcore::kVkUp || vk == cerfcore::kVkRight || vk == cerfcore::kVkDown; }
-
-}
 
 void ButtonRow::OnReady() {
     emu_.Get<HostHoldsRelease>().Add([this] {
@@ -63,7 +58,7 @@ void ButtonRow::HeldChanged() { emu_.Get<QtEmulatorWindow>().OnRowKeysChanged();
 
 std::string ButtonRow::Label(const cerfcore::SpecialKey& key) const {
     if (key.guest_label != nullptr) return key.guest_label;
-    if (IsArrow(key.vk)) return HostKeyName(key.vk);
+    if (ArrowKeyOf(key.vk) != nullptr) return HostKeyName(key.vk);
     if (const char* legend = PcKeyLegend(key.vk)) return legend;
     return HostKeyName(key.vk);
 }

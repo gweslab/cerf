@@ -14,6 +14,7 @@
 #include "../qt_menu_presenter.h"
 #include "../qt_key_input.h"
 #include "../screenshots.h"
+#include "../view_turned_keys.h"
 
 #include <cerfcore/core/cerf_emulator.h>
 
@@ -91,6 +92,10 @@ std::vector<cerffrontend::MenuItem> ExternalDisplayWindow::ViewItems(cerfcore::C
 
 void ExternalDisplayWindow::MenuPicked(QObject* menu, int id) {
     gate_.Run([menu, id](cerfcore::CerfEmulator& emu) { emu.Get<QtMenuPresenter>().Action(menu, id)(); });
+}
+
+void ExternalDisplayWindow::MenuOpening() {
+    gate_.Run([](cerfcore::CerfEmulator& emu) { emu.Get<cerffrontend::ViewTurnedKeys>().ReleaseAll(); });
 }
 
 void ExternalDisplayWindow::Eject() {

@@ -8,6 +8,7 @@
 #include "cerf_wp7_gsl.h"
 #include "cerf_wp7_surface.h"
 #include "cerf_wp7_yuv.h"
+#include "include/cerf_ddi.h"
 #include "include/ddraw_ce6.h"
 #include "include/ddraw_wp7.h"
 
@@ -28,19 +29,17 @@ static DWORD CerfWp7SurfaceBpp(const Wp7_DDSURFACEDESC* d) {
     const CerfDDPIXELFORMAT* pf = &d->ddpfPixelFormat;
     if (pf->dwFlags & CERF_DDPF_FOURCC) return 0;
     const DWORD alpha  = (pf->dwFlags & CERF_WP7_DDPF_ALPHAPIXELS) ? pf->dwRGBAlphaBitMask : 0u;
-    const BOOL  rgb888 = pf->dwRBitMask == 0x00FF0000u && pf->dwGBitMask == 0x0000FF00u &&
-                         pf->dwBBitMask == 0x000000FFu;
+    const BOOL  rgb888 = CerfRgbMasksEqual(32, pf->dwRBitMask, pf->dwGBitMask, pf->dwBBitMask);
     switch (pf->dwRGBBitCount) {
         case 16:
-            return (alpha == 0u && pf->dwRBitMask == 0xF800u && pf->dwGBitMask == 0x07E0u &&
-                    pf->dwBBitMask == 0x001Fu) ? 16 : 0;
+            return (alpha == 0u && CerfRgbMasksEqual(16, pf->dwRBitMask, pf->dwGBitMask, pf->dwBBitMask)) ? 16 : 0;
         case 24: return (alpha == 0u && rgb888) ? 24 : 0;
         case 32: return ((alpha == 0u || alpha == 0xFF000000u) && rgb888) ? 32 : 0;
         case 0: break;
         default: return 0;
     }
     DDGPESurf* primary = ((CerfDDGPE*)GetGPE())->DDGPEPrimarySurface();
-    return primary ? (DWORD)CerfFormatBpp(primary->Format()) : 0;
+    return primary ? (DWORD)CerfEGPEFormatBpp(primary->Format()) : 0;
 }
 
 static void CerfWp7DescribeRgb(Wp7_DDSURFACEDESC* d, DWORD bpp) {

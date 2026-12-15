@@ -255,8 +255,14 @@ setup.
 The connector of a device is the bus that it uses. A device that uses the serial
 or USB wires of a connector is an insertable type of the socket of those wires.
 This holds on every board that has such a socket. A dock, a cradle or a cable that
-only brings out those wires is that socket, never a second home of the device. A
-socket class offers the same insertable types wherever it is mounted.
+only brings out those wires is that socket, never a second home of the device.
+
+**A socket class offers the same insertable types and the same eject wherever it
+is mounted, also inside the case.** A device on a standard card or bus interface
+is a type of that socket class on every board. A board decides which sockets it
+has and what sits in them at power-on, never which types a socket takes. This
+holds on every bus. A card reader on the port of a USB hub inside the case is a
+type of the USB socket of that port. Its card slot comes with it.
 
 **A command that needs input from a person asks for it through
 `MachineRequests`.**
@@ -266,6 +272,12 @@ notification.**
 
 **A machine object publishes `kChanged` when its state changes.** The code that
 changes the state publishes the event.
+
+**A machine object that moves data counts every transfer.** `MarkRx` counts a
+write on storage and microphone use. `MarkTx` counts a read of storage and
+speaker output. A link is, for example, a serial line, a network or a USB cable to
+a computer. On a link, `MarkRx` counts data that the guest receives, and `MarkTx`
+counts data that the guest sends. A card counts on its socket.
 
 **One real-world object is one machine object.** An object that takes the
 identity, inserts, events or counters of another machine object is a middle
@@ -294,6 +306,23 @@ opens no window.**
   socket floats its data lines on the same rule). A card with its own
   host or network thread gates its interrupt on power. If it does not, it
   strands a line on a socket that it already left.
+
+  **A slot keeps each machine object that a card carries for the life of the
+  slot, one for each object type (`PcmciaSlot::CarriedObject`).** A card releases
+  such an object in `OnShutdown`, never in its destructor.
+
+  **A card answers only the addresses that it decodes.** Guest code can
+  legally reach an address that the card does not decode. A boot ROM can
+  probe every card as a boot source. After a swap, the driver of the previous
+  card can still run.
+
+  A write to an address that the card does not decode stores nothing. A read
+  there gets the undriven lane of the socket. A card with configuration
+  registers decodes I/O only while its configuration index names an entry of
+  its CIS. The addresses that a card decodes come from its CIS (the
+  configuration register base and mask, the decoded I/O address lines and
+  ranges) or from its datasheet. A halt stays only where the card decodes the
+  address and CERF does not model what the card does there.
 - **`PcmciaSlot`** (`pcmcia_slot.{h,cpp}`) - one physical socket. It owns
   card lifetime and bus serialization. It IS the `MachineSocket` of the
   socket.
@@ -307,13 +336,19 @@ opens no window.**
   with its own lock released.
 
   **A card that a host inserts after an eject goes in only after 1500 ms of
-  guest time.** A guest that compares card-detect states misses a card change
-  when it never reads the empty socket. The empty socket must therefore last
-  in guest time, also through a pause. `PcmciaSwapGap` holds the card until
-  then.
+  `ExternalDeviceClock` time.** A guest that compares card-detect states
+  misses a card change when it never reads the empty socket. The empty socket
+  must therefore last in guest time, also through a pause. Time also passes
+  while the guest sleeps, so the gap ends during a sleep, and the new card can
+  wake the guest. `PcmciaSwapGap` holds the card until then.
 - **`PcmciaCardCatalog`** (`pcmcia_card_catalog.{h,cpp}`) - the
   registry of insertable card types. A new card type is one `PcmciaCard`
   subclass plus one catalog entry.
+
+  **A card that a board carries from power-on, also one built into the case, is
+  a catalog type.** The board inserts it into its slot at launch through the
+  catalog. The lines that power, reset or interrupt the card belong to the
+  socket controller of the board.
 - **`PcmciaSpaceRouter`** (`pcmcia_space_router.{h,cpp}`) - the shared
   SA-1110/PXA255 static-window PC Card space decode (PA 0x20000000,
   socket/region bits). Controllers call `ProvideSockets`. Never
@@ -336,20 +371,25 @@ on-SoC UART and a serial PC card. The stack splits into line and personality:
 - **`SerialEndpoint`** (`serial_endpoint.h`) - the "personality" behind a
   line.
 - **`SerialCradle`** (`serial_cradle.{h,cpp}`) - the `MachineSocket` of an
-  on-SoC UART, the same socket type as `PcmciaSlot` with other insertable
-  types.
+  on-SoC UART or of the port of a serial PC card, the same socket type as
+  `PcmciaSlot` with other insertable types.
 
   **A failed host port ejects its attachment through `DeferredJobs`.** The
   failure of a host link can arrive under the lock of the cradle or of the slot
   bus, so a direct eject deadlocks. `DeferredJobs::Post` runs the
   eject on a host thread, also during a pause. Such a job
   changes guest state only inside `EmulationFreeze::WorkerSection`.
+
+  **A live unplug leaves the cradle empty for the replug gap of
+  `SocketReplugGap`.** Without the empty cradle, a guest that watches a
+  cable-present line never sees the old attachment leave when a new one replaces
+  it.
 - **`SerialEndpointPort`** (`libCerfCore/src/peripherals/serial/serial_endpoint_port.{h,cpp}`) -
   the one owner of the endpoint side of a serial line.
 - **`SerialHostLinks`** (`serial_host_links.{h,cpp}`) - builds the host side of a
-  serial link for the cradle and for the serial PC card. One text names the
-  link, and `SerialLinkSpec` is the only parser of that text. A new link kind is
-  a new `HostStreamSource`, never a mode of the cradle or of the PC card.
+  serial link for the cradle. One text names the link, and `SerialLinkSpec` is
+  the only parser of that text. A new link kind is a new `HostStreamSource`,
+  never a mode of the cradle.
 
   **A host serial port copies a wire. Every other link is a stream link and
   carries only the byte stream.** The modem lines of a stream link follow its
@@ -360,8 +400,7 @@ on-SoC UART and a serial PC card. The stack splits into line and personality:
   that the peer does not take, as a wire does.
 
   **A link whose host side does not open refuses the insert, so the guest never
-  sees it.** A PC card opens its host side in `PcmciaCard::OpenHostSide`, after
-  the old card leaves the slot and before card-detect changes.
+  sees it.**
 
   **The host side of every link opens at insert and closes at eject,** so a host
   port or an address stays taken while the link is plugged. **A pseudo-terminal holds
@@ -374,7 +413,9 @@ on-SoC UART and a serial PC card. The stack splits into line and personality:
   otherwise leaves the writer asleep, and the join hangs.
 
   **A cradle restore changes no guest state.** An endpoint drives its modem
-  lines again in its `PostRestore`.
+  lines again in its `PostRestore`. A restore also sets the endpoint of the
+  line. Board code that drives a cable-present line registers a listener with
+  `SerialEndpointPort::RegisterLivePlugListener`, and never uses `SetEndpoint`.
 
   **A device that plugs an endpoint into a line saves its plug state in the
   frame of the UART, ahead of the cradle state.** The UART restores the state
@@ -414,21 +455,28 @@ in the same sample. Because of this, stream mode loses no host motion.
 The USB device controller of a board gives a `UsbDevicePort`. `UsbHostLink` is the
 host side of that port. `UsbHostLink` runs only on the guest thread.
 
-**The link resets a device 100 ms after the device attaches.** USB 2.0 § 7.1.7.3
-makes a host wait at least 100 ms (TATTDB) after a device attaches and before the
-reset. A guest driver can enable its pull-up before it loads its descriptors.
-Without the wait, the enumeration can read the descriptors before the driver
-loads them.
+**The link resets a device only after a delay from the attach.** A guest driver can
+enable its pull-up before it loads its descriptors. Without the delay, the
+enumeration can read the descriptors before the driver loads them.
 
 **A device port calls its change listeners when a change in its state can let a
 waiting transfer move.** The link retries a transfer that got a NAK only after
 such a call. Examples of such a change are an IN endpoint that the guest fills and
-a status stage that the guest validates.
+a status stage that the guest starts.
+
+**The link runs the transfers that a port change allows one bus transaction later in
+guest time, never inside the change.** A guest can write an endpoint register and
+acknowledge the endpoint interrupt in its next instruction. A transfer that the link runs inside that write
+raises a new interrupt, and the acknowledge then clears it.
 
 **The link starts the enumeration again with a bus reset when a request gets no
 answer.** A guest can serve a setup before it serves the bus reset that came first.
-The reset handler of the guest then discards that setup. A real host ends such a
-request after a timeout.
+The reset handler of the guest then discards that setup.
+
+**The link ends a control transfer that the device leaves unanswered for 5 s of
+`ExternalDeviceClock` time.** This rule also covers the transfers of a client. A guest can NAK a request that it does not support,
+for example the Microsoft OS string descriptor. A real host ends such a request, but a
+USB/IP client can leave it open forever.
 
 **A device with its pull-up on suspends when its port has no cable.** The
 controller reports suspend, never a disconnect, because a device-mode port does not
@@ -1049,7 +1097,16 @@ the render and input plumbing that connects the host UI to the guest.
 - **`ViewRotation`** - the quarter turns of the user, on top of the angle of the
   frame. The host-to-guest point map and the relative mouse deltas turn with the
   frame. The rotation lasts for the session only.
-  - `cerf-qt/view_rotation.h`
+
+  **A host arrow key presses the guest arrow key that points the same way on the
+  screen.** Only the turns of the user change the arrow keys. A screen turn that the
+  guest reports through guest additions turns the frame to show that screen
+  upright. The arrow keys of the guest then already match it. Some guests expect the arrow keys in their original orientation, so the
+  keyboard bar widget can turn this sync off for the session. Every host key
+  of the window goes to `KeyboardRouter` through `ViewTurnedKeys`. The key-up of
+  an arrow key releases the guest key that its key-down pressed, also after a
+  turn or a change of the sync.
+  - `cerf-qt/view_rotation.h`, `cerf-qt/view_turned_keys.{h,cpp}`, `cerf-qt/arrow_keys.h`
 
 - **`KeyboardInput`** (abstract) - one keyboard source.
   - `libCerfCore/include/cerfcore/host/keyboard_input.h`

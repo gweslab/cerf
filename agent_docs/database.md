@@ -54,17 +54,30 @@ Examples are the panel, the keypad, a radio, the RAM or flash size, the
 region, and the vendor that sells the board. A hardware revision is a member
 of its own. A panel or size variant is also a member of its own.
 
-A family and all its known members enter the database in one change. A member
-is known when a source shows that it uses the platform. A family with rows for
-only some of its known members is a defect of the database.
+**The family research is the most important step of a bring-up.** It decides which
+boards CERF runs, and every later step builds on its rows. It is extensive work, and
+it usually takes one or two sessions.
 
-A source puts a model on the platform in two cases. It shows a ROM or an
-upgrade that the vendor ships for the model and for members together, or it
-states that the model is built on a member. A source about one model decides
-only that model and the models built on it. A group that one spec forms, such
-as CPU speed, decides nothing. A part that no source documents never keeps a
-member out, and its row records the parts that are known. A model stays out
-only when a source puts it on another platform.
+The primary sources of a family are the operating system ports of the platform. Read
+the Linux, NetBSD, OpenBSD, handhelds.org and Android ports first. Then read Rockbox,
+the vendor ROM packages and pages, and Wikipedia in every language.
+
+A family and all its known members enter the database in one change. A family with
+rows for only some of its known members is a defect of the database.
+
+**The burden of proof is on leaving a model out, never on adding it.** A model that the
+vendor sells as a variant, a successor or a predecessor of a member is a candidate. A
+candidate is a member until a source puts it on another platform. The absence of a
+source that puts it on this platform never keeps it out.
+
+A source puts a model on the platform when it shows that the model runs the code of a
+member. One example is a ROM or an upgrade that the vendor ships for the model and for
+members together. Another is an OS port, a bootloader or a driver that serves the model
+and a member with one machine definition. A third is a statement that the model is
+built on a member. A source about one model decides only that model and the models
+built on it. A group that one spec forms, such as CPU speed, decides nothing. A part
+that no source documents never keeps a member out, and its row records the parts that
+are known.
 
 A field on the family applies to every member. A board sets the field only
 where the board differs, and the value of the board wins. The `device_specs`
@@ -114,10 +127,13 @@ The board sets `support_level`. The values are:
 - `bootable_full` - a ROM of this board runs in CERF.
 - `bootable_partial` - the board runs a ROM that runs in CERF. It differs only
   in hardware that CERF does not model.
-- `unknown_partial` - the board never ran in CERF. Its known differences can
-  still work.
+- `unknown_partial` - a source proves that the board has a distinct ROM of its
+  own, and nobody has a copy of that ROM. Its known differences can still work.
 - `no_support` - the board is broken in CERF, or a known difference breaks the
   guest.
+
+A member with no distinct ROM runs a known ROM of its family. Its level comes
+from how that ROM runs on it.
 
 A `rom_types` or `storage_types` row binds through `board_ids`,
 `board_family_ids`, or both. A `storage_types` row with neither field binds every
@@ -180,6 +196,12 @@ halts CERF or has no effect has `"supported": false`. A part that answers the
 guest with values that nobody can change has no effect, also when its model
 answers the guest.
 
+**A `supported` value is the result of a test.** A user reads it as a fact about the
+hardware. A change writes `true` or `false` for a part or a feature that CERF models
+only after the test. In the test, a person uses the function on the board. A change
+never writes `false` because the test did not run. `false` records a test that
+failed, or a function that CERF does not model.
+
 **Every hardware component of the real board has a part row**, also when CERF
 does not support it. A user reads a missing row as hardware that the device
 does not have.
@@ -238,12 +260,27 @@ and a part never carries a parameter that its generic part does not have:
   on the SA-1110 also has `row_bits`, `column_bits` and `bank_bits`. A part has
   `data_bits`, the width of its data bus, only when a source gives the width.
 - `dram_card` - `size_mb`.
+- `nand` - `chip_count`, the number of dies that share one chip select as a
+  cascade. A part has it when the controller of the chip addresses each die of
+  the cascade.
+- `graphics_memory` - `size_mb`, the size of the memory that the graphics chip
+  addresses on its own bus.
+- `gpu` - `on_die_frame_buffer_kb`, the size in KB of the frame buffer memory
+  inside the graphics chip.
+- `nor_flash` - `size_mb` is the size of all chips of the part together. A part has
+  it only when a source gives the size.
 - `battery` - `chemistry`.
 - `mic` - `host_level_gain_db`, the sensitivity of the microphone. It is the
   total codec input gain, in dB, that brings the speech signal of the microphone
   to the level of a host microphone sample. The source of the value is the
   highest default input gain among the audio drivers of the board. A part has it
   when the codec of the board applies its input gain to host samples.
+- `touch` - `adc_left`, `adc_right`, `adc_top` and `adc_bottom`, the raw ADC
+  values at the first and the last column and row of the screen. When a ROM of
+  the board stores a default touch calibration, the values come from that
+  calibration and the calibration points of its touch driver. When no ROM stores
+  one, the guest calibrates any range, and the values are a range that CERF
+  chooses. A part has them when the model of the touch controller reads them.
 
 The first part of a board with a width and a height gives the panel size of the
 board.
@@ -276,9 +313,8 @@ it into the name of another part. For example, a graphics controller beside the
 panel gets a part of its own.
 
 A hardware fact is open when no parameter of its part can state it. Examples
-are a phone connector, the size of a NOR flash and the color of a backlight. An
-open fact stays as text in `internal__spec_divergences` of the member that
-differs. When a generic part or
+are a phone connector and the color of a backlight. An open fact stays as text in
+`internal__spec_divergences` of the member that differs. When a generic part or
 a parameter for it exists, the fact moves out of that text.
 
 `internal__spec_divergences` holds hardware facts only. The content, the size

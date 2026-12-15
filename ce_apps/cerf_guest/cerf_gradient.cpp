@@ -165,11 +165,11 @@ extern "C" BOOL APIENTRY CerfDrvGradientFill(SURFOBJ* pso, CLIPOBJ* pco,
     if (pso->dhsurf) {
         GPESurf* ds = (GPESurf*)pso->dhsurf;
         W = ds->Width(); H = ds->Height();
-        dst_stride = (int)ds->Stride(); dst_bits = CerfFormatBpp(ds->Format());
+        dst_stride = (int)ds->Stride(); dst_bits = CerfEGPEFormatBpp(ds->Format());
     } else {
         W = (int)pso->sizlBitmap.cx; H = (int)pso->sizlBitmap.cy;
         dst_stride = (int)pso->lDelta;
-        dst_bits   = CerfFormatBpp(CerfIFormatToEGPE(pso->iBitmapFormat));
+        dst_bits   = CerfEGPEFormatBpp(CerfIFormatToEGPE(pso->iBitmapFormat));
     }
 
     int ext_lo = H, ext_hi = 0;

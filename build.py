@@ -36,6 +36,9 @@ def parse_args(argv):
                         help="copy ce_apps from the ce_apps directory of another build")
     parser.add_argument("--ce-apps-only", action="store_true",
                         help="build only ce_apps, not the frontend")
+    parser.add_argument("--ignore-max-path-error", action="store_true",
+                        help="build on Windows even when this folder is too deep for paths without long-path "
+                             "support")
     args = parser.parse_args(argv)
     if args.unstable and args.mode != "production":
         parser.error("--unstable needs --mode production")
@@ -143,6 +146,14 @@ def main(argv) -> int:
     if branch.name == WIN32_X86:
         import build_windows
         import gen_clangd
+        import qt_windows
+        import windows_path_limit
+        if not args.ignore_max_path_error:
+            try:
+                windows_path_limit.check(ROOT, qt_windows.unpack_depth())
+            except windows_path_limit.PathLimitError as exc:
+                print("[BUILD] FAILED! {}".format(exc), flush=True)
+                return 1
         gen_clangd.generate(ROOT)
         try:
             build_windows.check_vcpkg_integration()

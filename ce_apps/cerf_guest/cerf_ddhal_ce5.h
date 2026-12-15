@@ -180,7 +180,44 @@ typedef struct _Ce5_DDHAL_LOCKDATA {
     DWORD   dwFlags;
 } Ce5_DDHAL_LOCKDATA;
 
+typedef struct _Ce5_DDRAWI_DDRAWPALETTE_GBL {
+    DWORD          dwRefCnt;
+    DWORD          dwFlags;
+    PVOID          lpDD_lcl;
+    DWORD          dwProcessId;
+    LPPALETTEENTRY lpColorTable;
+    DWORD          dwReserved1;
+    DWORD          dwDriverReserved;
+    DWORD          dwContentsStamp;
+    DWORD          dwSaveStamp;
+} Ce5_DDRAWI_DDRAWPALETTE_GBL;
+
+typedef struct _Ce5_DDRAWI_DDRAWPALETTE_LCL {
+    DWORD                        lpPalMore;
+    Ce5_DDRAWI_DDRAWPALETTE_GBL* lpGbl;
+    ULONG_PTR                    dwUnused0;
+    DWORD                        dwLocalRefCnt;
+    PVOID                        pUnkOuter;
+    PVOID                        lpDD_lcl;
+    ULONG_PTR                    dwReserved1;
+    ULONG_PTR                    dwDDRAWReserved1;
+    ULONG_PTR                    dwDDRAWReserved2;
+} Ce5_DDRAWI_DDRAWPALETTE_LCL;
+
+typedef struct _Ce5_DDRAWI_DDRAWPALETTE_INT {
+    PVOID                        lpVtbl;
+    Ce5_DDRAWI_DDRAWPALETTE_LCL* lpLcl;
+    PVOID                        lpLink;
+    DWORD                        dwIntRefCnt;
+} Ce5_DDRAWI_DDRAWPALETTE_INT;
+
 #pragma pack(pop)
+
+#define CE5_LCL_DDPALETTE_OFF 0x24u
+
+typedef char Ce5_PaletteGbl_table_check[(offsetof(Ce5_DDRAWI_DDRAWPALETTE_GBL, lpColorTable) == 0x10) ? 1 : -1];
+typedef char Ce5_PaletteLcl_gbl_check[(offsetof(Ce5_DDRAWI_DDRAWPALETTE_LCL, lpGbl) == 0x04) ? 1 : -1];
+typedef char Ce5_PaletteInt_lcl_check[(offsetof(Ce5_DDRAWI_DDRAWPALETTE_INT, lpLcl) == 0x04) ? 1 : -1];
 
 extern "C" BOOL Ce5HALInit(void* lpddhi);
 extern "C" BOOL CerfCe5PrimaryHeld(void);

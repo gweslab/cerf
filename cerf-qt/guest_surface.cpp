@@ -6,6 +6,8 @@
 #include "qt_key_input.h"
 #include "qt_emulator_window.h"
 #include "surface_area_planner.h"
+#include "view_rotation.h"
+#include "view_turned_keys.h"
 
 #include "cursor_icon.h"
 #include "hud_controls.h"
@@ -447,12 +449,11 @@ void GuestSurface::SetCursorMode(bool on) {
 }
 
 void GuestSurface::SendRelative(int dx, int dy, uint32_t buttons) {
-    const cerffrontend::FramePoint turned =
-        presenter_->Layout().Compute().Placement().TurnDelta(cerffrontend::FramePoint{double(dx), double(dy)});
-    const int gx = static_cast<int>(turned.x);
-    const int gy = static_cast<int>(turned.y);
-    gate_.Run([gx, gy, buttons](cerfcore::CerfEmulator& emu) {
-        emu.Get<cerfcore::PointerRouter>().OnRelativeMove(gx, gy, buttons);
+    gate_.Run([dx, dy, buttons](cerfcore::CerfEmulator& emu) {
+        const cerffrontend::FramePoint turned =
+            emu.Get<cerffrontend::ViewRotation>().TurnDelta(cerffrontend::FramePoint{double(dx), double(dy)});
+        emu.Get<cerfcore::PointerRouter>().OnRelativeMove(static_cast<int>(turned.x), static_cast<int>(turned.y),
+                                                          buttons);
     });
 }
 
@@ -478,6 +479,11 @@ void GuestSurface::inputMethodEvent(QInputMethodEvent* event) {
 void GuestSurface::keyPressEvent(QKeyEvent* event) { RouteKey(event, false); }
 
 void GuestSurface::keyReleaseEvent(QKeyEvent* event) { RouteKey(event, true); }
+
+void GuestSurface::focusOutEvent(QFocusEvent* event) {
+    FrameViewItem::focusOutEvent(event);
+    gate_.Run([](cerfcore::CerfEmulator& emu) { emu.Get<cerffrontend::ViewTurnedKeys>().ReleaseAll(); });
+}
 
 void GuestSurface::RouteKey(QKeyEvent* event, bool key_up) {
     if (touch_) {

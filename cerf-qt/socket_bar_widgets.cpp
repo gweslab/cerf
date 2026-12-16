@@ -34,6 +34,7 @@ public:
             case cerfcore::MachineObjectKind::kMediaSocket:   return BarGroup::Usb;
             case cerfcore::MachineObjectKind::kUsbPort:       return BarGroup::Usb;
             case cerfcore::MachineObjectKind::kAudioJack:     return BarGroup::Indicator;
+            case cerfcore::MachineObjectKind::kParallelPort:  return BarGroup::Debug;
             default:                                          return BarGroup::Pcmcia;
         }
     }
@@ -43,6 +44,8 @@ public:
             return SymbolBarIcon{"headset_mic", socket_.Inserted().has_value()};
         if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kDockConnector)
             return SymbolBarIcon{"dock", socket_.Inserted().has_value()};
+        if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kParallelPort)
+            return SymbolBarIcon{"cable", socket_.Inserted().has_value()};
         if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kMediaSocket &&
             socket_.Accepted().front().id == "sd_card")
             return SymbolBarIcon{"sd_card", socket_.Inserted().has_value()};
@@ -65,7 +68,8 @@ public:
         }
         if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kMediaSocket) insert = "Insert media";
         if (socket_.ObjectKind() == cerfcore::MachineObjectKind::kAudioJack ||
-            socket_.ObjectKind() == cerfcore::MachineObjectKind::kDockConnector) {
+            socket_.ObjectKind() == cerfcore::MachineObjectKind::kDockConnector ||
+            socket_.ObjectKind() == cerfcore::MachineObjectKind::kParallelPort) {
             insert = "Plug in";
         }
         return emu_.Get<SocketMenu>().Build(socket_, insert);

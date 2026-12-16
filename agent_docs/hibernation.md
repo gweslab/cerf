@@ -122,18 +122,22 @@ CERF refuses the image in these cases:
 - CERF cannot open the file, or its magic differs.
 - Its guest-additions setting differs.
 - The reader refuses the Ram section, or the Flash section of the same ROM.
+- The image holds no readable frame of a memory controller that keeps RAM.
 
 **For an image of another ROM, the warm boot loads RAM only.** The Flash section
 holds the ROM that CERF saved with the image. The flash of this build keeps the
 ROM that this build placed, and its replays match that ROM.
 
-The warm boot reads the header and the Ram and Flash sections, and skips every
-other section by its frame. It finds a section by its id, in any order. Every
-later build must keep this part of the format. It is the magic, the frame and
-tag encoding, the header fields, the ids of the Ram and Flash sections, and
-every field in them. A change there refuses every image that users already
-saved with a released build. A board that no released build supports has no
-such images.
+Every later build must keep the part of the format that the warm boot reads:
+
+- The magic, and the frame and tag encoding.
+- The header fields.
+- The ids of the Ram, Flash and Periph sections.
+- The peripheral count and the frame ids of the Periph section.
+- Every field that the warm boot reads.
+
+A change there refuses every image that users already saved with a released
+build. A board that no released build supports has no such images.
 
 **The warm boot reports a warm reset, never a power-on reset.** A guest treats
 a power-on reset as a loss of RAM, and some guests clear RAM before the kernel
@@ -142,6 +146,14 @@ their data in flash or on a disk. After the reset listeners, the
 `ResetCauseLatch` of the SoC reports a warm reset. Only the reported cause is
 warm. The units take a reset of the power-on kind, the same one on every load
 path.
+
+**A memory controller that keeps RAM keeps its configuration in the warm boot.**
+On some SoCs, the reported warm reset means that no reset reached the chip. RAM
+keeps its contents there only while the memory controller keeps the
+configuration that refreshes it. The guest therefore does not program the
+controller again. Such a controller registers its frame with
+`Hibernation::RegisterRamKeeper`, and the warm boot applies that frame together
+with RAM.
 
 **The warm boot loads the image at the place of the wipe of a hard reset.** The
 load comes after the reset listeners, and before the `GuestColdBoot` replays and

@@ -121,6 +121,7 @@ const char* AutomationObjectState::KindName(MachineObjectKind kind) {
         case MachineObjectKind::kAudioJack:          return "audio_jack";
         case MachineObjectKind::kDockConnector:      return "dock_connector";
         case MachineObjectKind::kSwitch:             return "switch";
+        case MachineObjectKind::kParallelPort:       return "parallel_port";
     }
     return "";
 }

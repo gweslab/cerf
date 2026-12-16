@@ -14,6 +14,7 @@ IDAT_EXE = Path(r"C:\Program Files\IDA Professional 9.0\idat.exe")
 IDA_INIT_SCRIPT = SCRIPT_DIR / "ida_init_and_serve.py"
 IDA_RAW_THUMB_INIT_SCRIPT = SCRIPT_DIR / "ida_raw_thumb_init.py"
 IDA_RAW_ARM_INIT_SCRIPT = SCRIPT_DIR / "ida_raw_arm_init.py"
+IDA_RAW_MIPS_INIT_SCRIPT = SCRIPT_DIR / "ida_raw_mips_init.py"
 REGISTRY_DIR = Path.home() / ".ida-mcp" / "instances"
 
 PE_EXTENSIONS = {".dll", ".exe"}
@@ -70,16 +71,20 @@ def is_already_open(pe_path):
     return None
 
 
-def open_in_ida(pe_path, gui, raw_thumb=False, raw_arm=False):
+def open_in_ida(pe_path, gui, raw_thumb=False, raw_arm=False, raw_mips_base=None):
     pe_path = Path(pe_path).resolve()
     port = is_already_open(pe_path)
     if port:
         print(f"  ERROR: {pe_path.name} is already open in IDA (port {port})")
         sys.exit(1)
     print(f"  Opening: {pe_path.name}")
-    first_raw_load = (raw_thumb or raw_arm) and not (pe_path.parent / (pe_path.name + ".i64")).exists()
+    raw = raw_thumb or raw_arm or raw_mips_base is not None
+    first_raw_load = raw and not (pe_path.parent / (pe_path.name + ".i64")).exists()
     args = [str(IDA_EXE if gui else IDAT_EXE), "-A"]
-    if first_raw_load:
+    if first_raw_load and raw_mips_base is not None:
+        args += ["-pmipsl", "-dMIPS_DEFAULT_ABI=o32", f"-b{raw_mips_base >> 4:X}",
+                 f"-S{IDA_RAW_MIPS_INIT_SCRIPT}"]
+    elif first_raw_load:
         init_script = IDA_RAW_THUMB_INIT_SCRIPT if raw_thumb else IDA_RAW_ARM_INIT_SCRIPT
         args += ["-parm", "-b0", f"-S{init_script}"]
     else:
@@ -131,6 +136,9 @@ def main():
     parser.add_argument("--raw-arm", action="store_true",
                         help="Load a raw ARM-mode firmware image at address 0 "
                              "(functions from the entry and the STMFD SP!, {..., LR} prologues)")
+    parser.add_argument("--raw-mips", metavar="BASE", type=lambda v: int(v, 16),
+                        help="Load a raw little-endian MIPS image at the hex address BASE "
+                             "(functions from the entry and the ADDIU $sp, $sp, -N prologues)")
     args = parser.parse_args()
 
     exe = IDA_EXE if args.gui else IDAT_EXE
@@ -154,7 +162,7 @@ def main():
 
     print(f"Opening {len(files)} file(s) in IDA (autonomous mode)...")
     for i, f in enumerate(files):
-        open_in_ida(f, args.gui, args.raw_thumb, args.raw_arm)
+        open_in_ida(f, args.gui, args.raw_thumb, args.raw_arm, args.raw_mips)
         if i < len(files) - 1:
             time.sleep(args.stagger)
 

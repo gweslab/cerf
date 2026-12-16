@@ -305,6 +305,11 @@ None of these is visible from any single file.
 - **On Windows x86, each dispatcher keeps its own `__try` frame around
   the block entry.** MSVC does not inline a function that contains
   `__try`, so a shared entry function adds a call to every dispatch.
+- **On Windows x86, an engine whose helpers raise a guest unwind sets a
+  jump target before it enters a block.** Without the target, the unwind
+  falls back to a host exception. A host exception enters the kernel, and
+  a guest that makes many system calls or TLB refills then runs below the
+  speed bar.
 - **Short jumps silently truncate.** `Jcc rel8` / `JMP rel8` carry a
   signed-byte displacement. When the emit between a jump and its
   target grows past that range, the back-patch truncates and the CPU
@@ -445,9 +450,8 @@ The parts that differ from ARM:
   QEMU `target/mips` `mips_cpu_do_interrupt`. The common entry sets
   EPC, the level bits and the cause code. It picks the refill vector
   when the level bit was clear, and the general vector otherwise. A
-  guest exception raised inside a helper unwinds to the dispatch loop
-  through a customer-defined NTSTATUS, and resumes at the already-set
-  vector PC.
+  guest exception raised inside a helper unwinds to the dispatch loop,
+  and resumes at the already-set vector PC.
 - **kseg fold.** In Kernel mode, `kseg0` and `kseg1` map directly,
   cached and uncached respectively. Mapped segments walk the software
   TLB. The EntryHi ASID distinguishes address spaces, and an ASID change
@@ -466,6 +470,9 @@ The parts that differ from ARM:
   variable doubleword shifts.
 - **Loads and stores call the memory helpers.** The MIPS memory model
   has no inline TLB lookup.
+- **A change to the TLB entries from outside the TLB model calls
+  `MipsTlbModel::TlbReplaced`.** Without the call, a lookup can return an
+  entry that no longer maps the page.
 - **A write that can unmask an interrupt ends the block.** A write to
   CP0 Status or Cause, and RFE, return to the dispatcher, which then
   delivers a pending interrupt. A clock event that a memory helper

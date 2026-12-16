@@ -198,9 +198,14 @@ answers the guest.
 
 **A `supported` value is the result of a test.** A user reads it as a fact about the
 hardware. A change writes `true` or `false` for a part or a feature that CERF models
-only after the test. In the test, a person uses the function on the board. A change
-never writes `false` because the test did not run. `false` records a test that
-failed, or a function that CERF does not model.
+only after the test. The test uses the part the way the device uses it. A person uses a
+function that a person reaches. The code of the guest uses a part that only the guest
+reaches. Examples are the memory and the flash that the guest boots and runs from. A halt of the
+board before the guest uses the part is a fact about the board, not a test of the part.
+`false` records a test that failed, or a function that CERF does not model. A row that a
+change creates before any run reaches its part holds `false` as an open test, until a run
+reaches the part. A value is the result of the newest test, and a run that uses the part
+replaces the value of an older run.
 
 **Every hardware component of the real board has a part row**, also when CERF
 does not support it. A user reads a missing row as hardware that the device
@@ -270,6 +275,8 @@ and a part never carries a parameter that its generic part does not have:
 - `nor_flash` - `size_mb` is the size of all chips of the part together. A part has
   it only when a source gives the size.
 - `battery` - `chemistry`.
+- `keyboard` - `layout`, the identifier that Windows gives to the layout on the
+  keys, for example `00000414`. A part has it when board code reads it.
 - `mic` - `host_level_gain_db`, the sensitivity of the microphone. It is the
   total codec input gain, in dB, that brings the speech signal of the microphone
   to the level of a host microphone sample. The source of the value is the

@@ -46,6 +46,7 @@ File paths and subsystem names belong in these entries, because they are the nav
 - A restatement of a rule the documents already carry.
 - Speculation. When you would hedge it with "I think" or "seems like", drop it.
 - Padding written because you feel you owe the user an entry.
+- A hook as the fix for a broken rule.
 
 ## Style
 
@@ -64,11 +65,14 @@ Do not use offsets, log lines, filenames, or the words "today I found". The clai
 
 ## Protocol
 
-1. **When nothing new qualifies**, a rule for the failure already exists and did not stop you, so that rule is broken. Never reply `Nothing to add this session.` Reply that the existing rule needs an improvement. Then give it: the document and section, the line as it stands, and the replacement text.
+1. **When nothing new qualifies**, a rule for the failure already exists and did not stop you, so that rule is broken. Never reply `Nothing to add this session.` Reply that the existing rule needs an improvement. First find, in the transcript, what you did right before the wrong action. That is the text that you followed, or the step that you skipped. Then give the improvement in the document that holds that text or that step. Give the document and section, the line as it stands, and the replacement text.
 2. **When something qualifies**, write each entry as one bullet in the voice of its neighbors: a short bold title, an em-dash, one abstract sentence.
 3. Under each bullet add one line, `  ↳ target: <document> § <section>`. This line guides the review and never enters the document.
 4. Propose only what you can defend. One strong entry beats three weak ones.
-5. **Stop. Edit nothing.** Wait for the user.
+5. Send each proposal as a diff of the target lines: `-` for the line as it stands, `+` for the new line.
+6. After each reply of the user, send the proposals again with the discussion inline. Show the words of the user on each item, and each item that is withdrawn.
+7. With each proposal, say how it helps and in which scenarios. Then say how its words can be overread or widened in a way that deadlocks work or corrupts the project. When that second part finds such a scenario, rethink the problem and reword the proposal before you send it.
+8. **Stop. Edit nothing.** Wait for the user.
 
 ## After the review
 

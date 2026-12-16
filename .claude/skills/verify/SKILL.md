@@ -103,7 +103,7 @@ ROUND HISTORY - this is round <N>.
     ADDED: <what changed, and where>.
 ```
 
-Each round appends its own entry and edits nothing above that entry. The block grows, and the base stays frozen. A `CLEARED` or `ADDED` line can also state where you are unsure that the change is right. The frozen base carries only the doubts of round 1. A prompt that shrinks to the last fix leaves the rest of the work unreviewed. Fixes also regress. A change in round 4 can reintroduce the defect of round 1. Only a reviewer that holds the whole target and the whole history finds that regression.
+Each round appends its own entry and edits nothing above that entry. A round adds only work inside the target of the base. Work outside that target is a new body of work: it gets a new prompt file and a new reviewer. The block grows, and the base stays frozen. A `CLEARED` or `ADDED` line can also state where you are unsure that the change is right. The frozen base carries only the doubts of round 1. A prompt that shrinks to the last fix leaves the rest of the work unreviewed. Fixes also regress. A change in round 4 can reintroduce the defect of round 1. Only a reviewer that holds the whole target and the whole history finds that regression.
 
 The prompt file carries the base across a compaction and a session boundary. Carry the path of the file and the agent ID of its reviewer into your compaction summary.
 

@@ -93,8 +93,7 @@ member with no ROM image is still a member, so the code never limits itself to
 the members that have a ROM image.
 
 A member can differ in a part that CERF does not model yet. The member then
-runs the family code for that part, and its support level records the
-difference.
+runs the family code for that part.
 
 For example, a regional member has another keyboard layout. Its keys sit on
 the same matrix pins as the keys of the other members, so the family keyboard
@@ -113,8 +112,7 @@ Code never takes a family service away from a member. These are all removals:
 A member lacks a part only when a source names the absence. Without such a
 source, the member has the part, because its family siblings and the
 platforms that its family came from have it. An input path that nobody has
-found yet is an open investigation, never an absence. A member is
-`bootable_full` only when CERF models every difference of that member.
+found yet is an open investigation, never an absence.
 
 Family code finds a control that the members share by what the control is,
 for example the LED button. A virtual key or a pin of one member does not
@@ -122,11 +120,26 @@ find the control on a member whose wiring differs. The control then
 disappears on that member with no error. Find the wiring of each member in its own ROM.
 Start from the routine that a sibling member uses for that control.
 
-The board sets `support_level`. The values are:
+The board sets `support_level`. **The support level answers two questions. Does a
+ROM run on this board? Does CERF model every divergence of this board?**
 
-- `bootable_full` - a ROM of this board runs in CERF.
-- `bootable_partial` - the board runs a ROM that runs in CERF. It differs only
-  in hardware that CERF does not model.
+CERF models a part when the row of that part says `"supported": true`.
+
+A divergence is a part of this board that differs from a part that CERF models
+for the same job on a sister board. Examples are the RAM size, a keyboard layout
+and a panel.
+
+A part that CERF models on no member of the family is not a divergence. Its row
+says `"supported": false`, and the level does not change. Infrared and backup
+cells are examples.
+
+The values are:
+
+- `bootable_full` ("Full hardware coverage") - a ROM runs on this board in
+  CERF, and every divergence of the board has `"supported": true`.
+- `bootable_partial` ("Only shared hardware support") - a ROM runs on this
+  board, and a divergence of the board has `"supported": false`. For example,
+  the board has 32 MB of RAM, CERF models only 16 MB, and the ROM runs in 16 MB.
 - `unknown_partial` - a source proves that the board has a distinct ROM of its
   own, and nobody has a copy of that ROM. Its known differences can still work.
 - `no_support` - the board is broken in CERF, or a known difference breaks the
@@ -207,9 +220,12 @@ change creates before any run reaches its part holds `false` as an open test, un
 reaches the part. A value is the result of the newest test, and a run that uses the part
 replaces the value of an older run.
 
-**Every hardware component of the real board has a part row**, also when CERF
-does not support it. A user reads a missing row as hardware that the device
-does not have.
+**Every hardware component of the real board whose kind a source names has a part
+row**, also when CERF does not support it. A user reads a missing row as hardware
+that the device does not have.
+
+**A read-only ROM chip that holds the OS image is not a part.** The ROM file of the
+device stands for it. A flash chip that holds the OS image is still a part.
 
 **A part row is for hardware that a person asks about on its own.** A camera flash,
 a vibration motor, a keyboard and a SIM slot each get a row, because a person
@@ -310,8 +326,12 @@ A hardware fact is clear when a generic part, a parameter or a board
 configuration parameter can state it. A clear fact goes into `parts/` or
 `board_config`, never into text.
 
-A component of the real board is always a clear fact, also when CERF does not
-model it. When a change records such a component and no generic part describes
+A component of the real board is a clear fact when a source names its kind, also
+when CERF does not model it. A component whose kind no source names is an open
+fact. An example is a flash memory with no known NOR or NAND type. It gets no part
+row and no new generic part until a source names its kind.
+
+When a change records a component of a known kind and no generic part describes
 it, the change adds the generic part. That is a new `device_generic_parts` row
 with its own id, its own name and a picture of that hardware. An `icon` names an
 asset of `assets/icons_sources`, and a `symbol` names a Material Symbols glyph.

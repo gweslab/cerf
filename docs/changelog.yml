@@ -35,6 +35,9 @@
       OpenGL ES implementation
       Win32 color schemes now live as raw values in your configuration, so now you can edit it directly if you want your scheme
       Added BE-300 color schemes
+  patches:
+    fixed: |
+      Patch 1: Fixed non-Windows crashes
 
 - version: v10.2
   date: 3 Dec 2026

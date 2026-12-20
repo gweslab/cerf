@@ -23,7 +23,7 @@ Use the automation endpoint for every run that needs input to the guest, a look 
    cerf.close()
    ```
 
-3. Close the instance with `shutdown.run action=exit` as soon as no planned step needs it. If later work can start from that moment, save a state with `state.save` before the shutdown. Call the shutdown in a `finally` block of the script that takes the last step. Do not keep an instance open while you read a result, write code or build. You can run several instances at once when each one has a step to take.
+3. An instance runs only while you take steps on it. Before you do anything else, save the state with `state.save` to a path of the session. Then close the instance with `shutdown.run action=exit`. Anything else includes a code edit, a build, a long read of a log, a reply to a message of the user and the end of the turn. Make the two calls in one script, in its `finally` block. Save every time, also when you plan no later run. A saved state costs one file. A new boot repeats every screen up to that point, and it holds a run slot the whole time. You can run several instances at once when each one has a step to take.
 
 To run one method from the shell, run `python -m cerf_automation --endpoint <name> call <method> key=value ...` in the `tools` folder. `python -m cerf_automation --endpoint <name> describe` lists the methods, their parameters and the event topics of the instance. Read the list there, not from memory. Scripts for common tasks are in `bundled/tools/cerf_automation/examples/`, and `docs/website/content/articles/automation.md` shows how to do each task.
 

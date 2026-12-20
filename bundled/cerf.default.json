@@ -9,6 +9,10 @@
   "save_state_on_crash": true,
   "touch_screen_mode": false,
   "tutorial_finished": false,
+  "disk_images": {
+    "recent": [],
+    "host_folder": ""
+  },
   "enterprise": {
     "allowed": false,
     "enabled": false,

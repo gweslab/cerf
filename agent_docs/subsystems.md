@@ -436,6 +436,32 @@ serial driver of the board. Never guess them.
   `host_tcp_sources.*`, `host_listening_stream_source.*`, `host_pipe_server*`,
   `host_pseudo_terminal*`
 
+## Disk images
+
+The core builds and reads the FAT images of CompactFlash cards, SD cards and USB disks.
+All three are the same raw sector image.
+
+**A save rebuilds the whole image from the tree, never edits the image in place.** A failed
+save keeps the old image. A host file changes only when the new image is complete. A document
+that the host can write only in place, for example an Android document, keeps a copy of its old
+image until the new image is complete in it.
+
+**Every new image has a size that both the CF slot and the SD slot accept.**
+
+**A save writes no image that a running device holds.** Every host takes a write claim (a lock
+that stops a second writer) when it opens a storage file for update. A socket that takes an
+image closes the image file in its `Eject`. A save into the card of that socket ejects the
+card first.
+
+**A save keeps the dates and the short names that the guest wrote.**
+
+A socket that takes an image offers it through the `insert_image` command, never through a
+file picker or an image generator of its own.
+
+- `libCerfCore/include/cerfcore/storage/`, `libCerfCore/src/storage/fat_*`,
+  `libCerfCore/src/storage/disk_image*`, `cerf-qt/cerfman/disk_image_session.{h,cpp}`,
+  `cerf-qt/cerfman/host_folder_browser.{h,cpp}`, `cerf-qt/recent_disk_images.{h,cpp}`
+
 ## PS/2 mouse
 
 `Ps2Mouse` is the PS/2 pointing device that every board with a PS/2 port

@@ -1,11 +1,19 @@
 #include "socket_menu.h"
 
+#include "cerfman/disk_image_session.h"
 #include "link_opener.h"
+#include "password_gated_actions.h"
+#include "qt_emulator_window.h"
+#include "recent_disk_images.h"
+
+#include <QQuickWindow>
 
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/host/user_alert.h>
+#include <cerfcore/platform/host_path_name.h>
 
 #include <cstdio>
+#include <map>
 #include <utility>
 #include <variant>
 
@@ -52,10 +60,41 @@ std::string SocketMenu::CommandLabel(const cerfcore::MachineSocket& socket, cons
         return "Insert - " + argument->name;
     }
     if (command.id == "choose_image") return "Choose image...";
-    if (command.id == "choose_default_image") return "Choose default image (CF.IMG)";
-    if (command.id == "generate_fat16") return "Generate FAT16 into CF.IMG and choose it...";
-    if (command.id == "generate_fat32") return "Generate FAT32 into CF.IMG and choose it...";
     return command.id;
+}
+
+void SocketMenu::AppendImageCommand(cerfcore::MachineSocket& socket, const std::string& type_id,
+                                    std::vector<MenuItem>& items) {
+    const std::vector<std::string> recent = emu_.Get<RecentDiskImages>().RecentFor(type_id);
+    std::map<std::string, int>     seen;
+    for (const std::string& path : recent) ++seen[cerfcore::host_platform::HostPathDisplayName(path)];
+    for (const std::string& path : recent) {
+        const std::string name  = cerfcore::host_platform::HostPathDisplayName(path);
+        const std::string label = seen[name] > 1 ? name + " (" + cerfcore::host_platform::HostLocationName(path) + ")"
+                                                  : name;
+        items.push_back(MenuItem::Action(label, [this, &socket, type_id, path, name] {
+            emu_.Get<RecentDiskImages>().Remember(path, type_id);
+            Insert(socket, type_id, cerfcore::kInsertImageCommand, path, name);
+        }));
+    }
+    if (!recent.empty()) items.push_back(MenuItem{});
+    items.push_back(MenuItem::Action("File system manager",
+                                     [this, &socket, type_id] { OpenDiskImages(socket, type_id, {}); }));
+}
+
+void SocketMenu::OpenDiskImages(cerfcore::MachineSocket& socket, const std::string& type_id,
+                                const std::string& image) {
+    emu_.Get<PasswordGatedActions>().OpenCerfman([this, &socket, type_id, image] {
+        emu_.Get<DiskImageSession>().OpenFor(socket, type_id, emu_.Get<QtEmulatorWindow>().Window(), image);
+    });
+}
+
+bool SocketMenu::TakesImages(const cerfcore::MachineSocket& socket, const std::string& type_id) const {
+    for (const cerfcore::InsertableType& type : socket.Accepted())
+        if (type.id == type_id)
+            for (const cerfcore::InsertCommand& command : type.commands)
+                if (command.image_path) return true;
+    return false;
 }
 
 void SocketMenu::Insert(cerfcore::MachineSocket& socket, const std::string& type_id, const std::string& command_id,
@@ -68,6 +107,10 @@ void SocketMenu::Insert(cerfcore::MachineSocket& socket, const std::string& type
 std::vector<MenuItem> SocketMenu::Commands(cerfcore::MachineSocket& socket, const cerfcore::InsertableType& type) {
     std::vector<MenuItem> items;
     for (const cerfcore::InsertCommand& command : type.commands) {
+        if (command.image_path) {
+            AppendImageCommand(socket, type.id, items);
+            continue;
+        }
         if (command.arguments.empty()) {
             items.push_back(MenuItem::Action(CommandLabel(socket, command, nullptr),
                                              [this, &socket, type_id = type.id, cmd = command.id, name = type.name] {
@@ -136,6 +179,12 @@ std::vector<MenuItem> SocketMenu::Build(cerfcore::MachineSocket& socket, const c
     }
     out.push_back(MenuItem::Info(inserted->name));
     out.push_back(MenuItem::Action("Eject", [&socket] { socket.Eject(); }));
+    const auto* storage = std::get_if<cerfcore::StorageCardFacts>(&inserted->facts);
+    if (storage != nullptr && !storage->image_path.empty() && TakesImages(socket, inserted->type_id))
+        out.push_back(MenuItem::Action("Manage current disk",
+                                       [this, &socket, type_id = inserted->type_id, image = storage->image_path] {
+                                           OpenDiskImages(socket, type_id, image);
+                                       }));
     out.push_back(MenuItem::Submenu("Eject and insert", Entries(socket)));
     if (const auto* net = std::get_if<cerfcore::NetworkCardFacts>(&inserted->facts)) {
         char mac[32];

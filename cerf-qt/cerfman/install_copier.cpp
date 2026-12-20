@@ -1,6 +1,7 @@
 #include "install_copier.h"
 
 #include "filesystem_path.h"
+#include "global_config_migration.h"
 #include "host_error_text.h"
 #include "installed_files.h"
 #include "json_file.h"
@@ -146,6 +147,11 @@ bool InstallCopier::RemoveDroppedFiles(QString& error) {
 bool InstallCopier::Apply(QString& error) {
     gate_.Report(QStringLiteral("Installing into %1").arg(PathText(to_)));
     if (!RemoveDroppedFiles(error) || !CopyAll(bundles_, ReplaceBundle, error) || !CopyAll(payload_, CopyEntry, error))
+        return false;
+    const QString what = QStringLiteral("Migrating %1").arg(QString::fromLatin1(cerffrontend::kGlobalConfigFileName));
+    gate_.Report(what);
+    if (!Step(QStringLiteral("Migration failed"), what,
+              [&](QString& failure) { return MigrateGlobalConfig(PathText(to_), failure); }, error))
         return false;
     gate_.Report(QStringLiteral("Installation complete"));
     return true;

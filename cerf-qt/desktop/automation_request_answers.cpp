@@ -19,11 +19,8 @@ namespace {
 
 const char* KindName(cerfcore::MachineRequestKind kind) {
     switch (kind) {
-        case cerfcore::MachineRequestKind::kPath:       return "path";
-        case cerfcore::MachineRequestKind::kDocuments:  return "documents";
-        case cerfcore::MachineRequestKind::kSize:       return "size";
-        case cerfcore::MachineRequestKind::kOutputPath: return "output_path";
-        case cerfcore::MachineRequestKind::kText:       return "text";
+        case cerfcore::MachineRequestKind::kPath: return "path";
+        case cerfcore::MachineRequestKind::kText: return "text";
     }
     return "";
 }
@@ -32,20 +29,8 @@ bool FillReply(cerfcore::MachineRequestKind kind, const AutomationJson& value, c
     reply.cancelled = false;
     switch (kind) {
         case cerfcore::MachineRequestKind::kPath:
-        case cerfcore::MachineRequestKind::kOutputPath:
             if (!value.is_string()) return false;
             reply.path = value.get<std::string>();
-            return true;
-        case cerfcore::MachineRequestKind::kDocuments:
-            if (!value.is_array()) return false;
-            for (const AutomationJson& item : value) {
-                if (!item.is_string()) return false;
-                reply.documents.push_back(item.get<std::string>());
-            }
-            return true;
-        case cerfcore::MachineRequestKind::kSize:
-            if (!value.is_number_unsigned()) return false;
-            reply.size = value.get<uint64_t>();
             return true;
         case cerfcore::MachineRequestKind::kText:
             if (!value.is_string()) return false;
@@ -56,10 +41,7 @@ bool FillReply(cerfcore::MachineRequestKind kind, const AutomationJson& value, c
 }
 
 bool PathsAbsolute(const cerfcore::MachineReply& reply) {
-    if (!reply.path.empty() && !cerfcore::IsAbsoluteHostPath(reply.path)) return false;
-    for (const std::string& document : reply.documents)
-        if (!cerfcore::IsAbsoluteHostPath(document)) return false;
-    return true;
+    return reply.path.empty() || cerfcore::IsAbsoluteHostPath(reply.path);
 }
 
 }
@@ -90,9 +72,7 @@ void AutomationRequestAnswers::OnReady() {
     server.AddMethod("requests.reply", "Answers a request that a request event announced.",
                      {{"serial", "int", true, "the serial of the request"},
                       {"cancelled", "bool", false, "true cancels the command that asked"},
-                      {"path", "string", false, "for a path or output_path request"},
-                      {"documents", "string[]", false, "for a documents request"},
-                      {"size", "int", false, "for a size request, inside its minimum and maximum"},
+                      {"path", "string", false, "for a path request"},
                       {"text", "string", false, "for a text request"}},
                      "empty object", [this](const AutomationCall& call) { Reply(call); });
     auto& requests = emu_.Get<cerfcore::MachineRequests>();
@@ -142,10 +122,6 @@ AutomationJson AutomationRequestAnswers::RequestJson(const cerfcore::MachineRequ
                           {"id", request.id},
                           {"object", emu_.Get<AutomationObjectState>().PathJson(*request.object)},
                           {"extensions", request.extensions},
-                          {"minimum", request.minimum},
-                          {"maximum", request.maximum},
-                          {"recommended", request.recommended},
-                          {"recommended_path", request.recommended_path},
                           {"recommended_text", request.recommended_text}};
 }
 
@@ -157,11 +133,6 @@ void AutomationRequestAnswers::Reply(const AutomationCall& call) {
     if (!reply.cancelled) {
         reply.path = params.OptionalString("path").value_or("");
         reply.text = params.OptionalString("text").value_or("");
-        if (params.Find("documents") != nullptr) reply.documents = params.Strings("documents");
-        if (const std::optional<int64_t> size = params.OptionalInteger("size")) {
-            if (*size < 0) throw AutomationError(AutomationServer::kInvalidParams, "size must not be negative");
-            reply.size = static_cast<uint64_t>(*size);
-        }
         if (!PathsAbsolute(reply)) throw AutomationError(AutomationServer::kInvalidParams, "paths must be absolute");
     }
     if (serial < 0 || !emu_.Get<cerfcore::MachineRequests>().Reply(static_cast<uint64_t>(serial), reply))

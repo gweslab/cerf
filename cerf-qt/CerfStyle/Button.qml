@@ -4,6 +4,7 @@ import QtQuick.Controls.Material as M
 
 M.Button {
     id: control
+    property int textElide: Text.ElideRight
 
     icon.color: !enabled ? Material.hintTextColor
               : highlighted && !flat ? Theme.onAccent
@@ -12,5 +13,6 @@ M.Button {
 
     contentItem: ControlContent {
         control: control
+        elide: control.textElide
     }
 }

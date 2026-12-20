@@ -14,5 +14,7 @@ inline constexpr char kScreenshotsDirName[]   = "screenshots";
 inline constexpr char kShadersDirName[]       = CERF_SHADERS_DIR_NAME;
 inline constexpr char kManagerLogFileName[]   = "manager.log";
 inline constexpr char kUninstallerFileName[]  = CERF_UNINSTALLER_NAME ".exe";
+inline constexpr char kOldCfImageName[]       = "CF.IMG";
+inline constexpr char kOldSdImageName[]       = "SD.IMG";
 
 }

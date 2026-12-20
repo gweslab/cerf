@@ -18,9 +18,9 @@
 namespace {
 
 constexpr const char* kUserData[] = {cerffrontend::kGlobalConfigFileName, cerfcore::kDevicesDirName,
-                                     cerffrontend::kScreenshotsDirName,   cerfcore::kDefaultCfImageName,
-                                     cerfcore::kLogFileName,              cerfcore::kCrashLogFileName,
-                                     cerffrontend::kManagerLogFileName};
+                                     cerffrontend::kScreenshotsDirName,   cerffrontend::kOldCfImageName,
+                                     cerffrontend::kOldSdImageName,       cerfcore::kLogFileName,
+                                     cerfcore::kCrashLogFileName,         cerffrontend::kManagerLogFileName};
 
 bool IsUserData(const std::wstring& name) {
     for (const char* kept : kUserData)

@@ -196,11 +196,17 @@ frontend with `--wait-for-pid=<pid> --upgrade`. The install stage then does thes
    application bundle whole, with its symbolic links. A file or a folder whose name
    differs from a new name only in letter case is the same entry. The copy writes into
    that entry. The installation then holds one entry for that name on every host.
-4. On Windows, it creates the shortcuts that the options name. On an upgrade, it also
+4. It migrates the global `cerf.json` (`MigrateGlobalConfig`). The migration adds to the
+   file what an earlier build left in the install root. It never changes a key that the
+   file already holds.
+5. On Windows, it creates the shortcuts that the options name. On an upgrade, it also
    rewrites the shortcuts and the Programs and Features entry that point into this
    installation, so integration from an earlier build follows the new executable.
-5. It starts the installed frontend with `--wait-for-pid=<pid> --post-upgrade`. That
+6. It starts the installed frontend with `--wait-for-pid=<pid> --post-upgrade`. That
    process deletes `upgrade/`.
+
+**A migration of what an earlier build left in the installation goes in step 4.** Code
+that runs at the start of every process never migrates.
 
 Each CI build of a desktop host lists its own files in `installed_files.json` in its
 release folder (`tools/release_file_list.py`). That list is the only record of what a
@@ -209,8 +215,8 @@ build placed.
 On Android, the app places its bundled files into the install root at the first start
 of each installed package. It records the files that it placed in
 `installed_files.json`. Before it places the files, it removes
-each file of the previous record that the new package does not ship, with the rules of
-step 2.
+each file of the previous record that the new package does not ship. The rules of step 2
+apply to that removal. Then it runs the migration of step 4.
 
 ## Installing and uninstalling
 

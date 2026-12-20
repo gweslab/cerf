@@ -10,9 +10,12 @@ Page {
     property bool searchable: false
     property bool footerOnMobile: false
     property alias filters: top.filters
+    property alias barActions: top.barActions
     property alias footerLeading: bottom.leading
+    property alias footerActions: bottom.actions
     property alias footerStacked: bottom.stacked
     property alias footerBack: bottom.backShown
+    property alias footerCancel: bottom.cancelShown
     readonly property alias searchText: top.searchText
     signal back()
     signal action()

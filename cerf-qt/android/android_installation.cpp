@@ -2,6 +2,7 @@
 
 #include "../cerfman/file_writer.h"
 #include "../cerfman/filesystem_path.h"
+#include "../cerfman/global_config_migration.h"
 #include "../cerfman/install_directories.h"
 #include "../cerfman/installed_files.h"
 #include "../cerfman/json_file.h"
@@ -51,6 +52,10 @@ QStringList BundledFiles(const QDir& resources) {
 
 bool PlaceBundledFiles(const QString& root, const QDir& resources, const QStringList& files) {
     QString error;
+    if (!MigrateGlobalConfig(root, error)) {
+        LOG(Caution, "cannot migrate the global configuration (%s)\n", qUtf8Printable(error));
+        return false;
+    }
     for (const QString& relative : files) {
         if (!AdoptInstalledName(PathOf(root), PathOf(relative), error) ||
             !Place(resources.filePath(relative), root + QLatin1Char('/') + relative, error)) {

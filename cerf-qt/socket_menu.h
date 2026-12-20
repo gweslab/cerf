@@ -24,6 +24,11 @@ private:
                                  const std::string& command_id, const std::string& argument,
                                  const std::string& item_name);
     void                  AppendHints(const cerfcore::InsertableType& type, std::vector<MenuItem>& items);
+    void                  AppendImageCommand(cerfcore::MachineSocket& socket, const std::string& type_id,
+                                             std::vector<MenuItem>& items);
+    void                  OpenDiskImages(cerfcore::MachineSocket& socket, const std::string& type_id,
+                                         const std::string& image);
+    bool                  TakesImages(const cerfcore::MachineSocket& socket, const std::string& type_id) const;
     std::string           CommandLabel(const cerfcore::MachineSocket& socket, const cerfcore::InsertCommand& command,
                                        const cerfcore::InsertArgument* argument) const;
 };

@@ -10,6 +10,7 @@ ToolBar {
     property bool actionEnabled: true
     property string actionName: ""
     property bool searchable: false
+    property alias actions: actionRow.data
     readonly property alias searchText: search.text
     signal back()
     signal action()
@@ -38,6 +39,11 @@ ToolBar {
             Layout.leftMargin: bar.backVisible ? 0 : Theme.spaceXL
             Layout.rightMargin: bar.actionVisible ? 0 : Theme.spaceXL
             visible: bar.searchable
+        }
+        RowLayout {
+            id: actionRow
+            visible: children.length > 0
+            spacing: 0
         }
         ToolButton {
             visible: bar.actionVisible

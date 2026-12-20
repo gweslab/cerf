@@ -200,7 +200,12 @@ AutomationJson AutomationObjectState::SocketState(cerfcore::MachineObject& objec
             AutomationJson arguments = AutomationJson::array();
             for (const cerfcore::InsertArgument& argument : command.arguments)
                 arguments.push_back(AutomationJson{{"id", argument.id}, {"name", argument.name}});
-            commands.push_back(AutomationJson{{"id", command.id}, {"arguments", std::move(arguments)}});
+            AutomationJson entry{{"id", command.id}, {"arguments", std::move(arguments)}};
+            if (command.image_path) {
+                entry["image_path"]    = true;
+                entry["maximum_bytes"] = command.maximum_bytes;
+            }
+            commands.push_back(std::move(entry));
         }
         accepted.push_back(AutomationJson{{"id", type.id}, {"name", type.name}, {"commands", std::move(commands)}});
     }

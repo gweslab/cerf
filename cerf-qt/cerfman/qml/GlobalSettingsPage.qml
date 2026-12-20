@@ -33,6 +33,20 @@ ScrollPage {
 
     SettingsGroup {
         SettingsRow {
+            title: qsTr("File system manager")
+            description: qsTr("Create and edit CompactFlash, SD card and disk images.")
+            divider: false
+
+            Button {
+                width: parent.width
+                text: qsTr("Open")
+                onClicked: DiskImageSession.OpenWindow(page.Window.window)
+            }
+        }
+    }
+
+    SettingsGroup {
+        SettingsRow {
             visible: !Theme.touchPlatform
             title: qsTr("Host key")
             description: qsTr("Reassign a key you use to defocus keyboard/mouse from guest")

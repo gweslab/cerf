@@ -9,6 +9,7 @@ Column {
     property string actionName: ""
     property bool actionEnabled: true
     property bool searchable: false
+    property alias barActions: bar.actions
     readonly property string searchText: mobile ? bar.searchText : filterBar.searchText
     default property alias filters: filterBar.content
     signal back()
@@ -29,8 +30,8 @@ Column {
     FilterBar {
         id: filterBar
         width: parent.width
-        visible: header.searchable
-        searchVisible: !header.mobile
+        visible: header.searchable || header.filters.length > 0
+        searchVisible: header.searchable && !header.mobile
         stacked: header.stacked
     }
 }

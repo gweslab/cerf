@@ -25,6 +25,7 @@ qt_add_qml_module(cerfqt_style
         PixelImage.qml
         ScrollBar.qml
         ScrollView.qml
+        SpinBox.qml
         TabButton.qml
         TextArea.qml
         TextEditMenu.qml

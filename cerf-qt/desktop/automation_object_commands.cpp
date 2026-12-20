@@ -111,8 +111,8 @@ private:
             {PathParam(),
              {"type", "string", true, "an accepted type id"},
              {"command", "string", true, "a command id of that type"},
-             {"argument", "string", false, "an argument id of that command"},
-             {"answers", "object", false, "request id -> answer (path string, string array or size)"}},
+             {"argument", "string", false, "an argument id of that command, or the image path of an image_path command"},
+             {"answers", "object", false, "request id -> answer (path or text string)"}},
             "the request ids answered from answers, and the requests left waiting",
             [this](const AutomationCall& call) { Insert(call); });
         server.AddMethod("socket.eject", "Ejects the card or cable of a socket.", {PathParam()}, "empty object",

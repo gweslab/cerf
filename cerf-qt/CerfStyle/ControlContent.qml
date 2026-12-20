@@ -6,6 +6,7 @@ Item {
     id: content
     required property T.AbstractButton control
     property color textColor: control.icon.color
+    property int elide: Text.ElideRight
     readonly property bool showIcon: control.icon.source.toString() !== "" && control.display !== T.AbstractButton.TextOnly
     readonly property bool showText: control.text !== "" && control.display !== T.AbstractButton.IconOnly
 
@@ -34,7 +35,7 @@ Item {
             text: content.control.text
             font: content.control.font
             color: content.textColor
-            elide: Text.ElideRight
+            elide: content.elide
             horizontalAlignment: Text.AlignHCenter
         }
     }

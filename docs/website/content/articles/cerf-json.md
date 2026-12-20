@@ -25,6 +25,7 @@ Later wins. Below is an unfinished description of schema. Some values are absent
 | `bundle_repositories` | array of `{ url, enabled }` | The [ROM bundle repositories](bundle-repositories.md) |
 | `last_save_state_mode` | boolean | **Save the state** checkmark state in shutdown window |
 | `save_state_on_crash` | boolean | Save `crash-state.img` when emulator crashes |
+| `touch_screen_mode` | boolean | - |
 | `update_channel` | string | `disabled`, `stable`, or `unstable`. |
 | `discord_rich_presence` | boolean | - |
 | `tutorial_finished` | boolean | - |
@@ -100,7 +101,8 @@ Identical conception as above but for writable persistant user storage.
 | Key | Type | Meaning |
 | --- | --- | --- |
 | `full_screen` | boolean | - |
-| `double_tap_helper` | boolean | A double tap at single coordinate helper for Android |
+| `double_tap_helper` | boolean | A double tap at single coordinate helper |
+| `touch_screen_mode` | boolean | - |
 | `automatic_calibration` | boolean | `false` turns off the search for the touch calibration screen. Absent: on. |
 | `throttle_multiplier` | number | - |
 | `cpu_rate_multiplier` | number | - |

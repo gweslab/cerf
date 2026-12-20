@@ -17,28 +17,28 @@ M.MenuItem {
         target: control
         property: "padding"
         value: Theme.spaceXL
-        when: !Theme.touchPlatform
+        when: !Theme.touchLayout
     }
 
     Binding {
         target: control
         property: "verticalPadding"
         value: Theme.spaceXXS
-        when: !Theme.touchPlatform
+        when: !Theme.touchLayout
     }
 
     Binding {
         target: control
         property: "spacing"
         value: Theme.spaceM
-        when: !Theme.touchPlatform
+        when: !Theme.touchLayout
     }
 
     Binding {
         target: control.background
         property: "implicitHeight"
         value: control.desktopHeight
-        when: !Theme.touchPlatform
+        when: !Theme.touchLayout
     }
 
     Binding {

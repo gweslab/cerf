@@ -3,7 +3,6 @@ from __future__ import annotations
 import re
 import shutil
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
@@ -13,8 +12,9 @@ import rust_toolchain
 from host_branch import ANDROID_AMD64, ANDROID_ARM64, LINUX_AMD64, LINUX_ARM64, MACOS_ARM64, WIN32_X86
 from json_files import json_digest, read_json_or_none, write_json
 from rust_library_build import TARGETS, RustTarget
+from rust_source_patch import NewFile, PatchError, SourceEdit, SourcePatch
 from tool_log import tagged
-from verified_download import fetch_verified, file_sha256
+from verified_download import fetch_verified
 
 LIBRASHADER_VERSION = "0.12.1"
 TAG = "librashader-capi-v{}".format(LIBRASHADER_VERSION)
@@ -27,20 +27,12 @@ STAMP_NAME = "cerf_librashader.json"
 PROFILE = "optimized"
 HEADER = "librashader.h"
 LOCK_FILE = "Cargo.lock"
-PATCH_DIR = Path(__file__).resolve().parent / "librashader_patch"
-
-
-@dataclass(frozen=True)
-class ModulePatch:
-    module_file: str
-    crate_dir: str
-    anchor_line: str
-    module_line: str
-
-
-PATCHES = (
-    ModulePatch("parameter_order.rs", "librashader-preprocess", "mod stage;", "pub mod parameter_order;"),
-    ModulePatch("presets_chain.rs", "librashader-capi", "pub mod presets;", "mod presets_chain;"),
+PATCH = SourcePatch(
+    Path(__file__).resolve().parent / "librashader_patch",
+    (NewFile("parameter_order.rs", "librashader-preprocess/src/parameter_order.rs"),
+     NewFile("presets_chain.rs", "librashader-capi/src/presets_chain.rs")),
+    (SourceEdit("librashader-preprocess/src/lib.rs", "\nmod stage;\n", "\nmod stage;\npub mod parameter_order;\n"),
+     SourceEdit("librashader-capi/src/lib.rs", "\npub mod presets;\n", "\npub mod presets;\nmod presets_chain;\n")),
 )
 
 MPL_CRATES = ("persy", "smartstring")
@@ -84,25 +76,9 @@ def _link_args(triple: str, runtime: str) -> List[str]:
 
 def _wanted_stamp(branch_name: str, target: RustTarget) -> dict:
     return {"version": LIBRASHADER_VERSION, "toolchain": target.toolchain, "build_std": target.build_std,
-            "profile": PROFILE, "runtimes": list(RUNTIMES[branch_name]), "patch": _patch_digest(),
+            "profile": PROFILE, "runtimes": list(RUNTIMES[branch_name]), "patch": PATCH.digest(),
             "link_args": {runtime: _link_args(target.triple, runtime) for runtime in RUNTIMES[branch_name]},
             "prefix_files": [HEADER, LOCK_FILE]}
-
-
-def _patch_digest() -> Dict[str, str]:
-    return {patch.module_file: file_sha256(PATCH_DIR / patch.module_file) for patch in PATCHES}
-
-
-def _apply_patch(source: Path, patch: ModulePatch) -> None:
-    crate = source / patch.crate_dir / "src"
-    shutil.copy2(str(PATCH_DIR / patch.module_file), str(crate / patch.module_file))
-    lib = crate / "lib.rs"
-    declaration = re.compile(r"\s*(pub\s+)?mod\s+{};\s*".format(re.escape(Path(patch.module_file).stem)))
-    lines = [line for line in lib.read_text(encoding="utf-8").splitlines() if not declaration.fullmatch(line)]
-    if patch.anchor_line not in lines:
-        raise rust_library_build.RustBuildError("{} has no '{}' line".format(lib, patch.anchor_line))
-    lines.insert(lines.index(patch.anchor_line) + 1, patch.module_line)
-    lib.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def prefix_dir(root: Path, target: RustTarget) -> Path:
@@ -136,9 +112,10 @@ def build(root: Path, branch_name: str, env: Dict[str, str], heartbeat: Callable
         return prefix
     rust = rust_library_build.toolchain(root, target, heartbeat)
     archive = fetch_verified(ARCHIVE_URL, root / LIBRASHADER_DIR / "downloads" / ARCHIVE, ARCHIVE_SHA256, say)
-    rust_library_build.unpack(archive, source, ARCHIVE_TOP_DIR)
-    for patch in PATCHES:
-        _apply_patch(source, patch)
+    try:
+        PATCH.prepare(source, lambda: rust_library_build.unpack(archive, source, ARCHIVE_TOP_DIR))
+    except PatchError as exc:
+        raise rust_library_build.RustBuildError("librashader: {}".format(exc))
     heartbeat()
     run_env = rust.environment(env)
     if rust_library_build.is_android(target.triple):

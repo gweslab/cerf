@@ -22,7 +22,10 @@ public:
 
     std::string Name() const override { return device_.ObjectName(); }
     BarGroup    Group() const override { return BarGroup::GuestAdditions; }
-    BarIcon     Icon() const override { return ResourceIcon{ResizeEnabled() ? "ga_autoresize" : "ga_autoresize_disabled"}; }
+    BarIcon Icon() const override {
+        if (!ResizeAvailable()) return ResourceIcon{"ga_noautoresize"};
+        return ResourceIcon{ResizeEnabled() ? "ga_autoresize" : "ga_autoresize_disabled"};
+    }
 
     std::string Tooltip() const override {
         if (!ResizeAvailable()) return "Guest Additions - click for tools";

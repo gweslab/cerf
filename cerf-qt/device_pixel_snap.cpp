@@ -8,39 +8,32 @@
 #include <cmath>
 
 DevicePixelSnap::DevicePixelSnap(QQuickItem* item) : item_(item) {
-    connect(item_, &QQuickItem::windowChanged, this, [this](QQuickWindow* window) {
-        WatchWindow(window);
-        WatchAncestors();
-    });
-    connect(item_, &QQuickItem::parentChanged, this, &DevicePixelSnap::WatchAncestors);
-    connect(item_, &QQuickItem::xChanged, this, &DevicePixelSnap::moved);
-    connect(item_, &QQuickItem::yChanged, this, &DevicePixelSnap::moved);
+    connect(item_, &QQuickItem::windowChanged, this, &DevicePixelSnap::WatchWindow);
     WatchWindow(item_->window());
-    WatchAncestors();
 }
 
 QPointF DevicePixelSnap::Scale() const { return pixel_scale_ ? pixel_scale_->Scale() : QPointF(1.0, 1.0); }
 
-QPointF DevicePixelSnap::OffsetAt(const QPointF& scene_origin) const {
+QPointF DevicePixelSnap::OffsetIn(const QQuickItem& frame, const QPointF& point) const {
     const QPointF scale = Scale();
-    const QPointF device(scene_origin.x() * scale.x(), scene_origin.y() * scale.y());
-    return QPointF((std::round(device.x()) - device.x()) / scale.x(), (std::round(device.y()) - device.y()) / scale.y());
+    const QPointF scene = frame.mapToScene(point);
+    const QPointF snapped(std::round(scene.x() * scale.x()) / scale.x(), std::round(scene.y() * scale.y()) / scale.y());
+    return frame.mapFromScene(snapped) - point;
 }
 
 void DevicePixelSnap::WatchWindow(QQuickWindow* window) {
     disconnect(scale_watch_);
+    disconnect(frame_watch_);
+    placed_.reset();
     pixel_scale_ = window != nullptr ? WindowPixelScale::Of(window) : nullptr;
-    if (pixel_scale_)
-        scale_watch_ = connect(pixel_scale_, &WindowPixelScale::scaleChanged, this, &DevicePixelSnap::scaleChanged);
+    if (window == nullptr) return;
+    scale_watch_ = connect(pixel_scale_, &WindowPixelScale::scaleChanged, this, &DevicePixelSnap::scaleChanged);
+    frame_watch_ = connect(window, &QQuickWindow::afterAnimating, this, &DevicePixelSnap::Track);
 }
 
-void DevicePixelSnap::WatchAncestors() {
-    for (const QMetaObject::Connection& connection : ancestor_watch_) disconnect(connection);
-    ancestor_watch_.clear();
-    for (QQuickItem* ancestor = item_->parentItem(); ancestor != nullptr; ancestor = ancestor->parentItem()) {
-        ancestor_watch_.push_back(connect(ancestor, &QQuickItem::xChanged, this, &DevicePixelSnap::moved));
-        ancestor_watch_.push_back(connect(ancestor, &QQuickItem::yChanged, this, &DevicePixelSnap::moved));
-        ancestor_watch_.push_back(connect(ancestor, &QQuickItem::parentChanged, this, &DevicePixelSnap::WatchAncestors));
-    }
+void DevicePixelSnap::Track() {
+    const QTransform placed = item_->itemTransform(nullptr, nullptr);
+    if (placed_ == placed) return;
+    placed_ = placed;
     emit moved();
 }

@@ -167,6 +167,14 @@ QString DeviceDirectory::BoardId() const {
     return ReadBlock(cfg::kBoard, true).value(QString::fromLatin1(cfg::kId));
 }
 
+std::optional<bool> DeviceDirectory::TouchScreenMode() const {
+    for (const Json& config : {LoadUser(), LoadBase()}) {
+        const auto value = config.find(cfg::kTouchScreenMode);
+        if (value != config.end() && value->is_boolean()) return value->get<bool>();
+    }
+    return std::nullopt;
+}
+
 DeviceFiles DeviceDirectory::ReadFiles() const {
     return DeviceFiles{ReadBlock(cfg::kRom, true), ReadBlock(cfg::kStorage, true)};
 }

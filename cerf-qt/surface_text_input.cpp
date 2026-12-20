@@ -1,5 +1,6 @@
 #include "surface_text_input.h"
 
+#include "host_input_method.h"
 #include "soft_keyboard_text.h"
 
 #include <cerfcore/core/cerf_emulator.h>
@@ -15,7 +16,7 @@ SurfaceTextInput::SurfaceTextInput(QQuickItem& item, const cerfcore::InstanceGat
 void SurfaceTextInput::RefreshOffer() {
     gate_.Run([this](cerfcore::CerfEmulator& emu) {
         const cerfcore::KeyboardInput* active = emu.Get<cerfcore::KeyboardRouter>().Active();
-        keyboard_.SetOffered(active != nullptr && active->HasLetterKeys());
+        keyboard_.SetOffered(HostOffersSoftKeyboard() && active != nullptr && active->HasLetterKeys());
     });
 }
 

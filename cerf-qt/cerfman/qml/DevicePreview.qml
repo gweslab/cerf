@@ -11,7 +11,7 @@ Item {
     property int radius: 0
     property real restHeight: height
     property real textOpacity: height < restHeight ? 0 : 1
-    readonly property bool effects: !LegacyWindows.active && GraphicsInfo.api !== GraphicsInfo.Software
+    readonly property bool effects: !LegacyWindowsHost.active && GraphicsInfo.api !== GraphicsInfo.Software
     readonly property string source: row !== null ? row.preview : ""
     readonly property bool stale: row !== null && row.stalePreview
     readonly property var lines: {

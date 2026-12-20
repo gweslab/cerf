@@ -21,9 +21,11 @@ public:
     virtual void ToggleFullscreen()                      = 0;
     virtual void MatchGuestSize()                        = 0;
     virtual void RefitIfFollowingGuest()                 = 0;
+    virtual void OnChromeChanged()                       = 0;
     virtual void FitToResolution(uint32_t w, uint32_t h) = 0;
     virtual void RefitForPresentation()                  = 0;
     virtual void OnTeardownWedged()                      = 0;
+    virtual int  ChromeHeightLimit()                     = 0;
 
     virtual std::vector<std::string>            MenuTitles()    = 0;
     virtual std::vector<cerffrontend::MenuItem> Menu(int index) = 0;

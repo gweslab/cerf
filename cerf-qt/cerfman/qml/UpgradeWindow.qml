@@ -49,10 +49,9 @@ FixedWidthWindow {
         RowLayout {
             spacing: Theme.spaceXL
 
-            Image {
+            PixelImage {
                 source: IconSources.Asset("cerf_setup")
-                sourceSize.width: host.iconSize
-                sourceSize.height: host.iconSize
+                sourceSize: Qt.size(host.iconSize, host.iconSize)
             }
             Label {
                 Layout.fillWidth: true

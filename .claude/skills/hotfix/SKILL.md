@@ -73,4 +73,6 @@ Tell the user which branches to push, in this order:
 1. The branch `release-<major>.<minor>` of each library that got a commit.
 2. The branch `release-<major>.<minor>` of the root.
 
-The push of the root branch starts the release. Also tell the user that the development tree still has the fix and the patch line, for the normal commit of the user. The worktree stays in `tmp/release-<major>.<minor>` for the next patch of that version.
+The push of the root branch starts the release. The worktree stays in `tmp/release-<major>.<minor>` for the next patch of that version.
+
+The fix and the patch line in the development tree are your work, also after a compaction or in a later session. They go into the next commit that the user orders for your work on the development branch. Never record them as other work or as the work of the user, because then no commit takes them.

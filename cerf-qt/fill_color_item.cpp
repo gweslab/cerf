@@ -41,7 +41,7 @@ QSGNode* FillColorItem::updatePaintNode(QSGNode* old_node, UpdatePaintNodeData*)
     QSGNode* content = snap->firstChild();
     QSGNode* updated = UpdateNode(content);
     if (content == nullptr) snap->appendChildNode(updated);
-    const QPointF shift = snap_.OffsetAt(mapToScene(QPointF(0, 0)));
+    const QPointF shift = snap_.OffsetIn(*this, QPointF(0, 0));
     QMatrix4x4    offset;
     offset.translate(static_cast<float>(shift.x()), static_cast<float>(shift.y()));
     snap->setMatrix(offset);

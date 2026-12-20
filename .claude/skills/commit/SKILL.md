@@ -63,10 +63,12 @@ The test for a line: a developer at a fresh clone, who never saw this session, u
 
 ## Submodules
 
-A change to a core library gets a commit in that library and a commit in each repository that holds the library. A library commit is not complete without the commit that records its pointer.
+A change to a core library gets a commit in that library and a commit in each repository that holds the library. A library commit is not complete without the commit that records its pointer, unless the user orders that the pointer stays.
 
 1. Commit inside each changed library first, in the repository of that library, with this skill.
 2. Commit the repository that holds the library last. Stage the path of each changed library together with the changes of that repository. The staged library paths record the new library commits. If the other changes stay uncommitted, stage only the library paths.
+
+**"Do not bump the submodule" skips only the staging of the library path in step 2.** The library commit of step 1 still happens.
 
 To move a pointer, check out the new commit inside the folder of the library. Then stage that folder. Do not write a pointer into the index with `git update-index`. This also applies when the library folder is a plain clone without a submodule entry. With that command, the folder stays at the old commit. `git status` then lists the folder as changed. A commit that stages the folder puts the pointer back to the old commit.
 

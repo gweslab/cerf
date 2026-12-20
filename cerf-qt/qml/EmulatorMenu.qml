@@ -103,7 +103,7 @@ Menu {
                 ToolButton {
                     required property var modelData
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Theme.touchPlatform ? -1 : buttonRow.desktopHeight
+                    Layout.preferredHeight: Theme.touchLayout ? -1 : buttonRow.desktopHeight
                     icon.source: IconSources.Icon(modelData.icon)
                     enabled: modelData.enabled && modelData.id >= 0
                     Accessible.name: modelData.text

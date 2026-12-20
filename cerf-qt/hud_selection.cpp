@@ -62,7 +62,7 @@ void HudSelection::SetShown(bool shown) {
 
 void HudSelection::Toggle() { SetShown(!Shown()); }
 
-ContentFrame HudSelection::Frame() const { return ContentFrame{Active(), revision_}; }
+ContentFrame HudSelection::Frame() const { return ContentFrame{shown_, revision_}; }
 
 HudInsets HudSelection::InsideInsets(double area_w, double area_h, int quarter, double fb_w, double fb_h,
                                      const HudScreenMetrics& metrics) const {
@@ -107,7 +107,7 @@ void HudSelection::Rebuild(std::vector<size_t> present) {
     if (preset_ == nullptr) {
         shown_.reset();
     } else {
-        shown_ = Visible(*preset_, present_);
+        shown_ = std::make_shared<const cerfcore::DbHud>(Visible(*preset_, present_));
     }
     ++revision_;
 }

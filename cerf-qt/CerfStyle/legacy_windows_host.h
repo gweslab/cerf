@@ -3,7 +3,7 @@
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
 
-class TouchFrontend : public QObject {
+class LegacyWindowsHost : public QObject {
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON

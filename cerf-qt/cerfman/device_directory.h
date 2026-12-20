@@ -44,6 +44,7 @@ public:
     std::optional<RepositoryLink> ReadLink() const;
     QString                       RomPrimary() const;
     QString                       BoardId() const;
+    std::optional<bool>           TouchScreenMode() const;
     DeviceFiles                   ReadFiles() const;
     std::pair<Json, Json>         ReadPersistFields() const;
 

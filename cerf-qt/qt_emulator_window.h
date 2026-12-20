@@ -7,9 +7,11 @@
 
 #include <cerfcore/core/instance_gate.h>
 
+#include <QMarginsF>
 #include <QObject>
 #include <QPointer>
 #include <QRectF>
+#include <QSize>
 #include <QString>
 #include <QVariant>
 #include <QVariantMap>
@@ -26,6 +28,7 @@ class EmulatorController;
 class GuestSurface;
 class OverlayTouchArea;
 class QQuickWindow;
+class QScreen;
 class QTimer;
 class BarWidgetList;
 
@@ -59,6 +62,7 @@ public:
     void OnRowKeysChanged();
     void BeginShutdownTeardown();
     bool AdoptsHostResolution() const;
+    void AdoptHostResolutionFor(QSize logical, const QMarginsF& safe);
     void OnTeardownWedged();
     void SetWedgedHandler(std::function<void()> handler) { wedged_handler_ = std::move(handler); }
     void RunWedgedHandler() const { wedged_handler_(); }
@@ -92,6 +96,8 @@ public:
 
 private:
     void     MakeWindow();
+    void     ReadWindowParts();
+    void     ApplyTouchLayout();
     void     ShowHostWindow();
     QObject* CreateDialog(const QString& type_name, const QVariantMap& properties);
     void     ApplyPresentation();
@@ -99,6 +105,7 @@ private:
     void     ReleaseHeldJobs();
     void     RunShutdownPrompt();
     void     PollTeardown();
+    void     WatchScreen(QScreen* screen);
 
     const cerfcore::InstanceGate gate_{emu_};
 
@@ -116,6 +123,8 @@ private:
     bool                               open_ = false;
     QObject                            jobs_;
     MenuDismissFilter                  menu_dismiss_;
+    QMetaObject::Connection            screen_area_;
+    QMetaObject::Connection            screen_turn_;
     std::unique_ptr<QTimer>            teardown_timer_;
     std::function<void()>              wedged_handler_;
     std::shared_ptr<bool>              alive_ = std::make_shared<bool>(true);

@@ -1,10 +1,12 @@
 #include "property_options.h"
 
+#include "device_directory.h"
 #include "emulation_speed.h"
 #include "json_file.h"
 #include "whole_number.h"
 
 #include "../dpi_scale.h"
+#include "../touch_screen_mode.h"
 
 #include <cerfcore/core/board_database.h>
 #include <cerfcore/core/cerf_emulator.h>
@@ -169,6 +171,10 @@ QVariantList PropertyOptions::CleartypeChoices() const { return {NullVariant(), 
 QString PropertyOptions::CleartypeLabel(const QVariant& value) const {
     if (value.typeId() != QMetaType::Bool) return QStringLiteral("Default");
     return value.toBool() ? QStringLiteral("Enabled") : QStringLiteral("Disabled");
+}
+
+bool PropertyOptions::DoubleTapHelperShown(const QString& device_path) const {
+    return emu_.Get<cerffrontend::TouchScreenMode>().For(DeviceDirectory(device_path).TouchScreenMode());
 }
 
 QVariantList PropertyOptions::HudChoices() const {

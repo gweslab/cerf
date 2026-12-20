@@ -10,6 +10,8 @@ Item {
     property bool hudShown: false
     property bool hudAvailable: false
     readonly property int hudIconSize: 20
+    property EmulatorMenu shownMenu: null
+    readonly property bool menuOpen: shownMenu !== null
     signal picked(QtObject menu, int id)
     signal menuOpening()
     signal menuClosing()
@@ -70,8 +72,15 @@ Item {
                 readonly property int barIndex: index
                 title: modelData
                 onPicked: id => bar.picked(barMenu, id)
-                onAboutToShow: bar.menuOpening()
-                onAboutToHide: bar.menuClosing()
+                onAboutToShow: {
+                    bar.shownMenu = barMenu
+                    bar.menuOpening()
+                }
+                onAboutToHide: {
+                    if (bar.shownMenu === barMenu)
+                        bar.shownMenu = null
+                    bar.menuClosing()
+                }
             }
             onObjectAdded: (index, object) => menus.insertMenu(index, object)
             onObjectRemoved: (index, object) => menus.removeMenu(object)
@@ -82,10 +91,9 @@ Item {
         id: hud
         anchors.right: bar.right
         anchors.verticalCenter: bar.verticalCenter
-        visible: bar.hudButton
+        visible: bar.hudButton && bar.hudAvailable
         checkable: true
         checked: bar.hudShown
-        enabled: bar.hudAvailable
         topInset: 0
         bottomInset: 0
         topPadding: Theme.spaceXXS

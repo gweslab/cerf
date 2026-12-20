@@ -56,6 +56,7 @@ public:
     explicit GuestSurface(QQuickItem* parent = nullptr);
     ~GuestSurface() override;
 
+    void SetTouch(bool touch);
     void Prepare(uint32_t surf_w, uint32_t surf_h);
     void ShowContent(cerfcore::CerfEmulator& emu);
     void Attach(cerfcore::CerfEmulator& emu);
@@ -70,6 +71,7 @@ public:
     uint32_t                      GuestSurfaceHeight() const override;
     cerffrontend::ViewportLayout& Layout() { return presenter_->Layout(); }
     void                          Refit();
+    void                          Relayout();
     ViewMode                      CurrentViewMode() const { return placement_.Mode(); }
     void                          SetViewMode(ViewMode mode);
     cerffrontend::ViewportMode    ViewportMode() const { return presenter_->Layout().Mode(); }
@@ -128,6 +130,7 @@ signals:
     void safeMarginsChanged();
     void barInsetsChanged();
     void keyboardRequestedChanged();
+    void viewportChanged();
 
 protected:
     void     geometryChange(const QRectF& new_geometry, const QRectF& old_geometry) override;
@@ -154,7 +157,6 @@ private:
     void                  HoldPointer(bool on);
     void                  RefreshRelativePointer();
     void                  RefreshPointerMenu();
-    void                  Relayout();
     ViewArea              AreaFor(QSizeF logical, const QMarginsF& safe) const;
     void                  RefreshViewport();
     void                  SyncPlacementSurface();
@@ -171,7 +173,7 @@ private:
     enum class MouseRoute : uint8_t { kNone, kRelative, kCanvas };
 
     cerfcore::InstanceGate             gate_;
-    const bool                         touch_;
+    bool                               touch_ = false;
     SurfaceHostPointer                 host_pointer_{*this, gate_};
     SurfaceScroll                      scroll_;
     std::unique_ptr<QtFramePresenter>  presenter_;

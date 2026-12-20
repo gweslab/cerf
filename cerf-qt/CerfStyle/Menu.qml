@@ -23,7 +23,7 @@ M.Menu {
         target: control
         property: "verticalPadding"
         value: Theme.spaceXS
-        when: !Theme.touchPlatform
+        when: !Theme.touchLayout
     }
 
     function noteOpenerPointer(globalPoint) {

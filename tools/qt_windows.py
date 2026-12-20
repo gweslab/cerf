@@ -34,6 +34,10 @@ UPSTREAM_FIX_URL = "https://github.com/qt/{}/commit/{}.patch?full_index=1"
 UPSTREAM_FIXES = (
     ("qtdeclarative", "0e45b15f10ffc4898fe3f0f233dc1a25e46af00d", "src/quick/util/qquickdeliveryagent.cpp",
      "4a10e1ccca4ea06c5e51c48999a25825da8660eece91e1d58470d7207794e9c5"),
+    ("qtbase", "20cf9b0691325b4ae5265fa231513fdeae44f4bd", "src/tools/cmake_automoc_parser/main.cpp",
+     "59ca77ab2549b389ddfd115a982af6d885c567c3113cb4335121016eaf24046e"),
+    ("qtbase", "69c2771192b829b207feb471d962e29bb5f8271b", "src/corelib/Qt6CoreMacros.cmake",
+     "488ec499c06dd34763650a67ccb94dca21e5d9a2938d6ac8e1d5e12df626620d"),
 )
 CONFIGURE = ("-release", "-opensource", "-confirm-license", "-opengl", "desktop", "-no-openssl",
              "-no-feature-sql", "-nomake", "tests", "-nomake", "examples")

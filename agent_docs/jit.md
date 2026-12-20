@@ -22,15 +22,15 @@ SH3-DSP) guest ISAs. A board runs exactly one of them, chosen by
 | `libCerfEngine/src/jit_block_emitter.{h,cpp}` | the loop that places, indexes and generates a block, for every engine |
 | `libCerfEngine/src/guarded_block_entry.{h,cpp}` | the guarded entry into a block on hosts other than Windows x86, and the host-fault report, for every engine |
 | `libCerfEngine/src/dram_host_regions.{h,cpp}` | the cached DRAM regions of the host, which give the index key of a block in RAM |
-| `libCerfEngine/src/arm/`, `libCerfEngine/src/mips/`, `libCerfEngine/src/sh/` | the guest engines |
-| `libCerfEngine/include/cerfengine/arm/arm_insn_kind.h`, `include/cerfengine/mips/mips_insn_kind.h`, `include/cerfengine/sh/sh_insn_kind.h` | the instruction kinds that the decoders produce |
+| `libCerfEngine/src/<isa>/` | the guest engines |
+| `libCerfEngine/src/<isa>/<isa>_insn_kind.h`, and `include/cerfengine/arm/arm_insn_kind.h` for ARM | the instruction kinds that the decoders produce |
 | `libCerfEngine/src/cerfir/` | CerfIR, the guest-neutral block IR |
 | `libCerfEngine/src/cerfir/cerfir_guest_model.h` | the guest data that a lowering reads |
 | `libCerfEngine/src/cerfir/cerfir_host_lowering.h` | the file that selects the host lowering |
 | `libCerfEngine/src/cerfir/x86/` | the x86-32 and x86-64 lowering of CerfIR |
 | `libCerfEngine/src/cerfir/a64/` | the AArch64 lowering of CerfIR |
-| `libCerfEngine/src/arm/cerfir/`, `libCerfEngine/src/mips/cerfir/`, `libCerfEngine/src/sh/cerfir/` | the ARM, MIPS and SH frontends of CerfIR |
-| `libCerfCore/src/cpu/arm/`, `libCerfCore/src/cpu/mips/`, `libCerfCore/src/cpu/<core>/` | the page-walk, coprocessor, TLB and exception models that CERF gives the engine, for each ISA and for each core |
+| `libCerfEngine/src/<isa>/cerfir/` | the CerfIR frontend of each guest ISA |
+| `libCerfCore/src/cpu/<isa>/`, `libCerfCore/src/cpu/<core>/` | the page-walk, coprocessor, TLB and exception models that CERF gives the engine, for each ISA and for each core |
 
 ## The `GuestEngine` seam
 

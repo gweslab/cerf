@@ -1,13 +1,11 @@
 #include "../emulator_window_host.h"
 #include "../external_display_view.h"
-#include "../guest_surface.h"
 #include "../qt_emulator_window.h"
 #include "../qt_screen_pixels.h"
+#include "../touch_layout_window_host.h"
 
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/core/fatal.h>
-#include <cerfcore/core/log.h>
-#include <cerfcore/peripherals/cerf_virt/cerf_virt_framebuffer.h>
 
 #include <QPointer>
 #include <QQuickWindow>
@@ -37,9 +35,9 @@ private:
     QPointer<ExternalDisplayView> view_;
 };
 
-class AndroidEmulatorWindowHost : public EmulatorWindowHost {
+class AndroidEmulatorWindowHost : public TouchLayoutWindowHost<EmulatorWindowHost> {
 public:
-    using EmulatorWindowHost::EmulatorWindowHost;
+    using TouchLayoutWindowHost<EmulatorWindowHost>::TouchLayoutWindowHost;
 
     void ShowWindow() override { emu_.Get<QtEmulatorWindow>().Window()->showFullScreen(); }
 
@@ -61,14 +59,6 @@ public:
         else             window->showMaximized();
     }
 
-    void MatchGuestSize() override { Refit(); }
-
-    void RefitIfFollowingGuest() override { Refit(); }
-
-    void FitToResolution(uint32_t, uint32_t) override { Refit(); }
-
-    void RefitForPresentation() override { Refit(); }
-
     void OnTeardownWedged() override {
         cerfcore::Fatal& fatal = emu_.Get<cerfcore::Fatal>();
         fatal.Guard([&fatal] { fatal.Die("QtEmulatorWindow: the guest did not stop after close"); });
@@ -77,33 +67,16 @@ public:
         window.RunWedgedHandler();
     }
 
-    std::vector<std::string>            MenuTitles() override { return {}; }
-    std::vector<cerffrontend::MenuItem> Menu(int) override { return {}; }
-
     std::unique_ptr<ExternalDisplayContainer> OpenExternalDisplay(int source_id, const std::string&, uint32_t w,
                                                                   uint32_t h) override {
         return std::make_unique<ExternalDisplayBox>(emu_, source_id, w, h);
     }
 
 private:
-    void Refit() { emu_.Get<QtEmulatorWindow>().Surface()->Refit(); }
-
     void AdoptResolutionToScreen() {
-        auto& window = emu_.Get<QtEmulatorWindow>();
-        if (!window.AdoptsHostResolution()) return;
-        GuestSurface&   surface = *window.Surface();
-        const QScreen&  screen  = *window.Window()->screen();
-        const QSize     logical = screen.geometry().size();
-        const QMarginsF cutout  = ScreenCutoutMargins(screen);
-        const QSize     region  = surface.ScreenRegionFor(logical, cutout);
-        uint32_t        w       = 0;
-        uint32_t        h       = 0;
-        surface.Layout().SurfaceFor(region.width(), region.height(), w, h);
-        if (w == 0 || h == 0) return;
-        emu_.Get<cerfcore::CerfVirtFramebuffer>().SetHostMode(w, h);
-        LOG(Lcd, "QtEmulatorWindow: adopt screen %dx%d cutout %g,%g,%g,%g -> region %dx%d, guest surface %ux%u\n",
-            logical.width(), logical.height(), cutout.left(), cutout.top(), cutout.right(), cutout.bottom(),
-            region.width(), region.height(), w, h);
+        auto&          window = emu_.Get<QtEmulatorWindow>();
+        const QScreen& screen = *window.Window()->screen();
+        window.AdoptHostResolutionFor(screen.geometry().size(), ScreenCutoutMargins(screen));
     }
 
     bool fullscreen_ = true;

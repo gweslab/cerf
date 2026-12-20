@@ -315,16 +315,21 @@ None of these behaviors are honesty - they are laziness dressed as rigor.
 
 ## Parallel Work
 
-Sometimes you will notice that other people/agents work in parallel in the code tree. Most likely you will hit locked cerf.exe, or msbuild log files stuff - in this case it is safe to retry the build. The build.py you use waits while another build runs, or while a cerf.exe from the folder that it builds into runs. The wait can take some time. It does whatever it can to not corrupt other people's work.
+Sometimes you will notice that other people/agents work in parallel in the code tree. Most likely you will hit locked cerf.exe, or msbuild log files stuff - in this case it is safe to retry the build. The wait for a parallel build or run can take some time.
 
-If you built and an error appeared in code that is not yours, the best thing you can do:
-- inform user that code has error
-- set recurring 2 minute timer (preferably via ``/loop``)
-- at tick try to build again
-- once good kill the timer
+If you built and an error appeared in committed code, fix it. Nobody else works on that code.
 
-- **Never auto-loop a clean/full rebuild, and never loop builds keyed only on output freshness** - a full (`-Rebuild`) build is very expensive and holds a shared build lock that blocks every other agent, and a tree broken by parallel work never produces a newer binary, so a retry loop whose exit condition is "did the output get newer" rebuilds from scratch forever and never stops. Build-retry loops must use the incremental build, and must detect compile failure (not only output staleness) to terminate.
+If the error appeared in uncommitted code that is not yours, run a build loop. The build loop is a script that you run as a background task of the session.
 
-Always use something like cerf.exe --log-file=repo_path/tmp/this_session_unique_name.log to prevent a collision with other log files. User usually runs cerf.exe and writes cerf.log in parallel. Other devs/agents always respect this rule and write into own unique .log file. It must always be the repo dir, not the system's temp, because logs can draw GBs of disk space, and in a localized directory it is easy to delete stale ones.
+- Record the exact error: the file, the line and the message of the first compiler error. Tell the user that this code has the error.
+- The script runs the incremental build every 3 minutes. It never runs a clean or full rebuild. Such a build holds the shared build lock and blocks every other agent for the whole build.
+- After each build, the script compares the first error with the recorded error. It stops when the build passes or the error moves to another file, line or message. It also stops after 10 builds or 60 minutes.
+- When the script stops, read its result:
+  - The build passed: continue the work.
+  - The error moved into your own code: fix it.
+  - The error moved into other code: the parallel work is in progress. Run a new build loop with the new error.
+  - The same exact error is still there: tell the user the error and that it did not move during the loop.
 
-This section exists for autonomous work continuation. A question to the user - "do you allow me to setup 2 minutes timer" - kills the purpose of this section, which is to prevent a stop of work without a reason
+Always use something like cerf.exe --log-file=repo_path/tmp/this_session_unique_name.log to prevent a collision with other log files. User usually runs cerf.exe and writes cerf.log in parallel. It must always be the repo dir, not the system's temp, because logs can draw GBs of disk space, and in a localized directory it is easy to delete stale ones.
+
+Run the build loop without a question to the user. A question such as "do you allow me to set up the build loop" stops the work for no reason.

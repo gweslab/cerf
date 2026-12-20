@@ -8,6 +8,8 @@ constexpr int kSdkImeInsets = 30;
 
 }
 
+bool HostOffersSoftKeyboard() { return true; }
+
 bool InputMethodReportsClose() { return QNativeInterface::QAndroidApplication::sdkVersion() >= kSdkImeInsets; }
 
 Qt::InputMethodHints InputMethodHints() {

@@ -1,54 +1,42 @@
-#include "content_window_state.h"
 #include "desktop_guest_follow.h"
-#include "external_display_window.h"
+#include "desktop_window_host.h"
 #include "global_menu_bar.h"
 #include "host_menu_model.h"
 #include "pixel_ratio_watch.h"
 #include "qt_focus_policy.h"
 #include "qt_window_fit.h"
-#include "startup_scale.h"
 
-#include "../canvas_input.h"
-#include "../dpi_scale.h"
 #include "../emulator_controller.h"
-#include "../emulator_window_host.h"
-#include "../frontend_config.h"
 #include "../guest_surface.h"
-#include "../input_capture.h"
 #include "../native_menu_bar.h"
 #include "../qt_device_pixels.h"
 #include "../qt_emulator_window.h"
 #include "../qt_screen_pixels.h"
-#include "../window_title.h"
+#include "../touch_screen_mode.h"
 
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/core/instance_gate.h>
 #include <cerfcore/core/log.h>
 #include <cerfcore/peripherals/cerf_virt/cerf_virt_framebuffer.h>
-#include <cerfcore/platform/host_process.h>
 
 #include <QEvent>
-#include <QGuiApplication>
 #include <QQuickWindow>
 #include <QResizeEvent>
 #include <QScreen>
 #include <QWindowStateChangeEvent>
 
 #include <memory>
+#include <optional>
 
 namespace {
 
-class DesktopWindowEvents final : public QObject {
+class GuestFollowEvents final : public QObject {
 public:
-    explicit DesktopWindowEvents(cerfcore::CerfEmulator& emu) : gate_(emu) {}
+    explicit GuestFollowEvents(cerfcore::CerfEmulator& emu) : gate_(emu) {}
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override {
         switch (event->type()) {
-            case QEvent::Close:
-                event->ignore();
-                gate_.Run([](cerfcore::CerfEmulator& emu) { emu.Get<QtEmulatorWindow>().Controller()->RequestClose(); });
-                return true;
             case QEvent::WindowStateChange: {
                 const auto*            change = static_cast<QWindowStateChangeEvent*>(event);
                 const Qt::WindowStates now    = static_cast<QWindow*>(watched)->windowStates();
@@ -73,23 +61,22 @@ private:
     cerfcore::InstanceGate gate_;
 };
 
-class DesktopEmulatorWindowHost : public EmulatorWindowHost {
+class DesktopEmulatorWindowHost : public DesktopWindowHost {
 public:
-    using EmulatorWindowHost::EmulatorWindowHost;
+    using DesktopWindowHost::DesktopWindowHost;
+
+    bool ShouldRegister() override { return !emu_.Get<cerffrontend::TouchScreenMode>().Device(); }
 
     void ShowWindow() override {
-        QQuickWindow* window = emu_.Get<QtEmulatorWindow>().Window();
-        window->setTitle(QString::fromStdString(emu_.Get<cerffrontend::WindowTitle>().Compose()));
-        events_ = std::make_unique<DesktopWindowEvents>(emu_);
-        window->installEventFilter(events_.get());
-        QObject::connect(new PixelRatioWatch(*window), &PixelRatioWatch::settled, events_.get(),
+        QQuickWindow& window = PrepareFrame();
+        events_              = std::make_unique<GuestFollowEvents>(emu_);
+        window.installEventFilter(events_.get());
+        QObject::connect(new PixelRatioWatch(window), &PixelRatioWatch::settled, events_.get(),
                          gate_.Bind([this] { Refit(FitPlacement::kKeep); }));
-        emu_.Get<QtFocusPolicy>().Show(*window);
-        GuestSurface& surface = *emu_.Get<QtEmulatorWindow>().Surface();
-        const int     scale   = emu_.Get<cerffrontend::StartupScale>().Factor(
-            qRound(cerffrontend::kDefaultDpi * QGuiApplication::primaryScreen()->devicePixelRatio()));
-        if (scale > cerffrontend::FrontendConfig::kOriginalScale) surface.SetIntegerScale(scale);
+        emu_.Get<QtFocusPolicy>().Show(window);
+        ApplyStartupScale();
         AdoptResolutionToWindowMonitor();
+        GuestSurface& surface = *emu_.Get<QtEmulatorWindow>().Surface();
         FitWindowToSurface(static_cast<uint32_t>(surface.Layout().ContentWidth()),
                            static_cast<uint32_t>(surface.Layout().ContentHeight()));
         emu_.Get<DesktopGuestFollow>().Placed();
@@ -98,10 +85,10 @@ public:
     void AttachWindow() override {
         auto&         win    = emu_.Get<QtEmulatorWindow>();
         QQuickWindow* window = win.Window();
-        QObject::connect(window, &QWindow::activeChanged, events_.get(), gate_.Bind([this, window] {
-            if (!window->isActive()) OnDeactivated();
-        }));
-        if (NativeMenuBar::Active()) new GlobalMenuBar(*window, *win.Controller());
+        AttachFrame();
+        if (NativeMenuBar::Active())
+            (new GlobalMenuBar(*window, *win.Controller()))->OnMenuShownChanged(
+                [controller = win.Controller()](bool shown) { controller->SetNativeMenuShown(shown); });
         emu_.Get<DesktopGuestFollow>().Attach();
         emu_.Get<QtFocusPolicy>().Focus(*win.Surface());
     }
@@ -111,10 +98,8 @@ public:
         auto&         follow = emu_.Get<DesktopGuestFollow>();
         if (window->windowStates().testFlag(Qt::WindowMinimized)) follow.ExpectStates(Qt::WindowNoState);
         const DesktopGuestFollow::Request request(follow);
-        emu_.Get<QtFocusPolicy>().Raise(*window);
+        DesktopWindowHost::Raise();
     }
-
-    bool IsFullscreen() const override { return chrome_.IsFullscreen(); }
 
     void ToggleFullscreen() override {
         QQuickWindow* window = emu_.Get<QtEmulatorWindow>().Window();
@@ -124,9 +109,8 @@ public:
             follow.ExpectResize(window->geometry().size(), *restored);
         {
             const DesktopGuestFollow::Request request(follow);
-            chrome_.ToggleFullscreen(*window);
+            DesktopWindowHost::ToggleFullscreen();
         }
-        if (chrome_.IsFullscreen()) emu_.Get<QtFocusPolicy>().Raise(*window);
         follow.ArmLiveResize();
     }
 
@@ -138,6 +122,13 @@ public:
     void RefitIfFollowingGuest() override {
         const auto& follow = emu_.Get<DesktopGuestFollow>();
         if (follow.FollowsGuest() && !follow.InRequest()) AutoResizeToGuest();
+    }
+
+    void OnChromeChanged() override {
+        auto& follow = emu_.Get<DesktopGuestFollow>();
+        if (follow.InRequest()) return;
+        if (follow.FollowsGuest()) AutoResizeToGuest();
+        else follow.ArmLiveResize();
     }
 
     void FitToResolution(uint32_t sw, uint32_t sh) override {
@@ -153,9 +144,19 @@ public:
 
     void RefitForPresentation() override { Refit(FitPlacement::kCenter); }
 
-    void OnTeardownWedged() override {
-        cerfcore::Log::Close();
-        cerfcore::host_platform::ExitProcessNow(cerfcore::CERF_FATAL_RUNTIME_ERROR);
+    int ChromeHeightLimit() override {
+        auto&                     win     = emu_.Get<QtEmulatorWindow>();
+        const QQuickWindow&       window  = *win.Window();
+        GuestSurface&             surface = *win.Surface();
+        const DesktopGuestFollow& follow  = emu_.Get<DesktopGuestFollow>();
+        if (chrome_.IsFullscreen()) return 0;
+        if (follow.FollowsGuest())
+            return ChromeHeightFittingScreen(window, static_cast<uint32_t>(surface.Layout().ContentHeight()));
+        if (!window.windowStates().testFlag(Qt::WindowMaximized)) return window.height() / 2;
+        if (follow.LiveResizeOn()) return 0;
+        const std::optional<int> canvas = surface.Layout().CanvasHeightKeepingFrame();
+        if (!canvas) return 0;
+        return window.height() - LogicalExtentCovering(*canvas, surface.PixelScale().y());
     }
 
     std::vector<std::string> MenuTitles() override {
@@ -167,11 +168,6 @@ public:
 
     std::vector<cerffrontend::MenuItem> Menu(int index) override {
         return emu_.Get<cerffrontend::HostMenuModel>().Build(index);
-    }
-
-    std::unique_ptr<ExternalDisplayContainer> OpenExternalDisplay(int source_id, const std::string& title, uint32_t w,
-                                                                  uint32_t h) override {
-        return std::make_unique<ExternalDisplayWindow>(emu_, source_id, QString::fromStdString(title), w, h);
     }
 
 private:
@@ -230,14 +226,7 @@ private:
         return whole;
     }
 
-    void OnDeactivated() {
-        emu_.Get<cerffrontend::InputCapture>().OnFocusLost();
-        emu_.Get<cerffrontend::CanvasInput>().OnPointerLost();
-    }
-
-    const cerfcore::InstanceGate gate_{emu_};
-    std::unique_ptr<QObject>     events_;
-    ContentWindowState           chrome_;
+    std::unique_ptr<QObject> events_;
 };
 
 }

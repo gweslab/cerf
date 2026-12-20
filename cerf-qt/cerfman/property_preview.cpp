@@ -146,7 +146,7 @@ QVariantList PropertyPreview::EmulatorRows(const PropertySheet& sheet) const {
                       Row(QStringLiteral("HUD"), options.HudLabel(sheet.Hud(), sheet.BoardId()))};
     if (sheet.FullScreenSetting()) rows.append(Row(QStringLiteral("Borderless full screen"), OnText(sheet.FullScreen())));
     rows.append(Row(QStringLiteral("Detach internet connection"), OnText(!sheet.NetworkEnabled())));
-    if (sheet.DoubleTapHelperSetting())
+    if (options.DoubleTapHelperShown(sheet.DeviceDirectoryPath()))
         rows.append(Row(QStringLiteral("Double-tap helper"), OnText(sheet.DoubleTapHelper())));
     rows.append(Row(QStringLiteral("Automatic calibration"), OnText(sheet.AutomaticCalibration())));
     return rows;

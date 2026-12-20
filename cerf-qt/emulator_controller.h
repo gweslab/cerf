@@ -18,6 +18,8 @@ class EmulatorController : public QObject, public StripPressReceiver, public Men
     Q_PROPERTY(bool hudAvailable READ HudAvailable NOTIFY hudChanged)
     Q_PROPERTY(bool hudShown READ HudShown NOTIFY hudChanged)
     Q_PROPERTY(QStringList menuTitles READ MenuTitles NOTIFY menusChanged)
+    Q_PROPERTY(int chromeHeightLimit READ ChromeHeightLimit NOTIFY chromeLimitChanged)
+    Q_PROPERTY(bool nativeMenuShown READ NativeMenuShown NOTIFY nativeMenuShownChanged)
 
 public:
     using QObject::QObject;
@@ -30,11 +32,19 @@ public:
     QStringList  MenuTitles() const override;
     void         RefreshHud() { emit hudChanged(); }
     void         ShowTitles(QStringList titles);
+    int          ChromeHeightLimit() const;
+    void         RefreshChromeLimit() { emit chromeLimitChanged(); }
+    bool         NativeMenuShown() const { return native_menu_shown_; }
+    void         SetNativeMenuShown(bool shown) {
+        native_menu_shown_ = shown;
+        emit nativeMenuShownChanged();
+    }
 
     void Attach(cerfcore::CerfEmulator& emu) {
         gate_.Attach(emu);
         emit hudChanged();
         emit menusChanged();
+        emit chromeLimitChanged();
     }
     void Detach() {
         row_press_.Drop();
@@ -54,12 +64,14 @@ public:
     Q_INVOKABLE void HoldRowButton(int index);
     Q_INVOKABLE void ToggleHud();
     Q_INVOKABLE QVariantList Menu(int index, QObject* menu) override;
-    Q_INVOKABLE void RefitWindow();
+    Q_INVOKABLE void ChromeChanged();
 
 signals:
     void hudChanged();
     void menusChanged();
     void rowKeysChanged();
+    void chromeLimitChanged();
+    void nativeMenuShownChanged();
 
 private:
     void OnStripStep(StripPressDelay::Step step, int index) override;
@@ -67,4 +79,5 @@ private:
     cerfcore::InstanceGate gate_;
     StripPressDelay        row_press_{*this};
     QStringList            titles_;
+    bool                   native_menu_shown_ = false;
 };

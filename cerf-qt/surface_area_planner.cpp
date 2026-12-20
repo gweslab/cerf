@@ -8,14 +8,24 @@
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/core/device_config.h>
 
+#include <QQuickWindow>
+#include <QScreen>
+
 #include <cmath>
 
 REGISTER_SERVICE(SurfaceAreaPlanner);
 
 cerffrontend::HudScreenMetrics SurfaceAreaPlanner::HudMetrics(qreal dpr) {
-    if (!emu_.Get<QtEmulatorWindow>().AdoptsHostResolution()) return {dpr, std::nullopt};
+    if (!emu_.Get<QtEmulatorWindow>().AdoptsHostResolution()) return {dpr, std::nullopt, TurnedClockwise()};
     const auto live = emu_.Get<cerfcore::DeviceConfig>().Live();
-    return {dpr, cerfcore::DbLcdPanelSize{live->board_configurable_screen_width, live->board_configurable_screen_height}};
+    return {dpr,
+            cerfcore::DbLcdPanelSize{live->board_configurable_screen_width, live->board_configurable_screen_height},
+            TurnedClockwise()};
+}
+
+bool SurfaceAreaPlanner::TurnedClockwise() {
+    const QScreen* screen = emu_.Get<QtEmulatorWindow>().Window()->screen();
+    return screen && screen->orientation() == Qt::InvertedLandscapeOrientation;
 }
 
 ViewArea SurfaceAreaPlanner::BaseArea(QSizeF logical, const QMarginsF& safe, QPointF scale) {

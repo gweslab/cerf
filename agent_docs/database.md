@@ -154,14 +154,17 @@ board. A `rom_types` row with neither field binds every board whose
 `rom_placing_mode` is `flat_container`. That row describes an input of
 `RomParserService`, and a board on another boot path never reads one.
 
-A storage file is optional by default, because CERF can create or seed it. A
-`storage_types` row with `"required": true` names a storage that CERF cannot
-create, for example a flash that holds the bootloader of the board.
+A storage file is optional by default. A `storage_types` row with
+`"required": true` names a storage that the device needs to boot.
 
 **A new `cerf.json` key takes the names of its neighbors.** Before you add a key, read
 every key of its block on the schema page and in the database. A key that only one board
 or family reads carries the prefix of the other keys of that board or family. Only a key
 that several boards share has no prefix.
+
+The `primary` row of `rom_types` holds the image of the whole device. The image of one
+part of a machine that a change adds takes a `rom_types` or `storage_types` row that
+names that part. A BIOS flash and a disk on a drive channel are such parts.
 
 Settle the member list from platform evidence first, then name the family. An
 argument for a name never decides which models are members.
@@ -278,8 +281,12 @@ and a part never carries a parameter that its generic part does not have:
   to `width` and `height`.
 - `ram` - `size_mb` is the size of all chips of the part together. A part has
   `chip_count`, the number of chips, only when a source gives the number. A part
-  on the SA-1110 also has `row_bits`, `column_bits` and `bank_bits`. A part has
-  `data_bits`, the width of its data bus, only when a source gives the width.
+  on the SA-1110 and a memory module also have `row_bits`, `column_bits` and
+  `bank_bits`, the address bits of their chips. A part has `data_bits`, the width
+  of its data bus, only when a source gives the width. A memory module has
+  `sides`, the number of its sides that carry chips. Each side holds an equal part
+  of `size_mb`. A memory module also has `chip_data_bits`, the data width of each of
+  its chips.
 - `dram_card` - `size_mb`.
 - `nand` - `chip_count`, the number of dies that share one chip select as a
   cascade. A part has it when the controller of the chip addresses each die of
@@ -288,6 +295,7 @@ and a part never carries a parameter that its generic part does not have:
   addresses on its own bus.
 - `gpu` - `on_die_frame_buffer_kb`, the size in KB of the frame buffer memory
   inside the graphics chip.
+- `l2_cache` - `size_kb`, the size in KB of the data memory of the cache.
 - `nor_flash` - `size_mb` is the size of all chips of the part together. A part has
   it only when a source gives the size.
 - `battery` - `chemistry`.
@@ -351,14 +359,9 @@ A missing generic part is never a reason to leave the component out, or to put
 it into the name of another part. For example, a graphics controller beside the
 panel gets a part of its own.
 
-A hardware fact is open when no parameter of its part can state it. Examples
-are a phone connector and the color of a backlight. An open fact stays as text in
-`internal__spec_divergences` of the member that differs. When a generic part or
-a parameter for it exists, the fact moves out of that text.
-
-`internal__spec_divergences` holds hardware facts only. The content, the size
-and the language of a ROM, a market, a brand, the bundled software and the CPU
-clock never go into it.
+`internal__spec_divergences` is a legacy field, and nothing new goes into it. The
+database does not record a property that no part can carry, for example the
+sealing of the case.
 
 ## Board configuration
 
@@ -372,7 +375,10 @@ A parameter is one of two kinds:
 
 - A part picker has `"part_picker": true` and one `generic_part_id`. The user
   picks a part, for example the RAM or the LCD panel. The name of the parameter
-  is the name of its generic part. Each entry of `enum_values` is a part,
+  is its `name`, or the name of its generic part when it has no `name`. A picker
+  has a `name` only when a board has several sockets for its generic part. The
+  `name` is then the name of the socket, for example `DIMM socket 1`. Each entry
+  of `enum_values` is a part,
   `{ "part_id": "..." }`, or a choice with no part, such as
   `{ "id": "none", "name": "None" }`. The picked part is a part of the board, and
   its `supported` says whether CERF supports it.
@@ -494,8 +500,8 @@ whole face. A `display` cell shows the characters of the character display at it
 An indicator is a lamp that lies over its panel and takes no cell, so it moves no key.
 `x` and `y` place its center as fractions of the panel as the preset draws it. `size`
 is its height as a fraction of the shorter side of the panel. `aspect` is its width
-divided by its height, 1 when absent. On Android, the indicator moves and turns with
-its panel.
+divided by its height, 1 when absent. In the touch layout, the indicator moves and turns
+with its panel.
 
 An LED-only HUD carries its indicator on an empty panel. It needs no layout of the device.
 
@@ -512,8 +518,8 @@ label, for example a home icon for the Windows key. A control also keeps a label
 no Material Symbols symbol carries its meaning, for example Esc or Fn.
 
 A `rocker` is a device rocker or dial: `up`, `down` and an optional `center` press,
-with no left and right. It is one cell, so it keeps up above down when Android turns
-its column into a row. A device control that is not a d-pad is never a `dpad`.
+with no left and right. It is one cell, so it keeps up above down when the touch layout
+turns its column into a row. A device control that is not a d-pad is never a `dpad`.
 
 A preset holds the layout of the device, never its geometry. It keeps the keys of the
 device, their rows and their order. Every control is a full key that a finger can press,

@@ -48,7 +48,7 @@ private:
 
     void        Tick();
     bool        Shown(cerfcore::CerfEmulator& emu, const cerffrontend::BarWidget* widget) const;
-    QVariantMap Row(const cerffrontend::BarWidget* widget) const;
+    QVariantMap Row(const cerffrontend::BarWidget* widget, uint64_t id) const;
     void        RunWidget(cerfcore::CerfEmulator& emu, cerffrontend::BarWidget* widget, QPointF scene_point, bool menu);
 
     cerfcore::InstanceGate   gate_;

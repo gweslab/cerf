@@ -2,7 +2,7 @@
 
 #include "manager_engine.h"
 
-#include "../CerfStyle/touch_frontend.h"
+#include "../CerfStyle/touch_platform.h"
 #include "../enterprise_config.h"
 #include "../process_sign_in.h"
 #include "../qt_resource_paths.h"
@@ -43,7 +43,7 @@ void PasswordGate::GuardCerfman(std::function<void()> passed, std::function<void
 
 void PasswordGate::Open(bool dismissable) {
     QVariantMap properties{{QStringLiteral("dismissable"), dismissable}};
-    if (TouchFrontend::Active()) {
+    if (TouchPlatform::Active()) {
         properties.insert(QStringLiteral("mobile"), true);
         properties.insert(QStringLiteral("visibility"), QVariant::fromValue(QWindow::Maximized));
     } else {

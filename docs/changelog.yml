@@ -1,7 +1,13 @@
 - version: v10.4
   date: TBA
-  changes: |
-    No user affecting changes yet
+  emulator:
+    new: |
+      Desktop layout: Status bar icons are now more adaptive on smaller sizes
+      Touch layout: You can now enable it on desktop installation
+      File system manager - CF/SD/USB storages reworked
+    fixed: |
+      Touch layout: HUD buttons now go to the correct side of the screen when you turn the device clockwise
+      Mouse/keyboard lock is now released properly when you suspend from the guest
 
 - version: v10.3
   date: 16 Dec 2026
@@ -40,6 +46,9 @@
       OpenGL ES implementation
       Win32 color schemes now live as raw values in your configuration, so now you can edit it directly if you want your scheme
       Added BE-300 color schemes
+  patches:
+    fixed: |
+      Patch 1: Fixed non-Windows crashes
 
 - version: v10.2
   date: 3 Dec 2026

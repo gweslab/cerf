@@ -13,7 +13,7 @@ The command line of the frontend selects one mode:
 
 | Command line | Mode |
 |---|---|
-| (none) | The manager window opens. |
+| (none), or only `--layout=` | The manager window opens. |
 | `--wait-for-pid=`, `--install`, `--upgrade`, `--post-upgrade` | The install stage runs. See § Self-update and installation. |
 | anything else, for example `--device=<name>` | The emulator runs. |
 

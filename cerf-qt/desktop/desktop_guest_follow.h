@@ -30,7 +30,7 @@ public:
 
     bool FollowsGuest() const { return follow_guest_; }
     bool InRequest() const { return requests_ > 0; }
-    void Follow() { follow_guest_ = true; }
+    void Follow() { SetFollowGuest(true); }
     void Placed() { placed_ = true; }
     void Attach();
     void ExpectResize(const QSize& before, const QSize& after);
@@ -42,9 +42,10 @@ public:
     void OnResized(const QSize& size);
 
 private:
+    void SetFollowGuest(bool follow);
     void OnUserResized();
     void FireLiveResize();
-    void OnGuestFeaturesChanged();
+    void OnLiveResizeChanged();
 
     const cerfcore::InstanceGate  gate_{emu_};
     QTimer                        resize_debounce_;

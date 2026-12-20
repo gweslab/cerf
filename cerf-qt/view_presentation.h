@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 
 namespace cerfcore {
 struct DbHud;
@@ -20,8 +21,8 @@ struct ContentBox {
 };
 
 struct ContentFrame {
-    const cerfcore::DbHud* hud      = nullptr;
-    uint64_t               revision = 0;
+    std::shared_ptr<const cerfcore::DbHud> hud;
+    uint64_t                               revision = 0;
 
     ContentBox Box(double width, double height) const;
     void       SurfaceFor(double content_w, double content_h, double& surface_w, double& surface_h) const;

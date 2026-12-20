@@ -41,7 +41,6 @@ class PropertySheet : public QObject {
     Q_PROPERTY(QString deviceDirectory READ DeviceDirectoryPath CONSTANT)
     Q_PROPERTY(bool forceReboot READ ForceReboot NOTIFY forceRebootChanged)
     Q_PROPERTY(bool fullScreenSetting READ FullScreenSetting CONSTANT)
-    Q_PROPERTY(bool doubleTapHelperSetting READ DoubleTapHelperSetting CONSTANT)
     Q_PROPERTY(QString mountPointDefault READ MountPointDefault CONSTANT)
     Q_PROPERTY(QVariantMap values READ Values NOTIFY valuesChanged)
     Q_PROPERTY(bool guestAdditions READ GuestAdditionsOn NOTIFY valuesChanged)
@@ -91,7 +90,6 @@ public:
     QString      DeviceDirectoryPath() const { return subject_.device.Path(); }
     bool         ForceReboot() const { return force_reboot_; }
     bool         FullScreenSetting() const;
-    bool         DoubleTapHelperSetting() const;
     QString      MountPointDefault() const;
     QVariantMap  Values() const;
     bool         GuestAdditionsOn() const;

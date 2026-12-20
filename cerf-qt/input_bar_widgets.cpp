@@ -1,6 +1,6 @@
-#include "CerfStyle/touch_frontend.h"
 #include "arrow_keys.h"
 #include "bar_widget_source.h"
+#include "touch_screen_mode.h"
 #include "view_turned_keys.h"
 
 #include <cerfcore/core/cerf_emulator.h>
@@ -132,7 +132,7 @@ private:
         for (cerfcore::MachineObject* child : emu_.Get<cerfcore::MachineObjectTree>().Children(&Router())) {
             auto* feature = dynamic_cast<cerfcore::MachinePointerFeature*>(child);
             if (!feature || !feature->Available()) continue;
-            if (feature->ObjectId() == "stylus_simulation" && TouchFrontend::Active()) continue;
+            if (feature->ObjectId() == "stylus_simulation" && emu_.Get<TouchScreenMode>().Device()) continue;
             out.push_back(feature);
         }
         return out;

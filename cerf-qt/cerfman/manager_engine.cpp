@@ -4,10 +4,11 @@
 #include "asset_image_provider.h"
 #include "svg_file_image_provider.h"
 #include "svg_icon_provider.h"
-#include "../CerfStyle/legacy_windows.h"
-#include "../CerfStyle/touch_frontend.h"
+#include "../CerfStyle/legacy_windows_host.h"
+#include "../CerfStyle/touch_layout.h"
 #include "../qt_paint_resources.h"
 #include "../resource_paths_text.h"
+#include "../touch_screen_mode.h"
 
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/core/fatal.h>
@@ -28,11 +29,11 @@ REGISTER_SERVICE(ManagerEngine);
 
 namespace {
 
-void ConfigureQuick() {
+void ConfigureQuick(bool touch_layout) {
     constexpr char kMaterialVariantVar[] = "QT_QUICK_CONTROLS_MATERIAL_VARIANT";
-    if (!TouchFrontend::Active() && !qEnvironmentVariableIsSet(kMaterialVariantVar))
+    if (!touch_layout && !qEnvironmentVariableIsSet(kMaterialVariantVar))
         qputenv(kMaterialVariantVar, "Dense");
-    if (LegacyWindows::Active()) QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+    if (LegacyWindowsHost::Active()) QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
 }
 
 }
@@ -54,9 +55,11 @@ void ManagerEngine::SetApplicationIcon() {
 
 ManagerQmlEngine& ManagerEngine::Engine() {
     if (!engine_) {
-        ConfigureQuick();
+        const bool touch_layout = emu_.Get<cerffrontend::TouchScreenMode>().Global();
+        ConfigureQuick(touch_layout);
         SetApplicationIcon();
         engine_ = std::make_unique<ManagerQmlEngine>(emu_);
+        TouchLayout::Install(*engine_, touch_layout);
         engine_->addImageProvider(QStringLiteral(CERF_SYMBOL_IMAGE_PROVIDER), new SvgIconProvider);
         engine_->addImageProvider(QStringLiteral(CERF_ASSET_IMAGE_PROVIDER), new AssetImageProvider);
         engine_->addImageProvider(QStringLiteral(CERF_SVG_FILE_IMAGE_PROVIDER), new SvgFileImageProvider);

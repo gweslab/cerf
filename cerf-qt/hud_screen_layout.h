@@ -9,6 +9,7 @@ namespace cerffrontend {
 struct HudScreenMetrics {
     double                                  px_per_dp = 1.0;
     std::optional<cerfcore::DbLcdPanelSize> board_screen;
+    bool                                    turned_clockwise = false;
 
     bool operator==(const HudScreenMetrics&) const = default;
 };

@@ -9,7 +9,7 @@
 #include "property_options.h"
 #include "property_preview.h"
 
-#include "../CerfStyle/touch_frontend.h"
+#include "../CerfStyle/touch_platform.h"
 
 #include "../guest_reset_text.h"
 #include "../qt_qml_value.h"
@@ -93,9 +93,7 @@ PropertySheet::PropertySheet(cerfcore::CerfEmulator& emu, PropertySubject subjec
     if (Live()) values_[pf::kGuestAdditions] = emu_.Get<cerfcore::DeviceConfig>().guest_additions;
 }
 
-bool PropertySheet::FullScreenSetting() const { return !TouchFrontend::Active(); }
-
-bool PropertySheet::DoubleTapHelperSetting() const { return TouchFrontend::Active(); }
+bool PropertySheet::FullScreenSetting() const { return !TouchPlatform::Active(); }
 
 QString PropertySheet::MountPointDefault() const { return emu_.Get<BoardCatalog>().MountPointDefault(); }
 

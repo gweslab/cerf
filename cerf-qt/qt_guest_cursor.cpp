@@ -2,6 +2,7 @@
 
 #include "qt_guest_cursor_cache.h"
 #include "qt_guest_cursor_image.h"
+#include "window_system.h"
 
 #include <cerfcore/core/cerf_emulator.h>
 
@@ -14,9 +15,9 @@ namespace {
 
 enum class HotspotUnits { kLogical, kWaylandSurface, kDevice };
 
-HotspotUnits UnitsOf(const QString& platform) {
-    if (platform == QLatin1String("xcb")) return HotspotUnits::kDevice;
-    if (platform.startsWith(QLatin1String("wayland"))) return HotspotUnits::kWaylandSurface;
+HotspotUnits PlatformUnits() {
+    if (QGuiApplication::platformName() == QLatin1String("xcb")) return HotspotUnits::kDevice;
+    if (WindowSystem::Wayland()) return HotspotUnits::kWaylandSurface;
     return HotspotUnits::kLogical;
 }
 
@@ -45,7 +46,7 @@ QCursor BuildCursor(const QtGuestCursorCache& cache, const QtGuestCursorLook& lo
     const QImage       picture = TurnedGuestCursor(cache.Image(), look.quarter, look.scale_x, look.scale_y);
     const QPoint       hot     = TurnedGuestHotspot(cache.Hotspot(), cache.Image().size(), look.quarter,
                                                     look.scale_x, look.scale_y);
-    const HotspotUnits units   = UnitsOf(QGuiApplication::platformName());
+    const HotspotUnits units   = PlatformUnits();
     int                pad_x   = 0;
     int                pad_y   = 0;
     const int          hot_x   = LogicalHotspot(units, hot.x(), look.dpr, pad_x);

@@ -40,6 +40,7 @@ public:
     Q_INVOKABLE QString      BppHelpText() const;
     Q_INVOKABLE QVariantList CleartypeChoices() const;
     Q_INVOKABLE QString      CleartypeLabel(const QVariant& value) const;
+    Q_INVOKABLE bool         DoubleTapHelperShown(const QString& device_path) const;
     Q_INVOKABLE QVariantList HudChoices() const;
     Q_INVOKABLE QString      HudLabel(const QVariant& value, const QString& board_id) const;
     Q_INVOKABLE QVariantList ScalePresetIndexes() const;

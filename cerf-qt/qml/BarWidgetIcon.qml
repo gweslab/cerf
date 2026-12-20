@@ -59,7 +59,7 @@ Item {
     Component {
         id: resource
         Item {
-            Image {
+            PixelImage {
                 anchors.centerIn: parent
                 width: root.resourceSide
                 height: root.resourceSide

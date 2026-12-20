@@ -105,6 +105,10 @@ qt6windows7 - https://github.com/crystalidea/qt6windows7
 resvg 0.48.1 (resvg, usvg, resvg-capi) - https://github.com/linebender/resvg
     License:   MIT
     Copyright: 2017 the Resvg Authors
+    Changes:   CERF adds the file pixel_grid.rs, which fits straight edges to device pixels.
+               CERF changes lib.rs, render.rs, path.rs, clip.rs, mask.rs and filter/mod.rs of
+               resvg, and lib.rs and resvg.h of resvg-capi, to call it. The changes are in the
+               CERF source at tools/resvg_patch and tools/resvg_pixel_grid_patch.py.
 
 Rust standard library - https://www.rust-lang.org/
     License:   MIT
@@ -1131,6 +1135,8 @@ discord-rpc - https://github.com/discord/discord-rpc
 Qt - https://www.qt.io/
 GLFW - https://www.glfw.org/
 RetroArch - https://github.com/libretro/RetroArch
+86Box - https://86box.net/
+flashrom - https://www.flashrom.org/
 
 
 TRADEMARKS

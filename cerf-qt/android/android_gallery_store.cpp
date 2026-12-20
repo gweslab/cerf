@@ -38,6 +38,8 @@ public:
         }
         return true;
     }
+
+    const char* SavedText() const override { return "Screenshot saved to Pictures/CERF"; }
 };
 
 }

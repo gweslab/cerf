@@ -18,7 +18,7 @@ RowLayout {
         size: frame.symbol !== "" ? Theme.dialogSymbolSize : 0
         color: frame.symbolColor
     }
-    Image {
+    PixelImage {
         Layout.alignment: Qt.AlignTop
         visible: frame.asset !== ""
         source: frame.asset !== "" ? IconSources.Asset(frame.asset) : ""

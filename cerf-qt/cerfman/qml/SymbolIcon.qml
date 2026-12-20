@@ -1,7 +1,7 @@
 import QtQuick
 import CerfStyle
 
-Image {
+PixelImage {
     property string name
     property color color: Material.foreground
     property int size: 20
@@ -9,5 +9,5 @@ Image {
     width: size
     height: size
     sourceSize: Qt.size(size, size)
-    source: size > 0 ? IconSources.Tinted(name, color) : ""
+    source: size > 0 && name !== "" ? IconSources.Tinted(name, color) : ""
 }

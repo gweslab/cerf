@@ -12,7 +12,6 @@
 #include "cursor_icon.h"
 #include "hud_controls.h"
 #include "qt_resource_paths.h"
-#include "CerfStyle/touch_frontend.h"
 
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/core/log.h>
@@ -31,12 +30,11 @@
 
 #include <cmath>
 
-GuestSurface::GuestSurface(QQuickItem* parent) : FrameViewItem(parent), touch_(TouchFrontend::Active()) {
+GuestSurface::GuestSurface(QQuickItem* parent) : FrameViewItem(parent) {
     setAcceptedMouseButtons(Qt::LeftButton | Qt::RightButton | Qt::MiddleButton);
-    setAcceptTouchEvents(touch_);
     setAcceptHoverEvents(true);
     setFlag(ItemIsFocusScope, false);
-    setFlag(ItemAcceptsInputMethod, touch_);
+    setFlag(ItemAcceptsInputMethod, HostOffersSoftKeyboard());
     setActiveFocusOnTab(false);
     QObject::connect(&text_.Keyboard(), &SoftKeyboardRequest::requestedChanged, this,
                      &GuestSurface::keyboardRequestedChanged);
@@ -46,6 +44,11 @@ GuestSurface::GuestSurface(QQuickItem* parent) : FrameViewItem(parent), touch_(T
 }
 
 GuestSurface::~GuestSurface() { Detach(); }
+
+void GuestSurface::SetTouch(bool touch) {
+    touch_ = touch;
+    setAcceptTouchEvents(touch);
+}
 
 void GuestSurface::Prepare(uint32_t surf_w, uint32_t surf_h) {
     presenter_ = std::make_unique<QtFramePresenter>(std::make_unique<QtEmulatorPresent>(*this), surf_w, surf_h,
@@ -159,6 +162,7 @@ void GuestSurface::SetFramebufferActive(bool active) {
 void GuestSurface::RefreshViewport() {
     scroll_.Refresh();
     update();
+    emit viewportChanged();
 }
 
 bool GuestSurface::CaptureSurface(cerfcore::FrameSource& source, std::vector<uint32_t>& out, uint32_t& w,
@@ -187,6 +191,7 @@ void GuestSurface::Relayout() {
                 emu.Get<SurfaceAreaPlanner>().HudMetrics(Dpr()));
         });
     ApplyPlacement();
+    emit viewportChanged();
 }
 
 ViewArea GuestSurface::AreaFor(QSizeF logical, const QMarginsF& safe) const {
@@ -486,7 +491,7 @@ void GuestSurface::focusOutEvent(QFocusEvent* event) {
 }
 
 void GuestSurface::RouteKey(QKeyEvent* event, bool key_up) {
-    if (touch_) {
+    if (HostOffersSoftKeyboard()) {
         if (!text_.Key(event, key_up)) event->ignore();
         return;
     }

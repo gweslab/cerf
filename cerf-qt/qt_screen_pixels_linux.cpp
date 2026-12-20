@@ -1,6 +1,7 @@
 #include "qt_screen_pixels.h"
 
 #include "qt_unscaled_screen_pixels.h"
+#include "window_system.h"
 #include "desktop/wayland_registry_scan.h"
 #include "xdg-output-unstable-v1-client-protocol.h"
 
@@ -280,6 +281,6 @@ QSize ScreenPixels(const QScreen& screen) {
 
 QSize ScreenWorkAreaPixels(const QScreen& screen) {
     if (xcb_connection_t* c = XcbConnection()) return X11WorkAreaPixels(screen, c);
-    if (qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>() != nullptr) return ScreenPixels(screen);
+    if (WindowSystem::Wayland()) return ScreenPixels(screen);
     return UnscaledWorkAreaPixels(screen);
 }

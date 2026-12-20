@@ -1,6 +1,6 @@
 #include "crash_report_model.h"
 
-#include "../CerfStyle/touch_frontend.h"
+#include "../CerfStyle/touch_platform.h"
 #include "byte_size_text.h"
 #include "file_offer.h"
 #include "filesystem_path.h"
@@ -26,7 +26,7 @@ void CrashReportModel::Open(const std::string& crash_log_path) {
     emu_.Get<cerfcore::Fatal>().Guard([this, &crash_log_path] {
         emu_.Get<ManagerEngine>().Open(QStringLiteral("CrashWindow"),
                                        {{QStringLiteral("visible"), true},
-                                        {QStringLiteral("mobile"), TouchFrontend::Active()},
+                                        {QStringLiteral("mobile"), TouchPlatform::Active()},
                                         {QStringLiteral("crashLogPath"), QString::fromStdString(crash_log_path)}});
     });
 }

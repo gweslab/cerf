@@ -16,9 +16,9 @@ constexpr int      kTickMs     = 100;
 constexpr uint32_t kHintHoldMs = 3000;
 constexpr int      kHintGap    = 96;
 
-const QList<QByteArray> kRoles = {"kind",    "name",      "tooltip", "usable",    "rxCount", "txCount", "source",
-                                  "percent", "unplugged", "level",   "failed",    "vibrating", "starts", "symbol",
-                                  "symbolActive"};
+const QList<QByteArray> kRoles = {"key",       "kind",  "name",    "tooltip",  "usable",    "rxCount",
+                                  "txCount",   "source", "percent", "unplugged", "level",    "failed",
+                                  "vibrating", "starts", "symbol",  "symbolActive"};
 
 QString Level(cerffrontend::BatteryLevel level) {
     switch (level) {
@@ -60,7 +60,7 @@ struct IconRow {
 
 }
 
-BarWidgetList::BarWidgetList(QObject* parent) : QObject(parent), items_(kRoles, this) {
+BarWidgetList::BarWidgetList(QObject* parent) : QObject(parent), items_(kRoles, "key", this) {
     tick_.setInterval(kTickMs);
     QObject::connect(&tick_, &QTimer::timeout, this, [this] { Tick(); });
 }
@@ -84,9 +84,10 @@ bool BarWidgetList::Shown(cerfcore::CerfEmulator& emu, const cerffrontend::BarWi
     return widget != pointer && widget->Group() != cerffrontend::BarGroup::InputCapture;
 }
 
-QVariantMap BarWidgetList::Row(const cerffrontend::BarWidget* widget) const {
+QVariantMap BarWidgetList::Row(const cerffrontend::BarWidget* widget, uint64_t id) const {
     QVariantMap row;
     for (const QByteArray& role : kRoles) row.insert(QString::fromLatin1(role), QVariant());
+    row[QStringLiteral("key")]     = QString::number(id);
     row[QStringLiteral("name")]    = QString::fromStdString(widget->Name());
     row[QStringLiteral("tooltip")] = QString::fromStdString(widget->Tooltip());
     row[QStringLiteral("usable")]  = widget->IsEnabled();
@@ -108,7 +109,7 @@ void BarWidgetList::Tick() {
             for (const ShownWidget& previous : shown_)
                 if (previous.id == id) box = previous.box;
             shown.push_back(ShownWidget{id, widget->Group() == cerffrontend::BarGroup::InputCapture, box});
-            rows.append(Row(widget));
+            rows.append(Row(widget, id));
         }
         shown_ = std::move(shown);
         items_.Update(std::move(rows));

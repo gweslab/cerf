@@ -34,3 +34,8 @@ WindowFit FitAroundContent(const QQuickWindow& window, uint32_t content_w, uint3
             QPoint(work.left() + (work.width() - outer_w) / 2, work.top() + (work.height() - outer_h) / 2),
             need_w <= work.width() && need_h <= work.height()};
 }
+
+int ChromeHeightFittingScreen(const QQuickWindow& window, uint32_t content_h) {
+    return window.screen()->availableGeometry().height() - FrameSize(window).height() -
+           LogicalExtentCovering(static_cast<int>(content_h), window.devicePixelRatio());
+}

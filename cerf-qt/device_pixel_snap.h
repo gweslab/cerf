@@ -5,8 +5,9 @@
 #include <QPointF>
 #include <QPointer>
 #include <QQuickItem>
+#include <QTransform>
 
-#include <vector>
+#include <optional>
 
 class QQuickWindow;
 class WindowPixelScale;
@@ -18,7 +19,7 @@ public:
     explicit DevicePixelSnap(QQuickItem* item);
 
     QPointF Scale() const;
-    QPointF OffsetAt(const QPointF& scene_origin) const;
+    QPointF OffsetIn(const QQuickItem& frame, const QPointF& point) const;
 
 signals:
     void scaleChanged();
@@ -26,10 +27,11 @@ signals:
 
 private:
     void WatchWindow(QQuickWindow* window);
-    void WatchAncestors();
+    void Track();
 
-    QQuickItem*                          item_;
-    QPointer<WindowPixelScale>           pixel_scale_;
-    QMetaObject::Connection              scale_watch_;
-    std::vector<QMetaObject::Connection> ancestor_watch_;
+    QQuickItem*                item_;
+    QPointer<WindowPixelScale> pixel_scale_;
+    QMetaObject::Connection    scale_watch_;
+    QMetaObject::Connection    frame_watch_;
+    std::optional<QTransform>  placed_;
 };

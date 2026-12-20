@@ -7,6 +7,8 @@ state into a read-only input, and every service that trusts that input breaks.
 ## The decision
 
 Ask one question: can the guest write the storage that holds its own OS image?
+The same question decides whether a file that a change adds is a `rom` input or a
+`storage` file. The name of the file never decides that, whoever gives the name.
 
 The guest writes it when one of these is true:
 

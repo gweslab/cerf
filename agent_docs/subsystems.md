@@ -691,6 +691,9 @@ the render and input plumbing that connects the host UI to the guest.
 
   `EmulatorWindowHost` holds what the host decides about the emulator window.
 
+  **The emulator window has a desktop layout and a touch layout.** Android always uses
+  the touch layout.
+
   The chrome of a window is the frame and the bars around its content. **A fit
   takes the chrome from the frame margins and from the bar height that the window
   reports.** The sizes of the window and of its items cannot give the chrome.
@@ -756,10 +759,10 @@ the render and input plumbing that connects the host UI to the guest.
   guest-surface coordinates (`HostToGuest`). As a result, taps land on the
   rendered image.
 
-  On Android, the canvas turns touch into pen and pointer gestures. On the
-  desktop, touch reaches the canvas as mouse input.
+  In the touch layout, the canvas turns touch into pen and pointer gestures. In the
+  desktop layout, touch reaches the canvas as mouse input.
 
-  On Android, the person can lock the host gestures on a multi-touch panel. Each
+  In the touch layout, the person can lock the host gestures on a multi-touch panel. Each
   finger then goes to the guest as one contact. On the desktop, the host key and
   a left click start a two-finger pinch around the point of the click. **That
   click marks the host key as used,** so the gesture never counts as a tap of the
@@ -929,7 +932,7 @@ the render and input plumbing that connects the host UI to the guest.
   pointer, for example when it loses activation, every overlay press ends. A
   guest route that releases the host capture does not end an overlay press.
 
-  On Android, one Qt Quick item above the canvas takes each touch and mouse
+  In the touch layout, one Qt Quick item above the canvas takes each touch and mouse
   press on an overlay, in every pointer mode. Each source of pointer events is
   a producer of this service, and a pointer id has a meaning only inside its
   producer. A new overlay is a layer of this service, never a check in another
@@ -968,16 +971,16 @@ the render and input plumbing that connects the host UI to the guest.
   touch model, never a second one with its own timing.
 
 - **`ButtonRow`** - the special keys of the active keyboard source on the
-  Android strip. The desktop status bar shows no keys. The HUD carries the keys
-  of the device.
+  strip of the touch layout. The status bar of the desktop layout shows no keys. The
+  HUD carries the keys of the device.
 
-  **The Android strip shows special keys only while the soft keyboard is open.**
+  **The strip shows special keys only while the soft keyboard is open.**
   It shows the keys that the board does not rename and that the soft keyboard
   lacks. The soft keyboard has Enter, so the strip never shows it. A key that the
   board renames, for example LSK, belongs on the HUD.
 
   **A special key stays down for as long as the user presses its button.** The
-  Android strip scrolls, so it sends the key-down when the press becomes a tap.
+  strip scrolls, so it sends the key-down when the press becomes a tap.
   It sends the key-up when the key was down for as long as the finger held the
   button. A press of `ButtonRow::kHoldMs` or longer latches the key. The key
   then stays down until the next tap on its button, or until the strip hides
@@ -1019,11 +1022,11 @@ the render and input plumbing that connects the host UI to the guest.
   **A user can select the HUD of another board.** A cell whose object the machine
   does not have therefore shows a dark lamp, and its button presses nothing.
 
-  **On the desktop, the fit modes fit the framebuffer and its HUD as one box.**
+  **In the desktop layout, the fit modes fit the framebuffer and its HUD as one box.**
   Every host-to-guest point maps through that fit. The HUD keeps the size of its
   screen in guest pixels, so a larger guest resolution does not enlarge it.
 
-  **After a HUD toggle or a view turn, the desktop window takes the size of the
+  **After a HUD toggle or a view turn, the window of the desktop layout takes the size of the
   new box when it can.** This also occurs after a user resize, and after the device
   pixel ratio of the window changes. Some guests cannot change their resolution.
   The guest resolution changes only when the window cannot change. That occurs when
@@ -1031,41 +1034,40 @@ the render and input plumbing that connects the host UI to the guest.
   Then a live resize of Guest Additions fits the guest to the canvas, if the guest
   supports it.
 
-  **On the desktop, the HUD is the hardware layout of the device.** It sits around
+  **In the desktop layout, the HUD is the hardware layout of the device.** It sits around
   the framebuffer as the preset sets it, and it turns with the framebuffer.
 
-  **On Android, the HUD is a control surface of the screen.** It sits at the sides
+  **In the touch layout, the HUD is a control surface of the screen.** It sits at the sides
   of the safe zone and is always upright. A framebuffer rotation never turns it. The
   rotation can only change where a panel goes, because it changes which space the
   framebuffer needs.
 
-  **On Android, the content of a panel decides how it can move.** A panel whose
+  **In the touch layout, the content of a panel decides how it can move.** A panel whose
   content is a column of two or more rows is a key matrix, for example a keyboard or
   a phone keypad. It keeps its layout. It moves to the other axis only when it has at
   least as many rows as cells in its longest row.
 
   Every other panel turns when it moves to the other axis. It takes the quarter turn
   that carries its old side onto its new side, as a device does when a person turns
-  it. Each key stays upright. A panel that turns onto the top or bottom gets deep
-  enough for each rocker to be as tall as it is wide.
+  it. Each key stays upright.
 
   The main panel is the first panel with a full d-pad.
 
   While the safe zone is taller than wide, a top or bottom panel stays where it is.
-  A side panel that can move goes to the bottom when it holds a d-pad or a rocker,
-  and to the top when it does not. The main panel goes to the bottom when it can move
+  A side panel that can move goes to the bottom when it holds a d-pad or a rocker.
+  Otherwise it goes to the top. The main panel goes to the bottom when it can move
   there.
 
   While the safe zone is wider than tall, or square, a side panel stays on its side.
-  A top panel can move to the left and a bottom panel to the right. CERF keeps the
-  moves that give the framebuffer the largest fit. Of two sets of moves with an equal
-  fit, it keeps the set with fewer moves.
+  A top or bottom panel can move to the side where that edge of the phone lands when
+  a person turns the phone from portrait. A counter-clockwise turn carries the bottom
+  edge to the right and the top edge to the left. A clockwise turn carries them the
+  other way.
 
   On each side, the panels stack outward in list order. When CERF moves the main
-  panel to a side, the main panel goes to the edge of the screen. CERF centers
-  every panel on its side.
+  panel to a side, the main panel goes to the edge of the screen.
 
-  **On Android, the HUD uses the real size of the guest surface.** A Guest Additions
+  **In the touch layout, the HUD uses the real size of the guest surface.** A Guest Additions
   resolution changes the space that the framebuffer needs, so the panels follow it.
   When Guest Additions take the resolution from the screen, the surface follows the
   HUD instead. The HUD then takes the bound screen that is closest to the configured
@@ -1074,7 +1076,7 @@ the render and input plumbing that connects the host UI to the guest.
   guest shows at 1:1. A later rotation or a later change of the view mode keeps that
   guest size.
 
-  **On Android, the panels of the board have one scale.** The panels of the board grow until
+  **In the touch layout, the panels of the board have one scale.** The panels of the board grow until
   their smallest control has the size of a fingertip, or until one of them fills its side. They
   never take space that the framebuffer needs at the scale at which the HUD and the
   framebuffer together fit the safe zone. As a result, a small key panel beside a
@@ -1281,7 +1283,7 @@ the render and input plumbing that connects the host UI to the guest.
 
 - **Bar widgets** - cerf-qt presents each machine object that it shows as a
   bar widget. A bar widget is an icon, a tooltip and a menu on the status bar
-  or the Android strip. A feature of the frontend itself, such as the
+  or the strip. A feature of the frontend itself, such as the
   capture/lock indicator, can be a bar widget too.
   - `cerf-qt/bar_widget*.{h,cpp}`, `cerf-qt/*_bar_widget*.cpp`, `cerf-qt/socket_menu.{h,cpp}`,
     `cerf-qt/qml/WidgetBar.qml`, `cerf-qt/qml/BarWidgetIcon.qml`

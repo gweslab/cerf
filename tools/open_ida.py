@@ -15,6 +15,8 @@ IDA_INIT_SCRIPT = SCRIPT_DIR / "ida_init_and_serve.py"
 IDA_RAW_THUMB_INIT_SCRIPT = SCRIPT_DIR / "ida_raw_thumb_init.py"
 IDA_RAW_ARM_INIT_SCRIPT = SCRIPT_DIR / "ida_raw_arm_init.py"
 IDA_RAW_MIPS_INIT_SCRIPT = SCRIPT_DIR / "ida_raw_mips_init.py"
+IDA_RAW_X86_BIOS_INIT_SCRIPT = SCRIPT_DIR / "ida_raw_x86_bios_init.py"
+X86_REAL_MODE_TOP = 0x100000
 REGISTRY_DIR = Path.home() / ".ida-mcp" / "instances"
 
 PE_EXTENSIONS = {".dll", ".exe"}
@@ -71,17 +73,21 @@ def is_already_open(pe_path):
     return None
 
 
-def open_in_ida(pe_path, gui, raw_thumb=False, raw_arm=False, raw_mips_base=None):
+def open_in_ida(pe_path, gui, raw_thumb=False, raw_arm=False, raw_mips_base=None, raw_x86_bios=False, code_at=()):
     pe_path = Path(pe_path).resolve()
     port = is_already_open(pe_path)
     if port:
         print(f"  ERROR: {pe_path.name} is already open in IDA (port {port})")
         sys.exit(1)
     print(f"  Opening: {pe_path.name}")
-    raw = raw_thumb or raw_arm or raw_mips_base is not None
+    raw = raw_thumb or raw_arm or raw_mips_base is not None or raw_x86_bios
     first_raw_load = raw and not (pe_path.parent / (pe_path.name + ".i64")).exists()
     args = [str(IDA_EXE if gui else IDAT_EXE), "-A"]
-    if first_raw_load and raw_mips_base is not None:
+    if first_raw_load and raw_x86_bios:
+        base = X86_REAL_MODE_TOP - pe_path.stat().st_size
+        entries = "".join(f" {ea:X}" for ea in code_at)
+        args += ["-pmetapc", f"-b{base >> 4:X}", f"-S{IDA_RAW_X86_BIOS_INIT_SCRIPT}{entries}"]
+    elif first_raw_load and raw_mips_base is not None:
         args += ["-pmipsl", "-dMIPS_DEFAULT_ABI=o32", f"-b{raw_mips_base >> 4:X}",
                  f"-S{IDA_RAW_MIPS_INIT_SCRIPT}"]
     elif first_raw_load:
@@ -139,6 +145,12 @@ def main():
     parser.add_argument("--raw-mips", metavar="BASE", type=lambda v: int(v, 16),
                         help="Load a raw little-endian MIPS image at the hex address BASE "
                              "(functions from the entry and the ADDIU $sp, $sp, -N prologues)")
+    parser.add_argument("--raw-x86-bios", action="store_true",
+                        help="Load a raw PC BIOS image so that it ends at linear 0xFFFFF, in 16-bit "
+                             "segments of 64 KB (function at the reset vector)")
+    parser.add_argument("--code-at", metavar="ADDR", action="append", default=[], type=lambda v: int(v, 16),
+                        help="With --raw-x86-bios on the first load: also start code at the hex linear "
+                             "address ADDR (repeatable)")
     args = parser.parse_args()
 
     exe = IDA_EXE if args.gui else IDAT_EXE
@@ -162,7 +174,7 @@ def main():
 
     print(f"Opening {len(files)} file(s) in IDA (autonomous mode)...")
     for i, f in enumerate(files):
-        open_in_ida(f, args.gui, args.raw_thumb, args.raw_arm, args.raw_mips)
+        open_in_ida(f, args.gui, args.raw_thumb, args.raw_arm, args.raw_mips, args.raw_x86_bios, args.code_at)
         if i < len(files) - 1:
             time.sleep(args.stagger)
 

@@ -1,6 +1,6 @@
 import QtQuick
 
-Image {
+PixelImage {
     property url symbol
     property color tint
     property size iconSize

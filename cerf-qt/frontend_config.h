@@ -2,6 +2,7 @@
 
 #include "host_branch_table.h"
 
+#include <cerfcore/core/device_config_keys.h>
 #include <cerfcore/core/service.h>
 
 #include <nlohmann/json.hpp>
@@ -26,6 +27,7 @@ public:
     static constexpr char kDiscordRichPresenceKey[] = "discord_rich_presence";
     static constexpr char kLastSaveStateModeKey[]   = "last_save_state_mode";
     static constexpr char kSaveStateOnCrashKey[]    = "save_state_on_crash";
+    static constexpr const char* kTouchScreenModeKey = cerfcore::config_key::kTouchScreenMode;
     static constexpr char kTutorialFinishedKey[]    = "tutorial_finished";
     static constexpr int    kDynamicScale            = 0;
     static constexpr int    kOriginalScale           = 1;
@@ -54,6 +56,8 @@ public:
     void SaveLastSaveStateMode(bool save_state);
 
     bool SaveStateOnCrash() const;
+
+    bool TouchScreenMode() const;
 
     bool TutorialFinished() const;
 

@@ -49,6 +49,7 @@ void CliUsage::Print(const char* prog) {
     printf("  --tab=boot|hw|fb         Startup tab: boot screen, hardware console, or framebuffer\n");
     printf("                           (default: hw in dev, boot in release)\n");
     printf("  --full-screen            Enter borderless fullscreen (host key + F) once the window is shown\n");
+    printf("  --layout=desktop|touch   Window layout (overrides touch_screen_mode)\n");
     printf("  --no-focus               Never take the foreground from another application; windows\n");
     printf("                           open at the bottom of the Z order until you switch to them\n");
     printf("  --auto-calibration       Pass the guest touch calibration screen without asking\n");

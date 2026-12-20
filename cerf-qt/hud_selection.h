@@ -10,7 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <optional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -22,8 +22,8 @@ public:
 
     void OnReady() override;
 
-    const cerfcore::DbHud* Active() const { return shown_ ? &*shown_ : nullptr; }
-    bool                   Shown() const { return shown_.has_value(); }
+    const cerfcore::DbHud* Active() const { return shown_.get(); }
+    bool                   Shown() const { return shown_ != nullptr; }
     bool                   CanShow() const;
     void                   SetShown(bool shown);
     void                   Toggle();
@@ -41,8 +41,8 @@ private:
     std::vector<size_t>    PresentPanels(const cerfcore::DbHud& hud) const;
     cerfcore::DbHud        Visible(const cerfcore::DbHud& hud, const std::vector<size_t>& present) const;
 
-    const cerfcore::DbHud*         preset_ = nullptr;
-    std::optional<cerfcore::DbHud> shown_;
+    const cerfcore::DbHud*                 preset_ = nullptr;
+    std::shared_ptr<const cerfcore::DbHud> shown_;
     std::vector<size_t>            present_;
     uint64_t                       revision_ = 0;
     std::string                    restore_setting_;

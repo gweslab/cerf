@@ -1,5 +1,6 @@
 #include "../guest_resize_policy.h"
 #include "../qt_emulator_window.h"
+#include "../touch_screen_mode.h"
 
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/core/device_config.h>
@@ -16,15 +17,17 @@ class GuestAutoResize : public GuestResizePolicy {
 public:
     using GuestResizePolicy::GuestResizePolicy;
 
-    bool ShouldRegister() override { return emu_.Get<cerfcore::DeviceConfig>().guest_additions; }
+    bool ShouldRegister() override {
+        return emu_.Get<cerfcore::DeviceConfig>().guest_additions && !emu_.Get<TouchScreenMode>().Device();
+    }
 
     bool Available() const override { return emu_.Get<cerfcore::GuestLiveResize>().Supported(); }
 
     bool Enabled() const override { return enabled_.load(std::memory_order_acquire) && Available(); }
 
     void SetEnabled(bool on) override {
-        if (!Available()) return;
-        enabled_.store(on, std::memory_order_release);
+        if (!Available() || enabled_.exchange(on, std::memory_order_acq_rel) == on) return;
+        EnabledChanged();
     }
 
     void OnUserResizeEnd(uint32_t canvas_w, uint32_t canvas_h) override {

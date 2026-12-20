@@ -7,7 +7,9 @@ from typing import Callable, Dict, List
 
 import rust_library_build
 from json_files import json_digest, read_json_or_none, write_json
+from resvg_pixel_grid_patch import PATCH
 from rust_library_build import TARGETS, RustTarget
+from rust_source_patch import PatchError
 from tool_log import tagged
 from verified_download import fetch_verified
 
@@ -47,7 +49,8 @@ def _library_name(triple: str) -> str:
 
 
 def _wanted_stamp(target: RustTarget) -> dict:
-    return {"version": RESVG_VERSION, "toolchain": target.toolchain, "build_std": target.build_std}
+    return {"version": RESVG_VERSION, "toolchain": target.toolchain, "build_std": target.build_std,
+            "patch": PATCH.digest()}
 
 
 def prefix_dir(root: Path, target: RustTarget) -> Path:
@@ -65,7 +68,10 @@ def build(root: Path, branch_name: str, env: Dict[str, str], heartbeat: Callable
         return prefix
     rust = rust_library_build.toolchain(root, target, heartbeat)
     archive = fetch_verified(ARCHIVE_URL, root / RESVG_DIR / "downloads" / ARCHIVE, ARCHIVE_SHA256, say)
-    rust_library_build.unpack(archive, source, "resvg-{}".format(RESVG_VERSION))
+    try:
+        PATCH.prepare(source, lambda: rust_library_build.unpack(archive, source, "resvg-{}".format(RESVG_VERSION)))
+    except PatchError as exc:
+        raise rust_library_build.RustBuildError("resvg: {}".format(exc))
     heartbeat()
     target_dir = base / "target"
     argv = rust_library_build.cargo_argv(rust, target, "rustc")

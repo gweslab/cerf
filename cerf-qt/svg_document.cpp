@@ -65,7 +65,7 @@ QImage SvgDocument::Render(const QSize& size, const QRectF& source) const {
     transform.d               = static_cast<float>(sy);
     transform.e               = static_cast<float>(-source.x() * sx);
     transform.f               = static_cast<float>(-source.y() * sy);
-    resvg_render(tree_, transform, static_cast<uint32_t>(size.width()), static_cast<uint32_t>(size.height()),
-                 reinterpret_cast<char*>(image.bits()));
+    resvg_render_on_pixel_grid(tree_, transform, static_cast<uint32_t>(size.width()),
+                               static_cast<uint32_t>(size.height()), reinterpret_cast<char*>(image.bits()));
     return image;
 }

@@ -1,5 +1,6 @@
 #include "desktop_guest_follow.h"
 
+#include "../emulator_controller.h"
 #include "../emulator_window_host.h"
 #include "../guest_resize_policy.h"
 #include "../guest_surface.h"
@@ -29,13 +30,16 @@ void DesktopGuestFollow::OnReady() {
         if (event.kind != cerfcore::MachineEventKind::kChanged ||
             event.object->ObjectKind() != cerfcore::MachineObjectKind::kGuestAdditions)
             return;
-        emu_.Get<QtEmulatorWindow>().RunOnUiThread([this] { OnGuestFeaturesChanged(); });
+        emu_.Get<QtEmulatorWindow>().RunOnUiThread([this] { OnLiveResizeChanged(); });
     });
+    if (auto* policy = emu_.TryGet<cerffrontend::GuestResizePolicy>())
+        policy->OnEnabledChanged([this] { OnLiveResizeChanged(); });
 }
 
-void DesktopGuestFollow::OnGuestFeaturesChanged() {
+void DesktopGuestFollow::OnLiveResizeChanged() {
     const bool was_on = live_resize_on_;
     live_resize_on_   = LiveResizeOn();
+    if (live_resize_on_ != was_on) emu_.Get<QtEmulatorWindow>().Controller()->RefreshChromeLimit();
     if (!live_resize_on_ || was_on) return;
     if (follow_guest_) emu_.Get<EmulatorWindowHost>().RefitForPresentation();
     else ArmLiveResize();
@@ -65,8 +69,14 @@ void DesktopGuestFollow::FireLiveResize() {
                                 static_cast<uint32_t>(DeviceExtent(surface.height(), scale.y())));
 }
 
+void DesktopGuestFollow::SetFollowGuest(bool follow) {
+    if (follow_guest_ == follow) return;
+    follow_guest_ = follow;
+    emu_.Get<QtEmulatorWindow>().Controller()->RefreshChromeLimit();
+}
+
 void DesktopGuestFollow::OnStateChange(Qt::WindowStates before, Qt::WindowStates now) {
-    if (now.testFlag(Qt::WindowMaximized)) follow_guest_ = false;
+    if (now.testFlag(Qt::WindowMaximized)) SetFollowGuest(false);
     const auto requested = std::find(pending_states_.begin(), pending_states_.end(), now);
     if (requested != pending_states_.end()) {
         pending_states_.erase(pending_states_.begin(), requested + 1);
@@ -104,6 +114,6 @@ void DesktopGuestFollow::OnResized(const QSize& size) {
 }
 
 void DesktopGuestFollow::OnUserResized() {
-    follow_guest_ = false;
+    SetFollowGuest(false);
     ArmLiveResize();
 }

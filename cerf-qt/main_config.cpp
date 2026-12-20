@@ -1,5 +1,6 @@
 #include "main_config.h"
 #include "automation_option.h"
+#include "layout_option.h"
 #include <cerfcore/core/cli_option.h>
 #include <cerfcore/core/log.h>
 #include <cerfcore/core/run_timeout.h>
@@ -38,6 +39,7 @@ ArgParseResult ParseCerfArgs(int argc, char* argv[], cerfcore::CerfConfig& cfg) 
     for (int i = 1; i < argc; i++) {
         const char*              v          = nullptr;
         const AutomationArgument automation = ReadAutomationArgument(argv[i], automation_name);
+        const LayoutArgument     layout     = ReadLayoutArgument(argv[i]);
         if (cerfcore::ReadCliOption(argv[i], kArgLog, v)) {
             cerfcore::Log::SetEnabled(cerfcore::Log::ParseCategories(v));
         } else if (cerfcore::ReadCliOption(argv[i], "--no-log=", v)) {
@@ -66,7 +68,11 @@ ArgParseResult ParseCerfArgs(int argc, char* argv[], cerfcore::CerfConfig& cfg) 
             LOG(Caution, "%s needs a name of 1 to %zu letters, digits, '.', '_' or '-' (got '%s')\n",
                 kArgAutomationName, kMaxAutomationNameLength, argv[i]);
             return ArgParseResult::BadArgument;
-        } else if (automation == AutomationArgument::kOther && !IsDeviceConfigArgument(argv[i])) {
+        } else if (layout == LayoutArgument::kInvalid) {
+            LOG(Caution, "%s needs %s or %s (got '%s')\n", kArgLayout, kLayoutDesktop, kLayoutTouch, argv[i]);
+            return ArgParseResult::BadArgument;
+        } else if (automation == AutomationArgument::kOther && layout == LayoutArgument::kOther &&
+                   !IsDeviceConfigArgument(argv[i])) {
             LOG(Caution, "Unknown argument: %s (use --help)\n", argv[i]);
             return ArgParseResult::BadArgument;
         }

@@ -52,7 +52,7 @@ SheetPage {
             onToggled: page.sheet.SetValue(SheetIds.networkEnabled, !checked)
         }
         SwitchRow {
-            visible: page.sheet.doubleTapHelperSetting
+            visible: PropertyOptions.DoubleTapHelperShown(page.sheet.deviceDirectory)
             title: qsTr("Double-tap helper")
             description: qsTr("Emulator will detect double taps and send second exactly at the position of first to prevent a drift")
             editable: page.editable

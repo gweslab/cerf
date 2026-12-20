@@ -112,9 +112,10 @@ int PrimaryPanel(const std::vector<HudPanel>& panels) {
 
 class ScreenPlanner {
 public:
-    ScreenPlanner(const DbHud& hud, double area_w, double area_h, double fb_w, double fb_h, double finger_px)
+    ScreenPlanner(const DbHud& hud, double area_w, double area_h, double fb_w, double fb_h, double finger_px,
+                  bool turned_clockwise)
         : hud_(hud), area_w_(area_w), area_h_(area_h), fb_w_(fb_w), fb_h_(fb_h), finger_px_(finger_px),
-          primary_(PrimaryPanel(hud.panels)) {}
+          turned_clockwise_(turned_clockwise), primary_(PrimaryPanel(hud.panels)) {}
 
     std::vector<Slot> Portrait(std::vector<Slot> slots) const {
         for (size_t i = 0; i < slots.size(); ++i) {
@@ -142,8 +143,7 @@ public:
             for (size_t bit = 0; bit < movable.size(); ++bit) {
                 if ((mask & (1u << bit)) == 0) continue;
                 const size_t i = movable[bit];
-                trial[i] = Crossed(slots[i], slots[i].side == HudSide::kTop ? HudSide::kLeft : HudSide::kRight,
-                                   hud_.panels[i].root);
+                trial[i] = Crossed(slots[i], LandscapeSide(slots[i].side), hud_.panels[i].root);
             }
             const double fit   = Measure(trial).framebuffer;
             const int    moves = std::popcount(mask);
@@ -207,6 +207,10 @@ public:
     }
 
 private:
+    HudSide LandscapeSide(HudSide side) const {
+        return (side == HudSide::kTop) != turned_clockwise_ ? HudSide::kLeft : HudSide::kRight;
+    }
+
     double DeviceRoom(const std::vector<Slot>& slots, double board, double across_x, double across_y) const {
         const double between_x = area_w_ - across_x * board;
         const double between_y = area_h_ - across_y * board;
@@ -242,6 +246,7 @@ private:
     double       fb_w_;
     double       fb_h_;
     double       finger_px_;
+    bool         turned_clockwise_;
     int          primary_;
 };
 
@@ -255,7 +260,7 @@ HudFrame HudInside(const DbHud& hud, double area_w, double area_h, int quarter, 
     const double          tall  = board ? units.height : fb_h;
     const bool            turned = (quarter & 1) != 0;
     const ScreenPlanner   planner(hud, area_w, area_h, turned ? tall : wide, turned ? wide : tall,
-                                  kFingerDp * metrics.px_per_dp);
+                                  kFingerDp * metrics.px_per_dp, metrics.turned_clockwise);
     const double        key = HudBoardKey(hud, units);
     std::vector<Slot>   slots;
     for (const HudPanel& panel : hud.panels) slots.push_back(NativeSlot(panel, units, key));

@@ -14,7 +14,7 @@ ScreenWindow {
     property var menuTree: null
     property bool chromeShown: true
     readonly property bool modalChildren: false
-    readonly property bool touch: Theme.touchPlatform
+    property bool touch: Theme.touchPlatform
     readonly property int stripSlideMs: 150
     readonly property int stripDismissPull: 24
     readonly property real stripUnit: 2
@@ -32,7 +32,7 @@ ScreenWindow {
     }
     onChromeHeightChanged: {
         if (!root.touch)
-            controller.RefitWindow()
+            controller.ChromeChanged()
     }
 
     menuBar: Loader {
@@ -55,10 +55,13 @@ ScreenWindow {
     footer: Loader {
         id: footerLoader
         active: !root.touch
-        visible: root.chromeShown
+        visible: active && root.chromeShown
         sourceComponent: WidgetBar {
             chrome: true
             backdrop: Theme.windowBarBg
+            maxHeight: controller.chromeHeightLimit - (menuRow.visible ? menuRow.height : 0)
+            menuOpen: root.menuTree !== null || controller.nativeMenuShown
+                      || (menuRow.item !== null && menuRow.item.menuOpen)
         }
     }
 
@@ -73,7 +76,7 @@ ScreenWindow {
             target: root
             property: modelData
             value: 0
-            when: root.touch
+            when: Theme.touchPlatform
         }
     }
 
@@ -82,7 +85,7 @@ ScreenWindow {
         anchors.fill: parent
         barInsets: Qt.size(verticalBar.visible ? verticalBar.width : 0, horizontalBar.visible ? horizontalBar.height : 0)
         fillColor: guestSurface.tabView.bootShown || guestSurface.tabView.consoleShown ? Theme.canvasTabBg : Theme.screenBg
-        safeMargins: root.touch ? SafeArea.margins : undefined
+        safeMargins: Theme.touchPlatform ? SafeArea.margins : undefined
         layer.enabled: guestSurface.overlays.dimmed
         layer.effect: MultiEffect {
             saturation: Theme.pausedSaturation
@@ -307,7 +310,7 @@ ScreenWindow {
     }
 
     Connections {
-        target: root.touch ? SystemBars : null
+        target: Theme.touchPlatform ? SystemBars : null
         function onShown() {
             floatingBar.reveal()
         }
@@ -355,7 +358,7 @@ ScreenWindow {
         busy: strip.shown || root.menuTree !== null || root.openDialogs.length > 0
         onStripRequested: root.cycleStrip()
         onFaded: {
-            if (root.touch && root.active && root.visibility === Window.FullScreen)
+            if (Theme.touchPlatform && root.active && root.visibility === Window.FullScreen)
                 SystemBars.Hide()
         }
     }

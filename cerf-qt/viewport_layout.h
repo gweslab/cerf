@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <optional>
 
 namespace cerffrontend {
 
@@ -51,6 +52,8 @@ public:
     int  ContentHeight() const;
     void ContentFor(uint32_t surface_w, uint32_t surface_h, int& content_w, int& content_h) const;
     void SurfaceFor(int content_w, int content_h, uint32_t& surface_w, uint32_t& surface_h) const;
+
+    std::optional<int> CanvasHeightKeepingFrame() const;
 
     ViewportMode            Mode() const { return mode_; }
     bool                    FixedScale() const { return mode_ == ViewportMode::Original || mode_ == ViewportMode::Integer; }

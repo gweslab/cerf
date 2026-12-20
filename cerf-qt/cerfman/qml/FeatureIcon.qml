@@ -14,7 +14,7 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    Image {
+    PixelImage {
         anchors.fill: parent
         source: feature.symbol !== "" ? IconSources.Tinted(feature.symbol, Material.foreground)
                                       : IconSources.Asset(feature.icon)
@@ -22,7 +22,7 @@ Item {
         opacity: feature.unsupportedOpacity
     }
 
-    Image {
+    PixelImage {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         width: feature.badge

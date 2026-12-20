@@ -98,6 +98,12 @@ bool EmulatorController::HudAvailable() const {
     return available;
 }
 
+int EmulatorController::ChromeHeightLimit() const {
+    int height = 0;
+    gate_.Run([&height](cerfcore::CerfEmulator& emu) { height = emu.Get<EmulatorWindowHost>().ChromeHeightLimit(); });
+    return height;
+}
+
 bool EmulatorController::HudShown() const {
     bool shown = false;
     gate_.Run([&shown](cerfcore::CerfEmulator& emu) { shown = emu.Get<cerffrontend::HudSelection>().Shown(); });
@@ -123,8 +129,8 @@ QVariantList EmulatorController::Menu(int index, QObject* menu) {
     return model;
 }
 
-void EmulatorController::RefitWindow() {
-    gate_.Run([](cerfcore::CerfEmulator& emu) { emu.Get<EmulatorWindowHost>().RefitIfFollowingGuest(); });
+void EmulatorController::ChromeChanged() {
+    gate_.Run([](cerfcore::CerfEmulator& emu) { emu.Get<EmulatorWindowHost>().OnChromeChanged(); });
 }
 
 void EmulatorController::PressRowButton(int index) { row_press_.Begin(index); }

@@ -10,7 +10,7 @@ ScrollPage {
 
     function snapshot() {
         return {"hostKey": JSON.stringify(capture.vks), "channel": channel, "scale": scale,
-                "discord": discord.checked, "crashState": crashState.checked}
+                "discord": discord.checked, "crashState": crashState.checked, "touch": touch.checked}
     }
 
     function accept(done) {
@@ -19,7 +19,8 @@ ScrollPage {
             done()
             return
         }
-        const error = SettingsModel.Save(capture.vks, channel, scale, discord.checked, crashState.checked)
+        const error = SettingsModel.Save(capture.vks, channel, scale, discord.checked, crashState.checked,
+                                         touch.checked)
         if (error !== "") {
             Dialogs.inform(page, qsTr("Settings"), qsTr("Could not save:\n%1").arg(error))
             return
@@ -98,6 +99,12 @@ ScrollPage {
             title: qsTr("Save state on crash")
             description: qsTr("When a device stops on an error, keep its state so that you can boot it again with its memory.")
             checked: SettingsModel.SaveStateOnCrash()
+        }
+        SwitchRow {
+            id: touch
+            visible: !Theme.touchPlatform
+            title: qsTr("Touch screen mode")
+            checked: SettingsModel.TouchScreenMode()
         }
         SwitchRow {
             id: discord

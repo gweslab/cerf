@@ -28,6 +28,8 @@ public:
         return emu_.Get<cerffrontend::ImageExporter>().WriteEncodedPng(
             png, PathText(dir / cerfcore::Utf8ToUtf16(file_name)).toStdString());
     }
+
+    const char* SavedText() const override { return "Screenshot saved to the screenshots folder"; }
 };
 
 }

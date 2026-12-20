@@ -86,20 +86,23 @@ Here is what this script does:
 - `cerf.type_text("Hello, world!")` - uses keyboard and types a text for you
 - `cerf.keyboard.ctrl_alt_del()` - ctrl+alt+del
 
-### Generate CF card
+### Make a CF card
 
 ```python
-cerf.socket.insert(path=["cf_slot"], type="cf", command="generate_fat32",
-                   answers={"compact_flash_documents": [r"C:\files\readme.txt"],
-                            "compact_flash_size_mb": 32,
-                            "compact_flash_output_image": r"C:\cards\test.img"})
+cerf.disk_image.create(path=r"C:\cards\test.img", file_system="fat32",
+                       sources=[r"C:\files\readme.txt", r"C:\files\docs"])
+cerf.socket.insert(path=["cf_slot"], type="cf", command="insert_image",
+                   argument=r"C:\cards\test.img")
 ```
 
 This does the following:
-1. Emulator writes your files into FAT32 image
+1. Emulator writes your files and folders into a FAT32 image
 2. Puts it into your Card slot
 
-- If you want FAT16 - use `generate_fat16` instead.
+- If you want FAT16 - use `file_system="fat16"` instead.
+- `size_mb=128` sets the image size. Without it, the image is as small as your files allow.
+- `cerf.disk_image.list(path=r"C:\cards\test.img")` - list the files of an image
+- `cerf.disk_image.copy_out(path=r"C:\cards\test.img", host_folder=r"C:\out")` - copy the files of an image to the host
 - `cerf.objects.list()` - list available slots
 - `cerf.socket.eject(path=["cf_slot"])` - eject the `cf_slot`
 

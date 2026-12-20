@@ -1,6 +1,6 @@
 #include "viewport_menu.h"
 
-#include "../host_key_binding.h"
+#include "../fullscreen_menu.h"
 #include "../integer_scales.h"
 
 #include <cerfcore/core/cerf_emulator.h>
@@ -43,8 +43,7 @@ void ViewportMenu::Append(std::vector<MenuItem>& items, ViewportMenuTarget& targ
     items.push_back(mode_item("Stretch", ViewportMode::Stretch));
     items.push_back(MenuItem{});
     if (open_shaders) items.push_back(MenuItem::Action("RetroArch Shaders…", std::move(open_shaders)));
-    items.push_back(MenuItem::Check("Full screen\t" + emu_.Get<HostKeyBinding>().LabelWith("F"), target.IsFullscreen(),
-                                    [t] { t->ToggleFullscreen(); }));
+    items.push_back(emu_.Get<FullscreenMenu>().Item(target.IsFullscreen(), [t] { t->ToggleFullscreen(); }));
     items.push_back(MenuItem{});
     items.push_back(MenuItem::Action("Save screenshot", [t] { t->SaveScreenshot(); }));
     items.push_back(MenuItem::Action("Copy screenshot", [t] { t->CopyScreenshot(); }));

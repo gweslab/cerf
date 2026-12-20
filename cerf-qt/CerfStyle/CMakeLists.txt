@@ -1,6 +1,6 @@
 qt_add_library(cerfqt_style STATIC)
 set_source_files_properties(Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-set(cerfqt_style_host_sources touch_frontend_default.cpp touch_frontend_android.cpp
+set(cerfqt_style_host_sources touch_platform_default.cpp touch_platform_android.cpp
     host_accent_windows.cpp host_accent_macos.mm host_accent_linux.cpp host_accent_android.cpp)
 cerfcore_select_host_sources(cerfqt_style_host_sources)
 qt_add_qml_module(cerfqt_style
@@ -12,6 +12,7 @@ qt_add_qml_module(cerfqt_style
         ApplicationWindow.qml
         Button.qml
         ComboBox.qml
+        ControlContent.qml
         ControlIcon.qml
         Dialog.qml
         FieldBackground.qml
@@ -21,20 +22,25 @@ qt_add_qml_module(cerfqt_style
         MenuItem.qml
         MenuSeparator.qml
         Page.qml
+        PixelImage.qml
         ScrollBar.qml
         ScrollView.qml
+        TabButton.qml
         TextArea.qml
         TextEditMenu.qml
         TextField.qml
         TextMenuTap.qml
         Theme.qml
         ToolBar.qml
+        ToolButton.qml
         ToolTip.qml
     SOURCES
+        device_pixel_anchor.h
+        device_pixel_anchor.cpp
         host_accent.h
         host_accent.cpp
-        legacy_windows.h
-        legacy_windows.cpp
+        legacy_windows_host.h
+        legacy_windows_host.cpp
         menu_drag.h
         menu_drag.cpp
         symbol_tint.h
@@ -43,7 +49,9 @@ qt_add_qml_module(cerfqt_style
         system_accent.cpp
         text_menu_support.h
         text_menu_support.cpp
-        touch_frontend.h
+        touch_layout.h
+        touch_layout.cpp
+        touch_platform.h
         ${cerfqt_style_host_sources}
         window_insets.h
         window_insets.cpp)

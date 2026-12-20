@@ -21,7 +21,7 @@ void PixelSnap::applyTo(QMatrix4x4* matrix) const {
 void PixelSnap::Realign() {
     QQuickItem* parent = target_->parentItem();
     if (parent == nullptr) return;
-    const QPointF offset = snap_->OffsetAt(parent->mapToScene(target_->position()));
+    const QPointF offset = snap_->OffsetIn(*parent, target_->position());
     if (offset == offset_) return;
     offset_ = offset;
     update();

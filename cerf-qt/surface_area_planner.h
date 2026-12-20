@@ -21,4 +21,7 @@ public:
     ViewArea                       AreaFor(QSizeF logical, const QMarginsF& safe, QPointF scale, qreal dpr,
                                            const cerffrontend::ViewportLayout& layout);
     cerffrontend::HudScreenMetrics HudMetrics(qreal dpr);
+
+private:
+    bool TurnedClockwise();
 };

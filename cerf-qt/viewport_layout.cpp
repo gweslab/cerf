@@ -65,6 +65,23 @@ void ViewportLayout::SurfaceFor(int content_w, int content_h, uint32_t& surface_
     if (fit_w <= content_w && fit_h <= content_h) ++surface_h;
 }
 
+std::optional<int> ViewportLayout::CanvasHeightKeepingFrame() const {
+    switch (mode_) {
+        case ViewportMode::Original:
+        case ViewportMode::Integer:
+            return ContentHeight();
+        case ViewportMode::Aspect: {
+            const BoxExtent extent = PresentedExtent();
+            if (extent.width <= 0.0 || canvas_w_ <= 0) return std::nullopt;
+            return static_cast<int>(std::ceil(extent.height * canvas_w_ / extent.width));
+        }
+        case ViewportMode::Stretch:
+        case ViewportMode::Placed:
+            return std::nullopt;
+    }
+    return std::nullopt;
+}
+
 bool ViewportLayout::SetMode(ViewportMode m) {
     if (mode_ == m) return false;
     mode_ = m;

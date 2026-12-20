@@ -16,6 +16,7 @@
 #include <cerfcore/core/cerf_emulator.h>
 #include <cerfcore/core/log.h>
 #include <cerfcore/state/state_image_format.h>
+#include "../layout_option.h"
 #include "../main_config.h"
 #include "../saved_state_preview.h"
 
@@ -70,6 +71,9 @@ QVariantMap DeviceActions::Launch(const QString& name, const QString& boot, cons
     const char* automatic = crash ? cerfcore::kBootWarm : cerfcore::kBootResume;
     args.append(QString::fromLatin1(cerfcore::kArgBoot) + (boot.isEmpty() ? QString::fromLatin1(automatic) : boot));
     if (!state.isEmpty()) args.append(QString::fromLatin1(cerfcore::kArgStatePath) + state);
+    if (const std::optional<bool> touch = cerffrontend::TouchLayoutArgument(emu_.Argc(), emu_.Argv()))
+        args.append(QString::fromLatin1(cerffrontend::kArgLayout) +
+                    QString::fromLatin1(*touch ? cerffrontend::kLayoutTouch : cerffrontend::kLayoutDesktop));
     return emu_.Get<EmulatorLauncher>().Launch(name, args, confirmed);
 }
 

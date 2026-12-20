@@ -9,6 +9,10 @@ A future agent starts with no memory of this session. When that agent walks into
 
 Keep the bar high. The documents work because each line earned its place, and every weak line makes the next agent read more to learn less.
 
+## The failure comes first
+
+Open every reply with the failure that this feedback is about, in one plain sentence. Your first proposal stops that failure, every part of it. Name each part, and show the line of the proposal that stops it. If you have no proposal for it, say so in the next sentence, and send no other proposal.
+
 ## The test
 
 Propose an entry only when all of these are true:
@@ -18,6 +22,15 @@ Propose an entry only when all of these are true:
 - **You confirmed it.** You reached the situation and saw the outcome. A hunch does not qualify.
 - **It stays true.** The entry reads the same in a year. A fact about one function, one bug, or today's tree does not.
 - **It saves hours.** Minutes do not justify a line that every future agent must read.
+- **It changes what an agent does, and you can say how in two plain sentences.** The first sentence says what an agent does wrong today. The second says what the agent does after the change. A reader who sees only those two sentences knows what the diff is for.
+
+These tests apply to every proposal that you send, also to a proposal that another agent wrote.
+
+Before you send a proposal, do these checks:
+
+1. Quote the sentence that you followed, or name the step that you skipped, right before the wrong action. A diff that changes any other sentence is not a lesson from this failure. Drop it.
+2. Search the target page, and every page that loads with it, for the rule that the proposal states. Quote the closest sentence that exists, so that the reader sees that the documents do not say it.
+3. Find the code, rows and files that break the new words. If any exist, the proposal changes the project, and it is not a lesson. Only the words of the user can order that change. Drop it.
 
 ## Where the entry goes
 
@@ -25,6 +38,8 @@ Propose an entry only when all of these are true:
 |---|---|
 | The project - rules, architecture, subsystems, workflow | `agent_docs/<page>` or `CLAUDE.md` |
 | This machine or this user - local paths, host tooling, personal preference | User memory |
+
+Each document covers one subject and answers only the questions of that subject. A reader loads it for work on that subject. Read the opening of each candidate document, and name its subject in one sentence. The entry goes to the document whose subject it is. It never goes to the document that you happened to read when the failure occurred. A fact that two subjects use lives in one document only.
 
 Project knowledge never goes into user memory. CLAUDE.md § Documentation Targets names this skill and redirects such an entry to the matching `agent_docs/` page.
 
@@ -65,13 +80,13 @@ Do not use offsets, log lines, filenames, or the words "today I found". The clai
 
 ## Protocol
 
-1. **When nothing new qualifies**, a rule for the failure already exists and did not stop you, so that rule is broken. Never reply `Nothing to add this session.` Reply that the existing rule needs an improvement. First find, in the transcript, what you did right before the wrong action. That is the text that you followed, or the step that you skipped. Then give the improvement in the document that holds that text or that step. Give the document and section, the line as it stands, and the replacement text.
+1. **When nothing new qualifies**, a rule for the failure already exists and did not stop you, so that rule is broken. Never reply `Nothing to add this session.` Reply that the existing rule needs an improvement. Check 1 of § The test finds a sentence or a step. Give the improvement in the document that holds it. Give the document and section, the line as it stands, and the replacement text.
 2. **When something qualifies**, write each entry as one bullet in the voice of its neighbors: a short bold title, an em-dash, one abstract sentence.
 3. Under each bullet add one line, `  ↳ target: <document> § <section>`. This line guides the review and never enters the document.
 4. Propose only what you can defend. One strong entry beats three weak ones.
 5. Send each proposal as a diff of the target lines: `-` for the line as it stands, `+` for the new line.
 6. After each reply of the user, send the proposals again with the discussion inline. Show the words of the user on each item, and each item that is withdrawn.
-7. With each proposal, say how it helps and in which scenarios. Then say how its words can be overread or widened in a way that deadlocks work or corrupts the project. When that second part finds such a scenario, rethink the problem and reword the proposal before you send it.
+7. Open each proposal with its two plain sentences from § The test. Then say how it helps and in which scenarios. Then say how its words can be overread or widened in a way that deadlocks work or corrupts the project. When that second part finds such a scenario, rethink the problem and reword the proposal before you send it. Name a risk as one wrong action that an agent can take because of the new words. A risk that you deny in the same sentence is not a risk. Leave it out.
 8. **Stop. Edit nothing.** Wait for the user.
 
 ## After the review

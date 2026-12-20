@@ -49,7 +49,13 @@ needs none.
    - `delete - <the file or document that already states it>`
    - `keep - <the mistake that a reader makes after reading that code>`
 
-   A sentence with no named mistake is a delete. A mistake that the code
+   A sentence with no named mistake is a delete. A sentence that fails the
+   fresh-clone bar at the top of this skill is a delete, also when it names a
+   mistake. The mistake must be one that a reader makes with only the current
+   artifact in hand. The earlier text of the artifact, the conversation, a
+   correction from the user and your own drafts are backstory, because the
+   reader never sees them. A ban on what the replaced text prescribed is the
+   usual form, for example "never use X" after X left the text. A mistake that the code
    already stops, with a compile error, a halt or a type, is no reason to keep
    it. A section sized by what you happened to work on, not by its weight in
    the subject, loses its excess.

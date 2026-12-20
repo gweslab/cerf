@@ -11,6 +11,10 @@
 #include "qt_shutdown_dialog.h"
 #include "qt_ui_thread.h"
 #include "bar_widget_list.h"
+#include "CerfStyle/touch_platform.h"
+#include "fullscreen_menu.h"
+#include "screenshot_store.h"
+#include "touch_screen_mode.h"
 
 #include "balloon_hint.h"
 #include "canvas_tabs.h"
@@ -33,9 +37,11 @@
 #include <cerfcore/host/auto_calibration.h>
 #include <cerfcore/host/frame_renderer.h>
 #include <cerfcore/host/pointer_router.h>
+#include <cerfcore/peripherals/cerf_virt/cerf_virt_framebuffer.h>
 
 #include <QMetaObject>
 #include <QQuickWindow>
+#include <QScreen>
 #include <QTimer>
 
 #include <utility>
@@ -53,6 +59,7 @@ QtEmulatorWindow::~QtEmulatorWindow() = default;
 void QtEmulatorWindow::PrepareWindow() { MakeWindow(); }
 
 void QtEmulatorWindow::ShowWindow() {
+    ApplyTouchLayout();
     const auto live = emu_.Get<cerfcore::DeviceConfig>().Live();
     surface_->Prepare(live->board_configurable_screen_width, live->board_configurable_screen_height);
     ApplyPresentation();
@@ -74,6 +81,11 @@ void QtEmulatorWindow::AttachWindow() {
     emu_.Get<cerffrontend::CanvasInput>().Attach(surface_);
     input_attached_ = true;
     controller_->Attach(emu_);
+    QObject::connect(surface_, &GuestSurface::viewportChanged, controller_, &EmulatorController::chromeLimitChanged);
+    QObject::connect(window_, &QWindow::windowStateChanged, controller_, &EmulatorController::chromeLimitChanged);
+    QObject::connect(window_, &QWindow::screenChanged, controller_,
+                     gate_.Bind([this](QScreen* screen) { WatchScreen(screen); }));
+    WatchScreen(window_->screen());
     if (widget_bar_) widget_bar_->Attach(emu_);
     if (status_bar_) status_bar_->Attach(emu_);
     if (overlay_area_) overlay_area_->Attach(emu_);
@@ -85,15 +97,48 @@ void QtEmulatorWindow::AttachWindow() {
     ReleaseHeldJobs();
 }
 
+void QtEmulatorWindow::WatchScreen(QScreen* screen) {
+    QObject::disconnect(screen_area_);
+    QObject::disconnect(screen_turn_);
+    screen_area_ = QObject::connect(screen, &QScreen::availableGeometryChanged, controller_,
+                                    &EmulatorController::chromeLimitChanged);
+    screen_turn_ = QObject::connect(screen, &QScreen::orientationChanged, surface_, &GuestSurface::Relayout);
+    controller_->RefreshChromeLimit();
+    surface_->Relayout();
+}
+
 void QtEmulatorWindow::MakeWindow() {
     if (window_) return;
-    window_       = qobject_cast<QQuickWindow*>(emu_.Get<ManagerEngine>().Open(QStringLiteral("EmulatorWindow"), {}));
-    surface_      = window_->property("surface").value<GuestSurface*>();
-    controller_   = window_->property("controller").value<EmulatorController*>();
+    window_     = qobject_cast<QQuickWindow*>(emu_.Get<ManagerEngine>().Open(QStringLiteral("EmulatorWindow"), {}));
+    surface_    = window_->property("surface").value<GuestSurface*>();
+    controller_ = window_->property("controller").value<EmulatorController*>();
+    ReadWindowParts();
+    window_->installEventFilter(&menu_dismiss_);
+}
+
+void QtEmulatorWindow::ReadWindowParts() {
     widget_bar_   = window_->property("widgetBar").value<BarWidgetList*>();
     status_bar_   = window_->property("statusBar").value<BarWidgetList*>();
     overlay_area_ = window_->property("overlayArea").value<OverlayTouchArea*>();
-    window_->installEventFilter(&menu_dismiss_);
+}
+
+void QtEmulatorWindow::ApplyTouchLayout() {
+    const bool touch = emu_.Get<cerffrontend::TouchScreenMode>().Device();
+    surface_->SetTouch(touch);
+    window_->setProperty("touch", touch);
+    ReadWindowParts();
+}
+
+void QtEmulatorWindow::AdoptHostResolutionFor(QSize logical, const QMarginsF& safe) {
+    if (!AdoptsHostResolution()) return;
+    const QSize region = surface_->ScreenRegionFor(logical, safe);
+    uint32_t    w      = 0;
+    uint32_t    h      = 0;
+    surface_->Layout().SurfaceFor(region.width(), region.height(), w, h);
+    if (w == 0 || h == 0) return;
+    emu_.Get<cerfcore::CerfVirtFramebuffer>().SetHostMode(w, h);
+    LOG(Lcd, "QtEmulatorWindow: adopt %dx%d safe %g,%g,%g,%g -> region %dx%d, guest surface %ux%u\n", logical.width(),
+        logical.height(), safe.left(), safe.top(), safe.right(), safe.bottom(), region.width(), region.height(), w, h);
 }
 
 void QtEmulatorWindow::ShowHostWindow() {
@@ -321,10 +366,12 @@ std::vector<cerffrontend::MenuItem> QtEmulatorWindow::GearMenu() {
     const ViewMode        view = surface_->CurrentViewMode();
     auto&                 tabs = emu_.Get<cerffrontend::TabMenu>();
     std::vector<MenuItem> items;
-    items.push_back(MenuItem::Row(
-        "Device", {MenuItem::IconAction("Return to my devices", "home", [this] { ReturnToManager(); }),
-                   MenuItem::IconAction("Save screenshot", "photo_camera", [this] { SaveScreenshot(); }),
-                   MenuItem::IconAction("Power off/reset", "power_settings_new", [this] { CloseRequested(); })}));
+    std::vector<MenuItem> device;
+    if (TouchPlatform::Active())
+        device.push_back(MenuItem::IconAction("Return to my devices", "home", [this] { ReturnToManager(); }));
+    device.push_back(MenuItem::IconAction("Save screenshot", "photo_camera", [this] { SaveScreenshot(); }));
+    device.push_back(MenuItem::IconAction("Power off/reset", "power_settings_new", [this] { CloseRequested(); }));
+    items.push_back(MenuItem::Row("Device", std::move(device)));
     if (emu_.Get<cerfcore::AutoCalibration>().CanPress())
         items.push_back(MenuItem::Action("Calibrate screen", [this] {
             emu_.Get<cerfcore::AutoCalibration>().Request(cerfcore::CalibrationRequest{});
@@ -339,6 +386,8 @@ std::vector<cerffrontend::MenuItem> QtEmulatorWindow::GearMenu() {
                                     [this] { surface_->SetViewMode(ViewMode::FitSafeZone); }));
     items.push_back(MenuItem::Radio("Original scale", view == ViewMode::OriginalScale,
                                     [this] { surface_->SetViewMode(ViewMode::OriginalScale); }));
+    if (!TouchPlatform::Active())
+        items.push_back(emu_.Get<cerffrontend::FullscreenMenu>().Item(IsFullscreen(), [this] { ToggleFullscreen(); }));
     auto& lock_gestures = emu_.Get<cerffrontend::LockGestures>();
     items.push_back(MenuItem::Check(cerffrontend::LockGestures::kLabel, lock_gestures.Enabled(),
                                     [&lock_gestures] { lock_gestures.Toggle(); }));
@@ -379,7 +428,8 @@ QObject* QtEmulatorWindow::CreateExternalDisplay() {
 
 void QtEmulatorWindow::SaveScreenshot() {
     emu_.Get<cerffrontend::Screenshots>().Save([this](bool saved) {
-        ShowHint(saved ? QStringLiteral("Screenshot saved to Pictures/CERF") : QStringLiteral("Screenshot not saved"),
+        ShowHint(saved ? QString::fromLatin1(emu_.Get<cerffrontend::ScreenshotStore>().SavedText())
+                       : QStringLiteral("Screenshot not saved"),
                  kScreenshotHintMs, cerffrontend::BalloonHint::kCanvasBottomGap);
     });
 }

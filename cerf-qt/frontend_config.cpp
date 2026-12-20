@@ -76,6 +76,8 @@ bool FrontendConfig::LastSaveStateMode() const { return Read().at(kLastSaveState
 
 bool FrontendConfig::SaveStateOnCrash() const { return Read().at(kSaveStateOnCrashKey).get<bool>(); }
 
+bool FrontendConfig::TouchScreenMode() const { return Read().at(kTouchScreenModeKey).get<bool>(); }
+
 bool FrontendConfig::TutorialFinished() const { return Read().at(kTutorialFinishedKey) == true; }
 
 bool FrontendConfig::Write(const std::function<void(json&)>& mutate, std::string& error) {

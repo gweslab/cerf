@@ -110,7 +110,7 @@ NSInteger FirstSeparator(NSMenu* menu) {
 }
 
 struct GlobalMenuBar::Native {
-    Native(QWindow& owner, MenuSource& menus, QObject& owner_bar);
+    Native(QWindow& owner, MenuSource& menus, GlobalMenuBar& owner_bar);
     ~Native();
 
     void        Install();
@@ -120,10 +120,12 @@ struct GlobalMenuBar::Native {
     NSMenuItem* RowItem(const QVariantList& buttons, int index, bool blocked);
     void        PlaceInAppMenu(const QVariantMap& entry, int index, bool blocked);
     void        RemoveAppItems(int index);
+    void        MenuShown(bool shown);
 
     QWindow&              window;
     MenuSource&           source;
-    QObject&              bar;
+    GlobalMenuBar&        bar;
+    int                   shown_menus = 0;
     std::vector<QObject*> keys;
     NSMutableArray*       top_items = [[NSMutableArray alloc] init];
     NSMutableArray*       fillers   = [[NSMutableArray alloc] init];
@@ -164,10 +166,15 @@ struct GlobalMenuBar::Native {
 
 - (void)menuWillOpen:(NSMenu*)menu {
     native_->source.MenuOpening();
+    native_->MenuShown(true);
+}
+
+- (void)menuDidClose:(NSMenu*)menu {
+    native_->MenuShown(false);
 }
 @end
 
-GlobalMenuBar::Native::Native(QWindow& owner, MenuSource& menus, QObject& owner_bar)
+GlobalMenuBar::Native::Native(QWindow& owner, MenuSource& menus, GlobalMenuBar& owner_bar)
     : window(owner), source(menus), bar(owner_bar) {
     const QStringList titles = source.MenuTitles();
     for (int index = 0; index < static_cast<int>(titles.size()); ++index) {
@@ -193,10 +200,10 @@ GlobalMenuBar::Native::Native(QWindow& owner, MenuSource& menus, QObject& owner_
 
 GlobalMenuBar::Native::~Native() {
     NSMenu* main = NSApp.mainMenu;
+    for (CerfGlobalMenuItem* item in top_items) item.submenu.delegate = nil;
     for (CerfGlobalMenuItem* item in top_items) {
         const NSInteger at = [main indexOfItem:item];
         if (at >= 0) [main removeItemAtIndex:at];
-        item.submenu.delegate = nil;
     }
     for (int index = 0; index < static_cast<int>(keys.size()); ++index) RemoveAppItems(index);
     [top_items release];
@@ -302,6 +309,12 @@ void GlobalMenuBar::Native::RemoveAppItems(int index) {
     NSMutableArray* items = app_items[static_cast<NSUInteger>(index)];
     for (NSMenuItem* item in items) [item.menu removeItem:item];
     [items removeAllObjects];
+}
+
+void GlobalMenuBar::Native::MenuShown(bool shown) {
+    const bool was_shown = shown_menus > 0;
+    shown_menus += shown ? 1 : -1;
+    if ((shown_menus > 0) != was_shown) bar.menu_shown_changed_.Call(shown_menus > 0);
 }
 
 GlobalMenuBar::GlobalMenuBar(QWindow& window, MenuSource& source)

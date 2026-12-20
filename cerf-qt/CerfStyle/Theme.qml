@@ -3,7 +3,8 @@ import QtQuick
 
 QtObject {
     readonly property bool dark: Application.styleHints.colorScheme === Qt.ColorScheme.Dark
-    readonly property bool touchPlatform: TouchFrontend.active
+    readonly property bool touchPlatform: TouchPlatform.active
+    readonly property bool touchLayout: TouchLayout.active
     readonly property color brandPrimary: "#2f909f"
     readonly property color controlAccent: SystemAccent.known ? SystemAccent.color : brandPrimary
 
@@ -123,6 +124,7 @@ QtObject {
     readonly property color accentTextDark: "#000000"
     readonly property color accentTextLight: "#ffffff"
     readonly property color onAccent: SystemAccent.TextOn(accentFill, accentTextDark, accentTextLight)
+    readonly property color barNewWidgetFlash: Qt.rgba(accentFill.r, accentFill.g, accentFill.b, 0.4)
 
     function chipColor(text) {
         let hash = 0
@@ -149,6 +151,8 @@ QtObject {
     readonly property int tileTitleSize: 16
     readonly property int sectionTitleSize: 17
     readonly property int barTitleSize: 18
+    readonly property int barTipFontSize: 16
+    readonly property color windowClear: "transparent"
     readonly property int headlineSize: 21
     readonly property int displaySize: 22
     readonly property int stampSize: 34

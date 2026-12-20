@@ -8,7 +8,7 @@
 #include "shader_catalog.h"
 #include "zip_extract.h"
 
-#include "../CerfStyle/touch_frontend.h"
+#include "../CerfStyle/touch_platform.h"
 #include "../shader_selection.h"
 
 #include <cerfcore/core/cerf_emulator.h>
@@ -69,7 +69,7 @@ OperationResult CopyFolder(const QString& source, const QString& name, const QSt
 
 }
 
-bool ShaderImport::FolderImport() const { return !TouchFrontend::Active(); }
+bool ShaderImport::FolderImport() const { return !TouchPlatform::Active(); }
 
 void ShaderImport::ImportArchive(const QUrl& url) {
     const QString source = emu_.Get<FileAccess>().LocalPath(url);

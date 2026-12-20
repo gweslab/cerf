@@ -15,3 +15,4 @@ struct WindowFit {
 
 QSize     WindowChrome(const QQuickWindow& window);
 WindowFit FitAroundContent(const QQuickWindow& window, uint32_t content_w, uint32_t content_h);
+int       ChromeHeightFittingScreen(const QQuickWindow& window, uint32_t content_h);

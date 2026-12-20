@@ -2,7 +2,7 @@
   date: TBA
   emulator:
     new: |
-      Desktop layout: Status bar icons are now more adaptive on smaller sizes
+      Desktop layout: Status bar icons are now adaptive on smaller canvases
       Touch layout: You can now enable it on desktop installation
       File system manager - CF/SD/USB storages reworked
     fixed: |
